@@ -1,0 +1,280 @@
+import { BadgeChip } from "@/components/BadgeChip";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
+import { BADGE_META, COURSES, YEARS_OF_STUDY, type BadgeKind } from "@/lib/constants";
+import { useMutation, useQuery } from "convex/react";
+import {
+  BadgeCheck,
+  BookMarked,
+  Eye,
+  FileUp,
+  Hourglass,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  Palette,
+  Save,
+  Sparkles,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { toast } from "sonner";
+
+export default function Profile() {
+  const { user, isLoading, signOut } = useAuth();
+  const stats = useQuery(api.users.getProfileStats);
+  const updateProfile = useMutation(api.users.updateProfile);
+  const navigate = useNavigate();
+
+  const [name, setName] = useState("");
+  const [course, setCourse] = useState("");
+  const [regNumber, setRegNumber] = useState("");
+  const [yearOfStudy, setYearOfStudy] = useState("");
+  const [badge, setBadge] = useState<BadgeKind>("student");
+  const [customBadge, setCustomBadge] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setName(user.name ?? "");
+    setCourse(user.course ?? "");
+    setRegNumber(user.regNumber ?? "");
+    setYearOfStudy(user.yearOfStudy ?? "");
+    setBadge((user.badge as BadgeKind) ?? "student");
+    setCustomBadge(user.customBadge ?? "");
+    setDirty(false);
+  }, [user]);
+
+  if (isLoading || !user) {
+    return (
+      <div className="flex min-h-64 items-center justify-center">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const isStaff = user.role === "admin" || user.role === "superadmin";
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await updateProfile({
+        name: name || undefined,
+        course: course || undefined,
+        regNumber: regNumber || undefined,
+        yearOfStudy: yearOfStudy || undefined,
+        badge,
+        customBadge: badge === "custom" ? customBadge : undefined,
+      });
+      toast.success("Profile updated");
+      setDirty(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
+
+  const statCards = [
+    { label: "Uploads", value: stats?.uploads ?? 0, icon: FileUp, tint: "text-primary" },
+    { label: "Approved", value: stats?.approved ?? 0, icon: BadgeCheck, tint: "text-emerald-500" },
+    { label: "Pending", value: stats?.pending ?? 0, icon: Hourglass, tint: "text-amber-500" },
+    { label: "Saved", value: stats?.saved ?? 0, icon: BookMarked, tint: "text-sky-500" },
+    { label: "Views received", value: stats?.viewsReceived ?? 0, icon: Eye, tint: "text-violet-500" },
+  ];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="annotation text-xl text-muted-foreground">Your academic identity</p>
+          <h1 className="font-serif text-3xl font-bold tracking-tight">Profile</h1>
+        </div>
+        <BadgeChip badge={badge} customBadge={customBadge} role={user.role} className="!text-sm !px-3 !py-1.5" />
+      </header>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {statCards.map((s) => (
+          <Card key={s.label} className="paper-card shadow-none">
+            <CardContent className="flex flex-col gap-1.5 p-4">
+              <s.icon className={`size-5 ${s.tint}`} />
+              <p className="font-serif text-2xl font-bold">{s.value ?? "—"}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        {/* Edit form */}
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-lg">
+              <Sparkles className="size-5 text-primary" /> Your details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="p-name">Full name</Label>
+              <Input
+                id="p-name"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setDirty(true);
+                }}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="p-reg">Registration number</Label>
+              <Input
+                id="p-reg"
+                value={regNumber}
+                onChange={(e) => {
+                  setRegNumber(e.target.value);
+                  setDirty(true);
+                }}
+                placeholder="e.g. KIUT/CS/2023/1234"
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label>Programme</Label>
+              <Select
+                value={course || "__none"}
+                onValueChange={(v) => {
+                  setCourse(v === "__none" ? "" : v);
+                  setDirty(true);
+                }}
+              >
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue placeholder="Select your course" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">Not sure yet</SelectItem>
+                  {COURSES.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Year of study</Label>
+              <Select
+                value={yearOfStudy || "__none"}
+                onValueChange={(v) => {
+                  setYearOfStudy(v === "__none" ? "" : v);
+                  setDirty(true);
+                }}
+              >
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue placeholder="Select year" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">—</SelectItem>
+                  {YEARS_OF_STUDY.map((y) => (
+                    <SelectItem key={y} value={y}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Badge</Label>
+              <Select
+                value={badge}
+                onValueChange={(v) => {
+                  setBadge(v as BadgeKind);
+                  setDirty(true);
+                }}
+              >
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(BADGE_META) as BadgeKind[]).map((b) => (
+                    <SelectItem key={b} value={b}>
+                      {BADGE_META[b].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {badge === "custom" && (
+              <div>
+                <Label htmlFor="p-custom">Custom badge name</Label>
+                <Input
+                  id="p-custom"
+                  value={customBadge}
+                  onChange={(e) => {
+                    setCustomBadge(e.target.value);
+                    setDirty(true);
+                  }}
+                  maxLength={24}
+                  placeholder="e.g. Class Genius, Tech Lead…"
+                  className="mt-1.5"
+                />
+              </div>
+            )}
+
+            <div className="sm:col-span-2">
+              <Button onClick={handleSave} disabled={!dirty || saving}>
+                {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
+                Save changes
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Side column */}
+        <div className="flex flex-col gap-6">
+          <Card className="paper-card shadow-none">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-serif text-lg">
+                <Palette className="size-5 text-primary" /> Notebook theme
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
+              <p>Your Nexus travels with you — pick Paper, Midnight, Golden or Neon. Saved on this device.</p>
+              <ThemeSwitcher compact />
+            </CardContent>
+          </Card>
+
+          {isStaff && (
+            <Button variant="outline" onClick={() => navigate("/admin")}>
+              <LayoutDashboard className="mr-2 size-4" /> Open admin panel
+            </Button>
+          )}
+
+          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleSignOut}>
+            <LogOut className="mr-2 size-4" /> Sign out
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

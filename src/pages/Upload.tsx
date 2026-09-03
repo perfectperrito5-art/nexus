@@ -1,0 +1,355 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/convex/_generated/api";
+import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCategory } from "@/lib/constants";
+import { useMutation, useQuery } from "convex/react";
+import { motion } from "framer-motion";
+import {
+  CheckCircle2,
+  CloudUpload,
+  FileUp,
+  FileX2,
+  Loader2,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { toast } from "sonner";
+
+const MAX_SIZE = 30 * 1024 * 1024;
+const ALLOWED = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/markdown",
+]);
+
+interface PickFile {
+  file: File;
+  title: string;
+  category: DocCategory;
+  course: string;
+  description: string;
+  uploading: boolean;
+}
+
+export default function Upload() {
+  const generateUploadUrl = useMutation(api.documents.generateUploadUrl);
+  const createDocument = useMutation(api.documents.createDocument);
+  const deleteDocument = useMutation(api.documents.deleteDocument);
+  const myUploads = useQuery(api.documents.myUploads);
+
+  const [draft, setDraft] = useState<PickFile | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const acceptFile = useCallback((file: File | undefined | null) => {
+    if (!file) return;
+    if (!ALLOWED.has(file.type)) {
+      toast.error("Unsupported file type", {
+        description: "Please upload a PDF, Word, PowerPoint, or text file.",
+      });
+      return;
+    }
+    if (file.size > MAX_SIZE) {
+      toast.error("File too large", { description: "Keep uploads under 30 MB." });
+      return;
+    }
+    setDraft({
+      file,
+      title: file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(),
+      category: "past-paper",
+      course: "",
+      description: "",
+      uploading: false,
+    });
+  }, []);
+
+  const handleUpload = async () => {
+    if (!draft || draft.uploading) return;
+    if (!draft.title.trim() || draft.title.trim().length < 3) {
+      toast.error("Give it a title", { description: "Title must be at least 3 characters." });
+      return;
+    }
+    if (!draft.course) {
+      toast.error("Pick a programme", { description: "Which course does this belong to?" });
+      return;
+    }
+    setDraft({ ...draft, uploading: true });
+    try {
+      const uploadUrl = await generateUploadUrl();
+      const result = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": draft.file.type },
+        body: draft.file,
+      });
+      if (!result.ok) throw new Error("Storage upload failed");
+      const { storageId } = (await result.json()) as { storageId: string };
+
+      await createDocument({
+        title: draft.title.trim(),
+        description: draft.description.trim(),
+        category: draft.category,
+        course: draft.course,
+        fileName: draft.file.name,
+        fileType: draft.file.type,
+        fileSize: draft.file.size,
+        storageId: storageId as never,
+      });
+
+      toast.success("Uploaded!", {
+        description:
+          "Your file was added. If admin approval is on, it will go live as soon as it's reviewed.",
+      });
+      setDraft(null);
+      if (inputRef.current) inputRef.current.value = "";
+    } catch (err) {
+      console.error(err);
+      toast.error("Upload failed", {
+        description: err instanceof Error ? err.message : "Something went wrong — try again.",
+      });
+      setDraft((d) => (d ? { ...d, uploading: false } : d));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <header>
+        <p className="annotation text-xl text-muted-foreground">Give back to campus</p>
+        <h1 className="font-serif text-3xl font-bold tracking-tight">Upload a file</h1>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          Past papers, lecture notes, reference books — if it helped you study,
+          share it so the whole hub learns. PDF, Word, PowerPoint or plain text,
+          up to 30 MB.
+        </p>
+      </header>
+
+      {/* Dropzone */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          acceptFile(e.dataTransfer.files?.[0]);
+        }}
+        onClick={() => inputRef.current?.click()}
+        className="paper-card notebook-margin group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors hover:border-ring"
+        style={dragOver ? { borderColor: "var(--ring)", background: "color-mix(in srgb, var(--ring) 6%, var(--card))" } : undefined}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md"
+          className="hidden"
+          onChange={(e) => acceptFile(e.target.files?.[0])}
+        />
+        <motion.span
+          animate={dragOver ? { scale: 1.08 } : { scale: 1 }}
+          className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+        >
+          <CloudUpload className="size-7" />
+        </motion.span>
+        <div>
+          <p className="font-serif text-lg font-semibold">
+            {dragOver ? "Drop it here!" : "Drag & drop your file"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            or <span className="text-primary underline underline-offset-2">browse</span> from your device
+          </p>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          PDF · Word · PowerPoint · TXT/MD — max 30 MB
+        </p>
+      </div>
+
+      {/* Draft form */}
+      {draft && (
+        <Card className="paper-card shadow-none">
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardTitle className="flex items-center gap-2 font-serif text-lg">
+              <CheckCircle2 className="size-5 text-primary" />
+              {draft.file.name}
+              <span className="text-xs font-normal text-muted-foreground">
+                {formatBytes(draft.file.size)}
+              </span>
+            </CardTitle>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setDraft(null);
+                if (inputRef.current) inputRef.current.value = "";
+              }}
+              disabled={draft.uploading}
+            >
+              <X className="size-4" />
+            </Button>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Label htmlFor="up-title">Title</Label>
+              <Input
+                id="up-title"
+                value={draft.title}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                placeholder="e.g. CS 201 – Data Structures Past Paper 2024"
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label>Category</Label>
+              <Select
+                value={draft.category}
+                onValueChange={(v) => setDraft({ ...draft, category: v as DocCategory })}
+              >
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Programme</Label>
+              <Select
+                value={draft.course}
+                onValueChange={(v) => setDraft({ ...draft, course: v })}
+              >
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue placeholder="Which course?" />
+                </SelectTrigger>
+                <SelectContent>
+                  {COURSES.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="up-desc">Description (optional)</Label>
+              <Textarea
+                id="up-desc"
+                value={draft.description}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                placeholder="Year, semester, lecturer, exam type… anything that helps a fellow student."
+                className="mt-1.5 min-h-24"
+              />
+            </div>
+            <div className="flex items-center gap-3 sm:col-span-2">
+              <Button onClick={handleUpload} disabled={draft.uploading}>
+                {draft.uploading ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" /> Uploading…
+                  </>
+                ) : (
+                  <>
+                    <FileUp className="mr-2 size-4" /> Publish to Academix
+                  </>
+                )}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Uploads are checked by admins before they go live.
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* My uploads */}
+      <section>
+        <h2 className="mb-4 font-serif text-2xl font-bold tracking-tight">My uploads</h2>
+        {!myUploads ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : myUploads.length === 0 ? (
+          <div className="paper-card rounded-xl border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+            You haven&apos;t uploaded anything yet. Your contribution starts here. 📚
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {myUploads.map((doc) => {
+              const meta = categoryMeta(doc.category);
+              const Icon = meta.icon;
+              return (
+                <div key={doc._id} className="paper-card flex items-center gap-4 rounded-xl p-4">
+                  <span
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`,
+                      color: meta.color,
+                    }}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-serif font-semibold">{doc.title}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {doc.course} · {formatBytes(doc.fileSize)} · {timeAgo(doc.createdAt)}
+                    </p>
+                  </div>
+                  <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
+                  {doc.status !== "approved" && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={async () => {
+                        await deleteDocument({ id: doc._id });
+                        toast.success("File removed");
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function StatusChip({ status, rejectReason }: { status: string; rejectReason?: string }) {
+  if (status === "approved") {
+    return (
+      <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+        Live in Academix
+      </Badge>
+    );
+  }
+  if (status === "pending") {
+    return <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Pending review</Badge>;
+  }
+  return (
+    <Badge className="flex items-center gap-1 bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">
+      <FileX2 className="size-3" />
+      {rejectReason ? `Rejected: ${rejectReason}` : "Rejected"}
+    </Badge>
+  );
+}

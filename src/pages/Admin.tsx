@@ -1,0 +1,1134 @@
+import { BadgeChip } from "@/components/BadgeChip";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { useTheme } from "@/components/theme/ThemeProvider";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
+import {
+  categoryMeta,
+  formatBytes,
+  formatMonth,
+  formatTsh,
+  timeAgo,
+} from "@/lib/constants";
+import { useMutation, useQuery } from "convex/react";
+import {
+  BadgeCheck,
+  Ban,
+  BookOpen,
+  Check,
+  Crown,
+  Eye,
+  FileUp,
+  Hourglass,
+  LayoutDashboard,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Trash2,
+  TrendingUp,
+  UserCheck,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+type Status = "paid" | "pending" | "unpaid" | "waived";
+
+function useCssVars(names: string[]) {
+  const { theme } = useTheme();
+  return useMemo(() => {
+    if (typeof document === "undefined") return names.map(() => "#888888");
+    const style = getComputedStyle(document.documentElement);
+    return names.map((n) => style.getPropertyValue(n).trim() || "#888888");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names.join(","), theme]);
+}
+
+export default function Admin() {
+  const { user, isLoading } = useAuth();
+  const isStaff = user?.role === "admin" || user?.role === "superadmin";
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-64 items-center justify-center">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!isStaff) {
+    return (
+      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <Lock className="size-10 text-muted-foreground" />
+        <h1 className="font-serif text-2xl font-bold">Admins only</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          The admin panel is reserved for moderators of the Digital Club.
+          Your account is not an admin.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="annotation text-xl text-muted-foreground">Digital Club of KIUT</p>
+          <h1 className="flex items-center gap-2 font-serif text-3xl font-bold tracking-tight">
+            <LayoutDashboard className="size-7 text-primary" /> Admin panel
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Oversee every progression in Nexus — accounts, content, finance &amp; growth.
+          </p>
+        </div>
+        <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} className="!text-sm !px-3 !py-1.5" />
+      </header>
+
+      <Tabs defaultValue="overview" className="gap-4">
+        <TabsList className="h-auto flex-wrap gap-1 rounded-xl p-1.5">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="finance">Finance</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview">
+          <OverviewTab />
+        </TabsContent>
+        <TabsContent value="approvals">
+          <ApprovalsTab />
+        </TabsContent>
+        <TabsContent value="members">
+          <MembersTab />
+        </TabsContent>
+        <TabsContent value="finance">
+          <FinanceTab />
+        </TabsContent>
+        <TabsContent value="settings">
+          <SettingsTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+/* ============================== Overview ============================== */
+
+function OverviewTab() {
+  const stats = useQuery(api.activity.adminStats);
+  const topActive = useQuery(api.admin.topActiveMembers, { limit: 50 });
+  const [chart1, chart2, chart3, chart4, chart5] = useCssVars([
+    "--chart-1",
+    "--chart-2",
+    "--chart-3",
+    "--chart-4",
+    "--chart-5",
+  ]);
+
+  if (!stats) {
+    return <CardLoader />;
+  }
+
+  const t = stats.totals;
+  const cards = [
+    { label: "Members", value: t.users, sub: `${t.approvedUsers} approved · ${t.pendingUsers} pending`, icon: Users, color: chart1 },
+    { label: "Documents", value: t.documents, sub: `${t.approvedDocs} live · ${t.pendingDocs} pending`, icon: BookOpen, color: chart2 },
+    { label: "Total views", value: t.views, sub: "across all documents", icon: Eye, color: chart3 },
+    { label: "Library saves", value: t.saves, sub: "offline-ready saves", icon: UserCheck, color: chart4 },
+    {
+      label: "Revenue (month)",
+      value: t.chargesEnabled ? formatTsh(t.revenue) : "—",
+      sub: t.chargesEnabled ? `of ${formatTsh(t.expected)} expected` : "charges currently off",
+      icon: Wallet,
+      color: chart5,
+    },
+  ];
+
+  const series = stats.series;
+  const courses = stats.courseContribution.slice(0, 8);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {cards.map((c) => (
+          <Card key={c.label} className="paper-card shadow-none">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2">
+                <span
+                  className="flex size-7 items-center justify-center rounded-lg"
+                  style={{ backgroundColor: `color-mix(in srgb, ${c.color} 16%, transparent)`, color: c.color }}
+                >
+                  <c.icon className="size-4" />
+                </span>
+              </div>
+              <p className="mt-2.5 font-serif text-2xl font-bold leading-none">{c.value}</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">{c.sub}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Progression chart */}
+      <Card className="paper-card shadow-none">
+        <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardTitle className="flex items-center gap-2 font-serif text-lg">
+            <TrendingUp className="size-5 text-primary" /> 14-day progression
+          </CardTitle>
+          <span className="text-xs text-muted-foreground">{t.billingMonth}</span>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={series} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
+                <defs>
+                  {[
+                    ["signups", chart1],
+                    ["logins", chart2],
+                    ["uploads", chart3],
+                    ["views", chart4],
+                  ].map(([key, color]) => (
+                    <linearGradient key={key as string} id={`grad-${key}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={color as string} stopOpacity={0.35} />
+                      <stop offset="100%" stopColor={color as string} stopOpacity={0.02} />
+                    </linearGradient>
+                  ))}
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 11 }} stroke="var(--border)" tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize: 11 }} stroke="var(--border)" tickLine={false} axisLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Area type="monotone" dataKey="signups" name="Sign-ups" stroke={chart1} fill={`url(#grad-signups)`} strokeWidth={2} />
+                <Area type="monotone" dataKey="logins" name="Logins" stroke={chart2} fill={`url(#grad-logins)`} strokeWidth={2} />
+                <Area type="monotone" dataKey="uploads" name="Uploads" stroke={chart3} fill={`url(#grad-uploads)`} strokeWidth={2} />
+                <Area type="monotone" dataKey="views" name="Views" stroke={chart4} fill={`url(#grad-views)`} strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Course contribution */}
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="font-serif text-lg">Course contribution</CardTitle>
+            <p className="text-xs text-muted-foreground">Live documents per programme</p>
+          </CardHeader>
+          <CardContent>
+            {courses.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No approved documents yet — uploads will show up here.
+              </p>
+            ) : (
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={courses} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="course" tick={{ fontSize: 10 }} stroke="var(--border)" tickLine={false} axisLine={false} interval={0} angle={-14} textAnchor="end" height={46} />
+                    <YAxis tick={{ fontSize: 11 }} stroke="var(--border)" tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12 }} />
+                    <Bar dataKey="docs" name="Documents" radius={[6, 6, 0, 0]}>
+                      {courses.map((_, i) => (
+                        <Cell key={i} fill={[chart1, chart2, chart3, chart4, chart5][i % 5]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Top active members */}
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="font-serif text-lg">Top active members</CardTitle>
+            <p className="text-xs text-muted-foreground">Top 50 most recently active, updated in real time</p>
+          </CardHeader>
+          <CardContent className="max-h-80 overflow-y-auto pr-1">
+            <div className="flex flex-col gap-1">
+            {!topActive ? (
+              <div className="space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="h-9 animate-pulse rounded-lg bg-muted" />
+                ))}
+              </div>
+            ) : topActive.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">No activity yet.</p>
+            ) : (
+              topActive.map((m, i) => (
+                <div key={m._id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60">
+                  <span className="w-5 text-right font-serif text-sm font-bold text-muted-foreground">{i + 1}</span>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                    {(m.name ?? "?").slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{m.name}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{m.course ?? "—"}</p>
+                  </div>
+                  <BadgeChip badge={m.badge} customBadge={m.customBadge} role={m.role} />
+                  <span className="w-14 text-right text-[11px] text-muted-foreground">
+                    {timeAgo(m.lastActiveAt)}
+                  </span>
+                </div>
+              ))
+            )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ============================= Approvals ============================= */
+
+function ApprovalsTab() {
+  return (
+    <Tabs defaultValue="users" className="gap-4">
+      <TabsList className="h-auto rounded-xl p-1.5">
+        <TabsTrigger value="users">Accounts</TabsTrigger>
+        <TabsTrigger value="docs">Documents</TabsTrigger>
+      </TabsList>
+      <TabsContent value="users">
+        <UserApprovals />
+      </TabsContent>
+      <TabsContent value="docs">
+        <DocModeration />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function UserApprovals() {
+  const users = useQuery(api.admin.listUsers);
+  const setUserApproval = useMutation(api.admin.setUserApproval);
+  const pending = users?.filter((u) => !u.isApproved) ?? null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <SectionHeading
+        icon={<Hourglass className="size-5" />}
+        title="Pending accounts"
+        sub="Review who can join the study hub. With auto-approve on, this list stays empty."
+      />
+      {!pending ? (
+        <CardLoader />
+      ) : pending.length === 0 ? (
+        <EmptyNote text="No pending accounts — everyone is in. 🎉" />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {pending.map((u) => (
+            <div key={u._id} className="paper-card flex flex-col gap-3 rounded-xl p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
+                  {(u.name ?? "?").slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{u.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                </div>
+                <BadgeChip badge={u.badge} customBadge={u.customBadge} role={u.role} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {u.course ?? "No course set"} · joined {timeAgo(u._creationTime)}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  className="flex-1"
+                  onClick={async () => {
+                    await setUserApproval({ userId: u._id, approved: true });
+                    toast.success(`${u.name} approved`);
+                  }}
+                >
+                  <Check className="mr-1.5 size-4" /> Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="flex-1 text-destructive hover:text-destructive"
+                  onClick={async () => {
+                    await setUserApproval({ userId: u._id, approved: false });
+                    toast.info(`${u.name} kept pending`);
+                  }}
+                >
+                  <X className="mr-1.5 size-4" /> Reject
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DocModeration() {
+  const [status, setStatus] = useState<"pending" | "approved" | "rejected">("pending");
+  const docs = useQuery(api.admin.listAllDocuments, { status });
+  const reviewDocument = useMutation(api.documents.reviewDocument);
+  const deleteDocument = useMutation(api.documents.deleteDocument);
+  const [rejecting, setRejecting] = useState<{ id: string; title: string } | null>(null);
+  const [reason, setReason] = useState("");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionHeading
+          icon={<FileUp className="size-5" />}
+          title="Content review"
+          sub="Approve or reject uploads. Rejected files come with a reason so the member can fix and re-upload."
+        />
+        <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {!docs ? (
+        <CardLoader />
+      ) : docs.length === 0 ? (
+        <EmptyNote text={`No ${status} documents right now.`} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {docs.map((d) => {
+            const meta = categoryMeta(d.category);
+            const Icon = meta.icon;
+            return (
+              <div key={d._id} className="paper-card flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center">
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg"
+                  style={{ backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`, color: meta.color }}
+                >
+                  <Icon className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-1 font-serif font-semibold">{d.title}</p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                    {d.course} · {meta.label} · {formatBytes(d.fileSize)} · {timeAgo(d.createdAt)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    by {d.uploader?.name ?? "Former member"} · {d.uploader?.email ?? "—"}
+                  </p>
+                  {d.status === "rejected" && d.rejectReason && (
+                    <p className="mt-1 text-xs font-medium text-destructive">Reason: {d.rejectReason}</p>
+                  )}
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {d.status === "pending" && (
+                    <>
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          await reviewDocument({ id: d._id, status: "approved" });
+                          toast.success("Document approved and is now live");
+                        }}
+                      >
+                        <Check className="mr-1.5 size-4" /> Approve
+                      </Button>
+                      <Dialog
+                        open={rejecting?.id === d._id}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setRejecting(null);
+                            setReason("");
+                          }
+                        }}
+                      >
+                        <DialogTrigger asChild>
+                          <Button size="sm" variant="outline" className="text-destructive hover:text-destructive">
+                            <Ban className="mr-1.5 size-4" /> Reject
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Reject “{d.title}”?</DialogTitle>
+                            <DialogDescription>
+                              Add a short reason — the uploader will see it and can fix the file.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <Textarea
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            placeholder="e.g. Wrong course tag, blurry scan, duplicate of CS101 2023…"
+                            className="min-h-24"
+                          />
+                          <DialogFooter>
+                            <Button
+                              variant="destructive"
+                              onClick={async () => {
+                                await reviewDocument({ id: d._id, status: "rejected", reason: reason.trim() || undefined });
+                                setRejecting(null);
+                                setReason("");
+                                toast.success("Document rejected");
+                              }}
+                            >
+                              Reject upload
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    </>
+                  )}
+                  {d.status !== "pending" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={async () => {
+                        await deleteDocument({ id: d._id });
+                        toast.success("Document deleted");
+                      }}
+                    >
+                      <Trash2 className="size-4" /> Delete
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================== Members ============================== */
+
+function MembersTab() {
+  const users = useQuery(api.admin.listUsers);
+  const setUserApproval = useMutation(api.admin.setUserApproval);
+  const setUserRole = useMutation(api.admin.setUserRole);
+  const deleteUser = useMutation(api.admin.deleteUser);
+  const { user: me } = useAuth();
+
+  const [deleting, setDeleting] = useState<{ id: string; name: string; isSuper: boolean } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const run = async (id: string, fn: () => Promise<unknown>) => {
+    setBusy(id);
+    try {
+      await fn();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <SectionHeading
+        icon={<Users className="size-5" />}
+        title="All members"
+        sub="Approve, promote to admin, or remove members. The superadmin can only be managed by themselves."
+      />
+      {!users ? (
+        <CardLoader />
+      ) : users.length === 0 ? (
+        <EmptyNote text="No members yet." />
+      ) : (
+        <div className="paper-card overflow-x-auto rounded-xl">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Member</TableHead>
+                <TableHead>Badge</TableHead>
+                <TableHead>Course</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Uploads</TableHead>
+                <TableHead>Last active</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => {
+                const isSuper = u.role === "superadmin";
+                const isMe = u._id === me?._id;
+                const canManageSuper = !isSuper || isMe;
+                return (
+                  <TableRow key={u._id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                          {(u.name ?? "?").slice(0, 2).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-1 truncate text-sm font-medium">
+                            {u.name}
+                            {isSuper && <Crown className="size-3.5 shrink-0 text-amber-500" />}
+                            {isMe && <span className="text-[10px] text-muted-foreground">(you)</span>}
+                          </p>
+                          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                            <Mail className="size-3" /> {u.email ?? "no email"}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <BadgeChip badge={u.badge} customBadge={u.customBadge} role={u.role} />
+                    </TableCell>
+                    <TableCell className="max-w-40 truncate text-xs text-muted-foreground">{u.course ?? "—"}</TableCell>
+                    <TableCell>
+                      {u.isApproved ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          <BadgeCheck className="size-3" /> Approved
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                          <Hourglass className="size-3" /> Pending
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs">{u.uploads}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                      {u.lastActiveAt ? timeAgo(u.lastActiveAt) : "never"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {busy === u._id ? (
+                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                        ) : (
+                          <>
+                            {!isSuper && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  run(u._id, () =>
+                                    setUserApproval({ userId: u._id, approved: !u.isApproved }),
+                                  )
+                                }
+                              >
+                                {u.isApproved ? (
+                                  <><Ban className="mr-1 size-3.5" /> Unapprove</>
+                                ) : (
+                                  <><Check className="mr-1 size-3.5" /> Approve</>
+                                )}
+                              </Button>
+                            )}
+                            {canManageSuper && (
+                              u.role === "admin" || u.role === "superadmin" ? (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    run(u._id, () => setUserRole({ userId: u._id, role: "user" }))
+                                  }
+                                >
+                                  <ShieldCheck className="mr-1 size-3.5" /> Remove admin
+                                </Button>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    run(u._id, () => setUserRole({ userId: u._id, role: "admin" }))
+                                  }
+                                >
+                                  <ShieldCheck className="mr-1 size-3.5" /> Make admin
+                                </Button>
+                              )
+                            )}
+                            {canManageSuper && (
+                              <AlertDialog
+                                open={deleting?.id === u._id}
+                                onOpenChange={(open) => !open && setDeleting(null)}
+                              >
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="text-muted-foreground hover:text-destructive"
+                                    onClick={() => setDeleting({ id: u._id, name: u.name ?? "member", isSuper })}
+                                  >
+                                    <Trash2 className="size-3.5" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>
+                                      {deleting?.isSuper ? "Remove yourself as superadmin?" : `Delete ${deleting?.name}?`}
+                                    </AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      {deleting?.isSuper
+                                        ? "You are the superadmin — deleting your account removes you from Nexus. Their uploads stay visible as “Former member”."
+                                        : "This removes their account and clears their saved library. Their uploads stay in the hub as “Former member”. This cannot be undone."}
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-destructive text-white hover:bg-destructive/90"
+                                      onClick={async () => {
+                                        if (!deleting) return;
+                                        try {
+                                          await deleteUser({ userId: deleting.id as never });
+                                          toast.success("Member removed");
+                                          if (deleting.isSuper) window.location.href = "/";
+                                        } catch (err) {
+                                          toast.error(err instanceof Error ? err.message : "Could not delete");
+                                        } finally {
+                                          setDeleting(null);
+                                        }
+                                      }}
+                                    >
+                                      Delete
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================== Finance ============================== */
+
+function FinanceTab() {
+  const finance = useQuery(api.payments.financeSummary, {});
+  const publicSettings = useQuery(api.settings.getPublicSettings);
+  const adminSetPayment = useMutation(api.payments.adminSetPayment);
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const summary = useQuery(api.payments.financeSummary, { month: month || undefined });
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const monthOptions = useMemo(() => {
+    const set = new Set<string>();
+    set.add(new Date().toISOString().slice(0, 7));
+    for (const h of finance?.history ?? []) set.add(h.month);
+    return [...set].sort().reverse();
+  }, [finance]);
+
+  const setStatus = async (userId: string, status: Status) => {
+    setBusy(userId);
+    try {
+      await adminSetPayment({ userId: userId as never, month, status, note: undefined });
+      toast.success("Payment status updated");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const f = summary;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionHeading
+          icon={<Wallet className="size-5" />}
+          title="Monthly access finance"
+          sub="Track who paid, who hasn't, and the hub's revenue. V1 uses manual confirmation — a real gateway comes at integration time."
+        />
+        <Select value={month} onValueChange={setMonth}>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {monthOptions.map((m) => (
+              <SelectItem key={m} value={m}>
+                {formatMonth(m)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {!f ? (
+        <CardLoader />
+      ) : (
+        <>
+          {!publicSettings?.chargesEnabled && (
+            <div className="rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
+              Charges are currently <span className="font-semibold text-foreground">off</span> — members don&apos;t
+              see any payment screens. This page still works for when you turn them on in Settings.
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+            {[
+              { label: "Expected", value: formatTsh(f.expected) },
+              { label: "Collected", value: formatTsh(f.revenue) },
+              { label: "Paid", value: f.paidCount },
+              { label: "Pending", value: f.pendingCount },
+              { label: "Waived", value: f.waivedCount },
+              { label: "Unpaid", value: f.unpaidCount },
+            ].map((c) => (
+              <Card key={c.label} className="paper-card shadow-none">
+                <CardContent className="p-4">
+                  <p className="font-serif text-xl font-bold leading-none">{c.value}</p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">{c.label}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="paper-card overflow-x-auto rounded-xl">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Member</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Paid at</TableHead>
+                  <TableHead className="text-right">Set status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {f.rows.map((r) => (
+                  <TableRow key={r.userId}>
+                    <TableCell>
+                      <p className="text-sm font-medium">{r.name}</p>
+                      <p className="text-xs text-muted-foreground">{r.email ?? "—"}</p>
+                    </TableCell>
+                    <TableCell>
+                      <PayStatusChip status={r.status} />
+                    </TableCell>
+                    <TableCell className="text-xs">{formatTsh(r.amount)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                      {r.paidAt ? timeAgo(r.paidAt) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-2">
+                        {busy === r.userId ? (
+                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                        ) : (
+                          <Select value={r.status} onValueChange={(v) => setStatus(r.userId, v as Status)}>
+                            <SelectTrigger className="h-8 w-32">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="paid">Paid</SelectItem>
+                              <SelectItem value="pending">Pending</SelectItem>
+                              <SelectItem value="unpaid">Unpaid</SelectItem>
+                              <SelectItem value="waived">Waived</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* History */}
+          {f.history.length > 0 && (
+            <div className="paper-card overflow-x-auto rounded-xl">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Month</TableHead>
+                    <TableHead>Paid</TableHead>
+                    <TableHead>Total records</TableHead>
+                    <TableHead>Revenue</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {f.history.map((h) => (
+                    <TableRow key={h.month}>
+                      <TableCell className="text-sm font-medium">{formatMonth(h.month)}</TableCell>
+                      <TableCell>{h.paid}</TableCell>
+                      <TableCell>{h.total}</TableCell>
+                      <TableCell className="font-semibold">{formatTsh(h.revenue)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function PayStatusChip({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    paid: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+    pending: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    unpaid: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
+    waived: "bg-muted text-muted-foreground",
+  };
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${map[status] ?? map.unpaid}`}>
+      {status}
+    </span>
+  );
+}
+
+/* ============================== Settings ============================== */
+
+function SettingsTab() {
+  const settings = useQuery(api.settings.getPublicSettings);
+  const updateSettings = useMutation(api.settings.updateSettings);
+  const [autoApproveUsers, setAutoApproveUsers] = useState(true);
+  const [autoApproveUploads, setAutoApproveUploads] = useState(true);
+  const [chargesEnabled, setChargesEnabled] = useState(false);
+  const [monthlyCharge, setMonthlyCharge] = useState("500");
+  const [billingMonth, setBillingMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!settings || loaded.current) return;
+    loaded.current = true;
+    setAutoApproveUsers(settings.autoApproveUsers);
+    setAutoApproveUploads(settings.autoApproveUploads);
+    setChargesEnabled(settings.chargesEnabled);
+    setMonthlyCharge(String(settings.monthlyCharge));
+    setBillingMonth(settings.billingMonth);
+  }, [settings]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await updateSettings({
+        autoApproveUsers,
+        autoApproveUploads,
+        chargesEnabled,
+        monthlyCharge: Number(monthlyCharge) || 0,
+        billingMonth,
+      });
+      toast.success("Settings saved");
+      setDirty(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save settings");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <SectionHeading
+        icon={<ShieldCheck className="size-5" />}
+        title="Hub controls"
+        sub="These govern the whole campus. Turning auto-approve on cascades to everything currently pending."
+      />
+
+      <Card className="paper-card shadow-none">
+        <CardHeader>
+          <CardTitle className="font-serif text-lg">Membership</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          <ToggleRow
+            title="Auto-approve new accounts"
+            sub="New sign-ups get in instantly. Turn off to review each account manually."
+            checked={autoApproveUsers}
+            onCheckedChange={(v) => {
+              setAutoApproveUsers(v);
+              setDirty(true);
+            }}
+          />
+          <ToggleRow
+            title="Auto-approve uploads"
+            sub="Files go live the moment they're uploaded. Turn off to review each document first."
+            checked={autoApproveUploads}
+            onCheckedChange={(v) => {
+              setAutoApproveUploads(v);
+              setDirty(true);
+            }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card className="paper-card shadow-none">
+        <CardHeader>
+          <CardTitle className="font-serif text-lg">Monthly charges</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            When charges are off, members never see payments at all. When on, the
+            monthly fee gates document access — a gateway integration comes later.
+          </p>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          <ToggleRow
+            title="Enable charges this month"
+            sub="Members must pay (or be manually confirmed) before opening documents."
+            checked={chargesEnabled}
+            onCheckedChange={(v) => {
+              setChargesEnabled(v);
+              setDirty(true);
+            }}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="s-charge">Monthly charge (TSH)</Label>
+              <Input
+                id="s-charge"
+                type="number"
+                min={0}
+                max={1000000}
+                value={monthlyCharge}
+                onChange={(e) => {
+                  setMonthlyCharge(e.target.value);
+                  setDirty(true);
+                }}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="s-month">Billing month</Label>
+              <Input
+                id="s-month"
+                type="month"
+                value={billingMonth}
+                onChange={(e) => {
+                  setBillingMonth(e.target.value);
+                  setDirty(true);
+                }}
+                className="mt-1.5"
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex items-center gap-3">
+        <Button onClick={save} disabled={!dirty || saving}>
+          {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
+          Save settings
+        </Button>
+        {!dirty && <span className="text-xs text-muted-foreground">No unsaved changes</span>}
+      </div>
+    </div>
+  );
+}
+
+function ToggleRow({
+  title,
+  sub,
+  checked,
+  onCheckedChange,
+}: {
+  title: string;
+  sub: string;
+  checked: boolean;
+  onCheckedChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="text-sm font-medium">{title}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>
+      </div>
+      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+    </div>
+  );
+}
+
+/* ============================== Shared bits ============================== */
+
+function SectionHeading({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        {icon}
+      </span>
+      <div>
+        <h2 className="font-serif text-xl font-bold tracking-tight">{title}</h2>
+        <p className="mt-0.5 max-w-xl text-xs leading-5 text-muted-foreground">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+function CardLoader() {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="paper-card h-28 animate-pulse rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+function EmptyNote({ text }: { text: string }) {
+  return (
+    <div className="paper-card rounded-xl border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+      {text}
+    </div>
+  );
+}

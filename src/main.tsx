@@ -1,18 +1,28 @@
 import '@vly-ai/integrations';
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
+import { SplashGate } from "@/components/SplashGate";
+import { AppShell } from "@/components/layout/AppShell";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import "./index.css";
 
 // Lazy load route components for better code splitting
 const Landing = lazy(() => import("./pages/Landing.tsx"));
 const AuthPage = lazy(() => import("./pages/Auth.tsx"));
-const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
+const Home = lazy(() => import("./pages/Home.tsx"));
+const Search = lazy(() => import("./pages/Search.tsx"));
+const Upload = lazy(() => import("./pages/Upload.tsx"));
+const Library = lazy(() => import("./pages/Library.tsx"));
+const Profile = lazy(() => import("./pages/Profile.tsx"));
+const Admin = lazy(() => import("./pages/Admin.tsx"));
+const Literature = lazy(() => import("./pages/Literature.tsx"));
+const DocumentViewer = lazy(() => import("./pages/DocumentViewer.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // Simple loading fallback for route transitions
@@ -82,7 +92,17 @@ class RootErrorBoundary extends React.Component<
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
-
+/** Registered once at boot: makes Nexus installable and powers offline study. */
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        /* offline mode stays optional */
+      });
+    });
+  }
+}
+registerServiceWorker();
 
 function RouteSyncer() {
   const location = useLocation();
@@ -107,6 +127,14 @@ function RouteSyncer() {
   return null;
 }
 
+/** Wraps a page with the signed-in app shell. */
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <RequireAuth>
+      <AppShell>{children}</AppShell>
+    </RequireAuth>
+  );
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -114,30 +142,32 @@ createRoot(document.getElementById("root")!).render(
       <ToolbarErrorBoundary>
         <VlyToolbar />
       </ToolbarErrorBoundary>
-      <ConvexAuthProvider client={convex}>
-        <BrowserRouter>
-          <RouteSyncer />
-          <Suspense fallback={<RouteLoading />}>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route
-                path="/auth"
-                element={<AuthPage redirectAfterAuth="/dashboard" />}
-              />
-              <Route
-                path="/dashboard"
-                element={
-                  <RequireAuth>
-                    <Dashboard />
-                  </RequireAuth>
-                }
-              />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-        <Toaster />
-      </ConvexAuthProvider>
+      <ThemeProvider>
+        <SplashGate>
+          <ConvexAuthProvider client={convex}>
+            <BrowserRouter>
+              <RouteSyncer />
+              <Suspense fallback={<RouteLoading />}>
+                <Routes>
+                  <Route path="/" element={<Landing />} />
+                  <Route path="/auth" element={<AuthPage redirectAfterAuth="/home" />} />
+                  <Route path="/dashboard" element={<Navigate to="/home" replace />} />
+                  <Route path="/home" element={<Shell><Home /></Shell>} />
+                  <Route path="/search" element={<Shell><Search /></Shell>} />
+                  <Route path="/upload" element={<Shell><Upload /></Shell>} />
+                  <Route path="/library" element={<Shell><Library /></Shell>} />
+                  <Route path="/profile" element={<Shell><Profile /></Shell>} />
+                  <Route path="/admin" element={<Shell><Admin /></Shell>} />
+                  <Route path="/literature" element={<Shell><Literature /></Shell>} />
+                  <Route path="/doc/:id" element={<Shell><DocumentViewer /></Shell>} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+            <Toaster />
+          </ConvexAuthProvider>
+        </SplashGate>
+      </ThemeProvider>
     </RootErrorBoundary>
   </StrictMode>,
 );

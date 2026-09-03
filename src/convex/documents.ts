@@ -14,6 +14,17 @@ const ALLOWED_TYPES = [
   "text/markdown",
 ];
 
+/** Gives the client a one-time URL to upload a file into Convex storage. */
+export const generateUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) throw new Error("Not signed in");
+    if (user.isApproved === false) throw new Error("Account not approved yet");
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
 /**
  * Creates a document row for a file the member already uploaded to Convex
  * storage. Status depends on the admin's auto-approve setting.
