@@ -1,0 +1,61 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { Id } from "./_generated/dataModel";
+import { MutationCtx, QueryCtx } from "./_generated/server";
+
+/**
+ * Current signed-in user or null. Works in queries and mutations.
+ */
+export const getCurrentUser = async (ctx: QueryCtx) => {
+  const userId = await getAuthUserId(ctx);
+  if (userId === null) return null;
+  return await ctx.db.get(userId);
+};
+
+export const isAdmin = (user: { role?: string | null } | null) =>
+  user !== null && (user.role === "admin" || user.role === "superadmin");
+
+export const isSuperAdmin = (user: { role?: string | null } | null) =>
+  user !== null && user.role === "superadmin";
+
+/** Default settings used until the singleton doc is created. */
+export const DEFAULT_SETTINGS = {
+  autoApproveUsers: true,
+  autoApproveUploads: true,
+  chargesEnabled: false,
+  monthlyCharge: 500,
+  billingMonth: currentMonth(),
+  updatedAt: Date.now(),
+};
+
+export function currentMonth(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
+/**
+ * Reads the settings singleton. If it does not exist yet, returns the
+ * defaults (the ensureSetup mutation persists it on first authenticated load).
+ */
+export const getSettings = async (ctx: QueryCtx) => {
+  const settings = await ctx.db.query("settings").first();
+  if (settings) return settings;
+  return DEFAULT_SETTINGS;
+};
+
+/** Logs an activity event for the admin progression charts. */
+export const logActivity = async (
+  ctx: MutationCtx,
+  args: {
+    type: string;
+    userId?: Id<"users">;
+    meta?: string;
+  },
+) => {
+  await ctx.db.insert("activityLog", {
+    type: args.type,
+    userId: args.userId,
+    meta: args.meta,
+    createdAt: Date.now(),
+  });
+};

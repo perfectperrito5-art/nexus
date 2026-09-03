@@ -1,0 +1,90 @@
+/* Nexus service worker
+ * - App shell: precache + stale-while-revalidate for same-origin assets
+ * - Offline documents: serves blobs the user saved from the "nexus-docs"
+ *   cache (written client-side when a member taps "Save for offline")
+ * - Navigations: network-first with cache fallback so the app still opens
+ *   without data.
+ */
+const APP_CACHE = "nexus-app-v1";
+const DOC_CACHE = "nexus-docs-v1";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(APP_CACHE)
+      .then((cache) =>
+        cache.addAll([
+          "/",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/nexus-icon.svg",
+        ]),
+      )
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== APP_CACHE && k !== DOC_CACHE)
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Page navigations: try the network, fall back to the cached shell.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(APP_CACHE).then((cache) => cache.put("/index.html", copy));
+          return response;
+        })
+        .catch(() => caches.match("/index.html")),
+    );
+    return;
+  }
+
+  if (request.method !== "GET") return;
+
+  // Same-origin assets (JS, CSS, images): stale-while-revalidate.
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(APP_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || network;
+      }),
+    );
+    return;
+  }
+
+  // Cross-origin document blobs (Convex storage): offline cache first,
+  // then network.
+  event.respondWith(
+    caches
+      .open(DOC_CACHE)
+      .then((cache) =>
+        cache.match(request).then((cached) => cached || fetch(request)),
+      ),
+  );
+});

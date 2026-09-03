@@ -1,0 +1,40 @@
+{
+  "name": "Nexus · KIUT Study Hub",
+  "short_name": "Nexus",
+  "description": "The KIUT study hub by the Digital Club — past papers, lecture notes and reference books, read online and saved offline. No downloads, no data worries.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16130c",
+  "theme_color": "#16130c",
+  "lang": "en",
+  "categories": ["education", "books", "productivity"],
+  "icons": [
+    {
+      "src": "/nexus-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/nexus-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Browse Academix",
+      "url": "/home",
+      "description": "Jump straight into the study hub"
+    },
+    {
+      "name": "Upload a file",
+      "url": "/upload",
+      "description": "Share past papers, notes or books"
+    }
+  ]
+}

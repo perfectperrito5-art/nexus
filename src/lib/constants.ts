@@ -1,0 +1,204 @@
+import {
+  BookOpen,
+  FileText,
+  GraduationCap,
+  NotebookPen,
+  Star,
+  Users,
+  Sparkles,
+  ShieldCheck,
+  Crown,
+  type LucideIcon,
+} from "lucide-react";
+
+export const APP_NAME = "Nexus";
+export const APP_TAGLINE = "One campus. One study hub.";
+
+/** Academic programmes at KIUT (Tanzania). */
+export const COURSES = [
+  "BSc Computer Science",
+  "BSc Information Technology",
+  "BSc Software Engineering",
+  "BSc Data Science & Analytics",
+  "BSc Cyber Security",
+  "BSc Business Administration",
+  "BSc Accounting & Finance",
+  "BSc Economics",
+  "BSc Nursing",
+  "BSc Public Health",
+  "BSc Civil Engineering",
+  "BSc Electrical Engineering",
+  "BSc Mechanical Engineering",
+  "BSc Petroleum & Gas Engineering",
+  "BSc International Relations",
+  "BSc Public Administration",
+  "BSc Mass Communication",
+  "BSc Education",
+  "Bachelor of Medicine (MBChB)",
+  "LLB Law",
+  "Diploma in IT",
+  "Other",
+] as const;
+
+export const YEARS_OF_STUDY = [
+  "Year 1",
+  "Year 2",
+  "Year 3",
+  "Year 4",
+  "Year 5",
+  "Alumni",
+  "Staff",
+] as const;
+
+export type DocCategory = "past-paper" | "reference-book" | "lecture-notes" | "other";
+
+export const CATEGORIES: {
+  value: DocCategory;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+  color: string;
+}[] = [
+  {
+    value: "past-paper",
+    label: "Past Papers",
+    hint: "Previous exams & tests",
+    icon: NotebookPen,
+    color: "#b45309",
+  },
+  {
+    value: "reference-book",
+    label: "Reference Books",
+    hint: "Textbooks & handbooks",
+    icon: BookOpen,
+    color: "#1c5d3d",
+  },
+  {
+    value: "lecture-notes",
+    label: "Lecture Notes",
+    hint: "Notes from lecturers",
+    icon: GraduationCap,
+    color: "#3f6f8f",
+  },
+  {
+    value: "other",
+    label: "Other",
+    hint: "Anything academic",
+    icon: FileText,
+    color: "#7a3e6d",
+  },
+];
+
+export function categoryMeta(value: string) {
+  return (
+    CATEGORIES.find((c) => c.value === value) ?? {
+      ...CATEGORIES[3],
+      label: "File",
+    }
+  );
+}
+
+export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
+
+export const BADGE_META: Record<
+  BadgeKind,
+  { label: string; icon: LucideIcon; chip: string; dot: string }
+> = {
+  student: {
+    label: "Student",
+    icon: GraduationCap,
+    chip: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
+    dot: "#38bdf8",
+  },
+  cr: {
+    label: "CR",
+    icon: Star,
+    chip: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    dot: "#f59e0b",
+  },
+  lecturer: {
+    label: "Lecturer",
+    icon: BookOpen,
+    chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+    dot: "#10b981",
+  },
+  alumni: {
+    label: "Alumni",
+    icon: Users,
+    chip: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
+    dot: "#8b5cf6",
+  },
+  custom: {
+    label: "Custom",
+    icon: Sparkles,
+    chip: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300",
+    dot: "#f43f5e",
+  },
+};
+
+export type ThemeId = "light" | "dark" | "golden" | "neon";
+
+export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }[] = [
+  { id: "light", label: "Paper", sub: "Bright notebook", swatch: "#f6f1e3" },
+  { id: "dark", label: "Midnight", sub: "Night study", swatch: "#16130c" },
+  { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#f2b705" },
+  { id: "neon", label: "Neon", sub: "Digital club", swatch: "#33ff88" },
+];
+
+export const ROLE_META: Record<
+  string,
+  { label: string; icon: LucideIcon; chip: string }
+> = {
+  superadmin: {
+    label: "Super Admin",
+    icon: Crown,
+    chip: "bg-gradient-to-r from-amber-500 to-yellow-400 text-amber-950",
+  },
+  admin: {
+    label: "Admin",
+    icon: ShieldCheck,
+    chip: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
+  },
+};
+
+export function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function formatTsh(amount: number) {
+  return `${amount.toLocaleString("en-TZ")} TSH`;
+}
+
+export function formatMonth(month: string) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function timeAgo(ts: number) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  return `${Math.floor(months / 12)}y ago`;
+}
+
+/** Copy text helper for share/notes features. */
+export async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

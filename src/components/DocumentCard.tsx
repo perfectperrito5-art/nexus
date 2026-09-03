@@ -1,0 +1,111 @@
+import { BadgeChip } from "@/components/BadgeChip";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  BookMarked,
+  CalendarDays,
+  Eye,
+  FileText,
+  type LucideIcon,
+} from "lucide-react";
+import { useNavigate } from "react-router";
+import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
+import type { DocumentRow } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {};
+
+function StatusBadge({ status }: { status: string }) {
+  if (status === "pending") {
+    return <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Pending review</Badge>;
+  }
+  if (status === "rejected") {
+    return <Badge className="bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">Rejected</Badge>;
+  }
+  return null;
+}
+
+export function DocumentCard({
+  doc,
+  showStatus = false,
+  trailing,
+}: {
+  doc: DocumentRow;
+  showStatus?: boolean;
+  trailing?: React.ReactNode;
+}) {
+  const navigate = useNavigate();
+  const meta = categoryMeta(doc.category);
+  const Icon = meta.icon;
+
+  return (
+    <Card
+      className="paper-card group cursor-pointer overflow-hidden transition-transform duration-200 hover:-translate-y-0.5"
+      onClick={() => navigate(`/doc/${doc._id}`)}
+    >
+      <CardContent className="p-0">
+        {/* category tab */}
+        <div className="flex items-center justify-between gap-2 px-4 pt-3">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${meta.color} 12%, transparent)`,
+              color: meta.color,
+            }}
+          >
+            <Icon className="size-3" />
+            {meta.label}
+          </span>
+          {showStatus && <StatusBadge status={doc.status} />}
+          {!showStatus && trailing}
+        </div>
+
+        <div className="px-4 pb-4 pt-3">
+          <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
+            {doc.title}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-muted-foreground">
+            {doc.description || "No description added."}
+          </p>
+
+          {/* course */}
+          <p className="mt-3 text-xs font-medium text-primary">
+            {doc.course}
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {doc.uploader && (
+              <span className="flex items-center gap-1.5">
+                <span className="font-medium text-foreground">
+                  {doc.uploader.name}
+                </span>
+                <BadgeChip
+                  badge={doc.uploader.badge}
+                  customBadge={doc.uploader.customBadge}
+                />
+              </span>
+            )}
+            <span className="flex items-center gap-1">
+              <CalendarDays className="size-3" />
+              {timeAgo(doc.createdAt)}
+            </span>
+            <span className="flex items-center gap-1">
+              <Eye className="size-3" />
+              {doc.views ?? 0}
+            </span>
+            {doc.saveCount !== undefined && (
+              <span className="flex items-center gap-1">
+                <BookMarked className="size-3" />
+                {doc.saveCount}
+              </span>
+            )}
+            <span className="ml-auto flex items-center gap-1 text-[11px]">
+              <FileText className="size-3" />
+              {formatBytes(doc.fileSize)}
+            </span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
