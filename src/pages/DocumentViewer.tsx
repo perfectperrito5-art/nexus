@@ -1,7 +1,13 @@
 import { BadgeChip } from "@/components/BadgeChip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AnnotationsPanel } from "@/components/study/AnnotationsPanel";
+import { PaywallCard } from "@/components/study/PaywallCard";
+import { PdfReader } from "@/components/study/PdfReader";
+import { TextReader } from "@/components/study/TextReader";
+import { useAnnotations } from "@/components/study/use-annotations";
 import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { cacheDocOffline, getCachedBlobUrl, isCachedOffline } from "@/lib/offline";
 import { useMutation, useQuery } from "convex/react";
@@ -16,7 +22,7 @@ import {
   Loader2,
   WifiOff,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
@@ -26,17 +32,38 @@ const PREVIEWABLE = new Set([
   "text/markdown",
 ]);
 
+const DOC_CACHE = "nexus-docs-v1";
+
+/** Grab the document bytes, preferring the member's offline cache. */
+async function fetchDocBlob(storageUrl: string): Promise<Blob> {
+  if (typeof caches !== "undefined") {
+    try {
+      const cache = await caches.open(DOC_CACHE);
+      const cached = await cache.match(storageUrl);
+      if (cached) return await cached.blob();
+    } catch {
+      // fall through to the network
+    }
+  }
+  const res = await fetch(storageUrl);
+  if (!res.ok) throw new Error("Could not load the document");
+  return await res.blob();
+}
+
 export default function DocumentViewer() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const doc = useQuery(api.documents.getDocument, { id: id as never });
+  const subscription = useQuery(api.payments.mySubscription);
   const recordView = useMutation(api.documents.recordView);
   const saveDocument = useMutation(api.saved.saveDocument);
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
+  const requestAccess = useMutation(api.payments.requestAccess);
 
-  const [offlineSrc, setOfflineSrc] = useState<string | null>(null);
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [blobLoading, setBlobLoading] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
-  const [checkedCache, setCheckedCache] = useState(false);
   const didRecord = useRef<string | null>(null);
 
   // Record the open once per document.
@@ -47,21 +74,42 @@ export default function DocumentViewer() {
     }
   }, [doc, recordView]);
 
-  // If the member already saved this file offline, serve it from the cache.
+  // Load the document bytes (cache-first so offline saves are honoured).
+  const previewable = doc != null && PREVIEWABLE.has(doc.fileType);
+  useEffect(() => {
+    if (!doc?.storageUrl || !previewable) return;
+    let alive = true;
+    setBlobLoading(true);
+    (async () => {
+      try {
+        const b = await fetchDocBlob(doc.storageUrl!);
+        if (alive) setBlob(b);
+      } catch (err) {
+        if (alive) {
+          console.error(err);
+          toast.error("Could not load the document", {
+            description: "Check your connection and try again.",
+          });
+        }
+      } finally {
+        if (alive) setBlobLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [doc?._id, doc?.storageUrl, previewable]);
+
+  // Was this file opened from the offline cache?
   useEffect(() => {
     let alive = true;
     (async () => {
       if (!doc?.storageUrl) return;
       const cached = await isCachedOffline(doc.storageUrl);
-      if (!alive) return;
-      if (cached) {
+      if (alive && cached) {
         const url = await getCachedBlobUrl(doc.storageUrl);
-        if (alive && url) {
-          setOfflineSrc(url);
-          setIsOffline(true);
-        }
+        if (alive && url) setIsOffline(true);
       }
-      setCheckedCache(true);
     })();
     return () => {
       alive = false;
@@ -74,14 +122,12 @@ export default function DocumentViewer() {
     const ok = await cacheDocOffline(doc.storageUrl);
     toast.dismiss("offline-save");
     if (ok) {
-      const url = await getCachedBlobUrl(doc.storageUrl);
-      if (url) {
-        setOfflineSrc(url);
-        setIsOffline(true);
-      }
+      setIsOffline(true);
       toast.success("Saved for offline — reads with zero data now.");
     } else {
-      toast.error("Could not save offline", { description: "Check your connection and try again." });
+      toast.error("Could not save offline", {
+        description: "Check your connection and try again.",
+      });
     }
   };
 
@@ -97,6 +143,23 @@ export default function DocumentViewer() {
       });
     }
   };
+
+  // Monthly pass gate — only when the admin enabled charges.
+  const paywall = useMemo(() => {
+    if (!subscription?.chargesEnabled) return null;
+    if (!user) return null;
+    const isStaff = user.role === "admin" || user.role === "superadmin";
+    if (isStaff) return null;
+    if (doc?.uploader?._id === user._id) return null;
+    const status = subscription.record?.status;
+    if (status === "paid" || status === "waived") return null;
+    return {
+      amount: subscription.amount,
+      month: subscription.month,
+      phone: subscription.manualPayPhone,
+      status: (status ?? "none") as "none" | "pending" | "paid",
+    };
+  }, [subscription, user, doc]);
 
   if (!doc) {
     return (
@@ -126,8 +189,6 @@ export default function DocumentViewer() {
 
   const meta = categoryMeta(doc.category);
   const Icon = meta.icon;
-  const previewable = PREVIEWABLE.has(doc.fileType);
-  const src = offlineSrc ?? doc.storageUrl ?? undefined;
 
   return (
     <div className="flex flex-col gap-5">
@@ -169,7 +230,8 @@ export default function DocumentViewer() {
             <span>{timeAgo(doc.createdAt)}</span>
             {doc.uploader && (
               <span className="flex items-center gap-1.5">
-                by <span className="font-medium text-foreground">{doc.uploader.name}</span>
+                by{" "}
+                <span className="font-medium text-foreground">{doc.uploader.name}</span>
                 <BadgeChip
                   badge={doc.uploader.badge}
                   customBadge={doc.uploader.customBadge}
@@ -201,39 +263,28 @@ export default function DocumentViewer() {
         </div>
       </div>
 
-      {/* Reader */}
-      {previewable ? (
-        <div className="paper-card overflow-hidden rounded-2xl">
-          <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <BookOpen className="size-3.5" />
-              {isOffline ? "Offline viewer" : "Online viewer"}
-              {!checkedCache && <Loader2 className="size-3 animate-spin" />}
-            </p>
-            <span className="text-xs text-muted-foreground">{doc.fileName}</span>
-          </div>
-          {src ? (
-            <iframe
-              title={doc.title}
-              src={src}
-              className="h-[70vh] w-full bg-white"
-              style={{ border: "none" }}
-            />
-          ) : (
-            <div className="flex h-64 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-5 animate-spin" />
-              Preparing the document…
-            </div>
-          )}
-        </div>
+      {/* Paywall gate */}
+      {paywall ? (
+        <PaywallCard
+          amount={paywall.amount}
+          month={paywall.month}
+          phone={paywall.phone}
+          status={paywall.status}
+          onRequest={async () => {
+            await requestAccess({});
+          }}
+        />
+      ) : previewable ? (
+        <ReaderArea documentId={doc._id} fileType={doc.fileType} blob={blob} loading={blobLoading} />
       ) : (
         <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
           <FileText className="size-10 text-muted-foreground" />
           <h2 className="font-serif text-xl font-bold">Preview not supported in the browser</h2>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            This file is a {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document,
-            which browsers can&apos;t display inline yet. Save it to your library and
-            keep it for offline study — and we&apos;re working on in-app conversion.
+            This is a{" "}
+            {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document, which browsers
+            can&apos;t display inline yet. Nexus never downloads files — in-app conversion for
+            Office documents is coming in a later version.
           </p>
           <div className="mt-1 flex gap-2">
             <Button onClick={handleSave}>
@@ -249,6 +300,64 @@ export default function DocumentViewer() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The study reader + annotations panel for a previewable document. */
+function ReaderArea({
+  documentId,
+  fileType,
+  blob,
+  loading,
+}: {
+  documentId: string;
+  fileType: string;
+  blob: Blob | null;
+  loading: boolean;
+}) {
+  const { annotations, addComment, deleteAnnotation } = useAnnotations(documentId);
+  const [pdfPage, setPdfPage] = useState(1);
+  const [jump, setJump] = useState<{ page: number; nonce: number } | null>(null);
+  const isPdf = fileType === "application/pdf";
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div>
+        {blob ? (
+          isPdf ? (
+            <PdfReader
+              documentId={documentId}
+              blob={blob}
+              page={pdfPage}
+              onPageChange={setPdfPage}
+              jumpSignal={jump}
+            />
+          ) : (
+            <TextReader documentId={documentId} blob={blob} />
+          )
+        ) : loading ? (
+          <div className="paper-card flex h-72 items-center justify-center rounded-2xl">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            <span className="ml-2 text-sm text-muted-foreground">Preparing the document…</span>
+          </div>
+        ) : (
+          <div className="paper-card flex h-72 items-center justify-center rounded-2xl text-sm text-muted-foreground">
+            <AlertCircle className="mr-2 size-4" /> Could not load the document
+          </div>
+        )}
+      </div>
+      <AnnotationsPanel
+        annotations={annotations}
+        currentPage={isPdf ? pdfPage : 0}
+        onJump={
+          isPdf ? (page) => setJump((j) => ({ page, nonce: (j?.nonce ?? 0) + 1 })) : undefined
+        }
+        onDelete={deleteAnnotation}
+        onAddNote={async (note, page) => {
+          await addComment({ page, note });
+        }}
+      />
     </div>
   );
 }

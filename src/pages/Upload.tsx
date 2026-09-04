@@ -1,3 +1,14 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -312,19 +323,45 @@ export default function Upload() {
                     </p>
                   </div>
                   <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
-                  {doc.status !== "approved" && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={async () => {
-                        await deleteDocument({ id: doc._id });
-                        toast.success("File removed");
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  )}
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove “{doc.title}”?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Only you (the uploader) or an admin can delete this file. Once
+                          removed it disappears from the hub, everyone&apos;s library and
+                          the offline caches. This cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Keep it</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-white hover:bg-destructive/90"
+                          onClick={async () => {
+                            try {
+                              await deleteDocument({ id: doc._id });
+                              toast.success("File removed");
+                            } catch (err) {
+                              toast.error(
+                                err instanceof Error ? err.message : "Could not remove file",
+                              );
+                            }
+                          }}
+                        >
+                          Delete file
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               );
             })}

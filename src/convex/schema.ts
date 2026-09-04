@@ -110,6 +110,23 @@ const schema = defineSchema(
       .index("by_user", ["userId"])
       .index("by_document", ["documentId"]),
 
+    // In-app study notes: highlights + comments anchored to a document
+    // (page 0 for text files, 1-based PDF page numbers). Rendered inline in
+    // the Nexus reader — no downloads, notes live with the study session.
+    annotations: defineTable({
+      documentId: v.id("documents"),
+      userId: v.id("users"),
+      kind: v.union(v.literal("highlight"), v.literal("comment")),
+      color: v.optional(v.string()), // e.g. "#fde047" for highlights
+      page: v.number(), // 0 for text docs, 1-based page for PDFs
+      quote: v.optional(v.string()), // the selected text (highlights)
+      note: v.optional(v.string()), // the member's written note
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    })
+      .index("by_document", ["documentId"])
+      .index("by_user_document", ["userId", "documentId"]),
+
     // Monthly access payments (TSH). Real gateway integration comes later;
     // for now the admin confirms manually (mobile-money style).
     payments: defineTable({
@@ -133,6 +150,7 @@ const schema = defineSchema(
       chargesEnabled: v.boolean(),
       monthlyCharge: v.number(), // TSH per month
       billingMonth: v.string(), // "YYYY-MM"
+      manualPayPhone: v.optional(v.string()), // mobile-money number for the manual payment flow
       updatedAt: v.number(),
     }),
 

@@ -358,3 +358,46 @@ body::before {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--foreground) 25%, transparent) transparent;
 }
+
+/* ===== In-app study reader ===== */
+
+/* Highlight marks (text docs + PDF text layer) */
+.nexus-mark {
+  border-radius: 2px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+
+/* PDF viewer: page canvas + invisible selectable text layer on top */
+.nexus-pdf-host {
+  position: relative;
+}
+
+.nexus-pdf-textlayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  line-height: 1;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.nexus-pdf-span {
+  position: absolute;
+  white-space: pre;
+  transform-origin: 0% 0%;
+  color: transparent;
+}
+
+.nexus-pdf-span::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: transparent;
+}
+
+/* Keep marks invisible-text on the PDF layer: the canvas draws the glyphs */
+.nexus-pdf-textlayer mark.nexus-mark {
+  color: transparent;
+}

@@ -1,5 +1,16 @@
 import { BadgeChip } from "@/components/BadgeChip";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,6 +38,8 @@ import {
   Palette,
   Save,
   Sparkles,
+  Trash2,
+  UserX,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -36,6 +49,7 @@ export default function Profile() {
   const { user, isLoading, signOut } = useAuth();
   const stats = useQuery(api.users.getProfileStats);
   const updateProfile = useMutation(api.users.updateProfile);
+  const deleteMyAccount = useMutation(api.users.deleteMyAccount);
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -91,6 +105,17 @@ export default function Profile() {
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      await deleteMyAccount();
+      await signOut();
+      toast.success("Your account was deleted");
+      navigate("/");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete account");
+    }
   };
 
   const statCards = [
@@ -275,6 +300,48 @@ export default function Profile() {
           </Button>
         </div>
       </div>
+
+      {/* Danger zone */}
+      <Card className="border-destructive/40 shadow-none">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 font-serif text-lg text-destructive">
+            <UserX className="size-5" /> Delete account
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+            This permanently removes your account, saved library, notes and payment
+            history. Your uploaded files stay in the hub as “Former member” so the
+            campus keeps the knowledge. There is no undo.
+          </p>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                <Trash2 className="mr-2 size-4" /> Delete my account
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete your Nexus account?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This removes your profile, saved library, study notes and payment
+                  records forever. Files you uploaded stay in the hub under “Former
+                  member”. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep my account</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-white hover:bg-destructive/90"
+                  onClick={handleDeleteAccount}
+                >
+                  <Trash2 className="mr-2 size-4" /> Delete permanently
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardContent>
+      </Card>
     </div>
   );
 }

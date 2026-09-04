@@ -14,6 +14,7 @@ export const getPublicSettings = query({
       chargesEnabled: settings.chargesEnabled,
       monthlyCharge: settings.monthlyCharge,
       billingMonth: settings.billingMonth,
+      manualPayPhone: settings.manualPayPhone ?? null,
     };
   },
 });
@@ -29,6 +30,7 @@ export const updateSettings = mutation({
     chargesEnabled: v.optional(v.boolean()),
     monthlyCharge: v.optional(v.number()),
     billingMonth: v.optional(v.string()),
+    manualPayPhone: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const admin = await getCurrentUser(ctx);
@@ -64,6 +66,13 @@ export const updateSettings = mutation({
         throw new Error("Billing month must look like 2026-09");
       }
       patch.billingMonth = args.billingMonth;
+    }
+    if (args.manualPayPhone !== undefined) {
+      const phone = args.manualPayPhone.trim().replace(/[^0-9+ ]/g, "");
+      if (phone && phone.length < 9) {
+        throw new Error("Payment phone number looks too short");
+      }
+      patch.manualPayPhone = phone.slice(0, 20) || undefined;
     }
     await ctx.db.patch(settingsId, patch);
 

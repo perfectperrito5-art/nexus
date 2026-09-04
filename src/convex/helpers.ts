@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   chargesEnabled: false,
   monthlyCharge: 500,
   billingMonth: currentMonth(),
+  manualPayPhone: undefined as string | undefined,
   updatedAt: Date.now(),
 };
 

@@ -268,7 +268,11 @@ export const reviewDocument = mutation({
   },
 });
 
-/** Permanently remove a document (admin, or its owner while pending). */
+/**
+ * Permanently remove a document. Only the uploader or an admin may delete a
+ * file — nobody else can. The uploader can always remove their own material,
+ * even once it's live; admins can remove anything.
+ */
 export const deleteDocument = mutation({
   args: { id: v.id("documents") },
   handler: async (ctx, { id }) => {
@@ -278,19 +282,22 @@ export const deleteDocument = mutation({
     if (!doc) throw new Error("Document not found");
 
     const ownerOrAdmin = doc.uploadedBy === me._id || isAdmin(me);
-    if (!ownerOrAdmin) throw new Error("Not allowed to delete this document");
-    // Owners may only remove their own pending/rejected uploads.
-    if (!isAdmin(me) && doc.status === "approved") {
-      throw new Error("An approved document can only be removed by an admin");
+    if (!ownerOrAdmin) {
+      throw new Error("Only the uploader or an admin can delete this file");
     }
 
     await ctx.db.delete(id);
-    // Clean up saved references.
+    // Clean up saved references + study annotations.
     const saved = await ctx.db
       .query("savedDocs")
       .withIndex("by_document", (q) => q.eq("documentId", id))
       .collect();
     await Promise.all(saved.map((s) => ctx.db.delete(s._id)));
+    const annotations = await ctx.db
+      .query("annotations")
+      .withIndex("by_document", (q) => q.eq("documentId", id))
+      .collect();
+    await Promise.all(annotations.map((a) => ctx.db.delete(a._id)));
     await ctx.storage.delete(doc.storageId);
   },
 });

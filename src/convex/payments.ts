@@ -14,7 +14,13 @@ export const mySubscription = query({
     const me = await getCurrentUser(ctx);
     const settings = await getSettings(ctx);
     if (!me) {
-      return { chargesEnabled: settings.chargesEnabled, month: settings.billingMonth, record: null, amount: settings.monthlyCharge };
+      return {
+        chargesEnabled: settings.chargesEnabled,
+        month: settings.billingMonth,
+        amount: settings.monthlyCharge,
+        manualPayPhone: settings.manualPayPhone ?? null,
+        record: null,
+      };
     }
     const record = await ctx.db
       .query("payments")
@@ -25,6 +31,7 @@ export const mySubscription = query({
       chargesEnabled: settings.chargesEnabled,
       month: settings.billingMonth,
       amount: settings.monthlyCharge,
+      manualPayPhone: settings.manualPayPhone ?? null,
       record: record
         ? {
             status: record.status,

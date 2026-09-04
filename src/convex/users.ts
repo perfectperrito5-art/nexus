@@ -142,6 +142,54 @@ export const updateProfile = mutation({
   },
 });
 
+/**
+ * A member permanently deletes their own account. Their uploads stay in the
+ * hub (labelled as “Former member”) so the campus keeps the knowledge — but
+ * their saves, payment records, annotations and auth sessions are removed.
+ */
+export const deleteMyAccount = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const me = await getCurrentUser(ctx);
+    if (!me) throw new Error("Not signed in");
+
+    // Auth bookkeeping so the email can be used again cleanly.
+    const authSessions = await ctx.db
+      .query("authSessions")
+      .filter((q) => q.eq(q.field("userId"), me._id))
+      .collect();
+    await Promise.all(authSessions.map((s) => ctx.db.delete(s._id)));
+    const authAccounts = await ctx.db
+      .query("authAccounts")
+      .filter((q) => q.eq(q.field("userId"), me._id))
+      .collect();
+    await Promise.all(authAccounts.map((a) => ctx.db.delete(a._id)));
+
+    // Personal records.
+    const saved = await ctx.db
+      .query("savedDocs")
+      .withIndex("by_user", (q) => q.eq("userId", me._id))
+      .collect();
+    await Promise.all(saved.map((s) => ctx.db.delete(s._id)));
+
+    const payments = await ctx.db
+      .query("payments")
+      .withIndex("by_user", (q) => q.eq("userId", me._id))
+      .collect();
+    await Promise.all(payments.map((p) => ctx.db.delete(p._id)));
+
+    const annotations = await ctx.db
+      .query("annotations")
+      .withIndex("by_user_document", (q) => q.eq("userId", me._id))
+      .collect();
+    await Promise.all(annotations.map((a) => ctx.db.delete(a._id)));
+
+    await logActivity(ctx, { type: "account-deleted", userId: me._id });
+    await ctx.db.delete(me._id);
+    return { ok: true };
+  },
+});
+
 /** Used by the public profile sidebars: fetch another member's public info. */
 export const getPublicProfile = query({
   args: { userId: v.id("users") },

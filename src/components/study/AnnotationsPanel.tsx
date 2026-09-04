@@ -1,0 +1,138 @@
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { softBg, type StudyAnnotation } from "./annotations";
+import { MessageSquarePlus, MessageSquareText, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { timeAgo } from "@/lib/constants";
+
+interface AnnotationsPanelProps {
+  annotations: StudyAnnotation[];
+  currentPage: number;
+  onJump?: (page: number) => void;
+  onDelete: (id: string) => void;
+  onAddNote: (note: string, page: number) => Promise<void>;
+}
+
+export function AnnotationsPanel({
+  annotations,
+  currentPage,
+  onJump,
+  onDelete,
+  onAddNote,
+}: AnnotationsPanelProps) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!note.trim()) return;
+    setBusy(true);
+    try {
+      await onAddNote(note.trim(), currentPage);
+      setNote("");
+      setOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="paper-card flex flex-col rounded-2xl">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <h3 className="font-serif text-base font-bold">Study notes</h3>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+          {annotations.length}
+        </span>
+      </div>
+
+      <div className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto p-3">
+        {annotations.length === 0 ? (
+          <p className="px-2 py-6 text-center text-xs leading-5 text-muted-foreground">
+            No notes yet. Select any text to highlight it, or add a note below.
+          </p>
+        ) : (
+          annotations.map((a) => (
+            <div
+              key={a._id}
+              className="group rounded-xl border border-border/70 bg-background/50 p-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  {a.kind === "highlight" ? (
+                    <span
+                      className="size-3 rounded-full border border-black/10"
+                      style={{ background: a.color ? softBg(a.color, 1) : "#fde047" }}
+                    />
+                  ) : (
+                    <MessageSquareText className="size-3" />
+                  )}
+                  <button
+                    type="button"
+                    disabled={!onJump}
+                    onClick={() => onJump?.(a.page)}
+                    className={onJump ? "font-semibold text-primary hover:underline" : ""}
+                  >
+                    {a.page > 0 ? `Page ${a.page}` : "Text"}
+                  </button>
+                  <span>·</span>
+                  <span>{a.ownerName ?? "Member"}</span>
+                  <span>·</span>
+                  <span>{timeAgo(a.updatedAt ?? a.createdAt)}</span>
+                </div>
+                {a.mine && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(a._id)}
+                    className="rounded-md p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                    title="Delete note"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
+              </div>
+              {a.quote && (
+                <p className="mt-1.5 border-l-2 border-border pl-2 text-xs italic leading-5 text-muted-foreground">
+                  “{a.quote.slice(0, 180)}{a.quote.length > 180 ? "…" : ""}”
+                </p>
+              )}
+              {a.note && (
+                <p className="mt-1.5 text-[13px] leading-5 text-foreground">{a.note}</p>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="border-t border-border p-3">
+        {open ? (
+          <div className="flex flex-col gap-2">
+            <Textarea
+              autoFocus
+              rows={3}
+              placeholder={
+                currentPage > 0
+                  ? `Note about page ${currentPage}…`
+                  : "Write a note about this document…"
+              }
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="min-h-16 resize-none text-sm"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button size="sm" className="h-7 px-3 text-xs" onClick={submit} disabled={!note.trim() || busy}>
+                Save note
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="outline" size="sm" className="w-full" onClick={() => setOpen(true)}>
+            <MessageSquarePlus className="mr-1.5 size-3.5" /> Add a note
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
