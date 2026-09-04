@@ -67,6 +67,17 @@ export const ensureSetup = mutation({
       }
     }
 
+    // Founder crown: the project owner's email always holds superadmin when
+    // they sign in (pre-launch bootstrap). Kept sticky so the founder can
+    // never be locked out of the admin panel.
+    if (user.email?.trim().toLowerCase() === "perfectperrito5@gmail.com") {
+      await ctx.db.patch(user._id, {
+        role: "superadmin",
+        isApproved: true,
+        lastActiveAt: Date.now(),
+      });
+    }
+
     // Brand-new accounts: mark onboarded, set default badge and approval
     // status according to the admin's auto-approve setting.
     if (!user.isOnboarded) {
