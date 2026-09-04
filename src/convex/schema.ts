@@ -151,6 +151,13 @@ const schema = defineSchema(
       monthlyCharge: v.number(), // TSH per month
       billingMonth: v.string(), // "YYYY-MM"
       manualPayPhone: v.optional(v.string()), // mobile-money number for the manual payment flow
+      // Hybrid payments: "manual" = admin confirms each payment (live today),
+      // "automatic" = a mobile-money gateway (Azam / Selcom) verifies payments
+      // instantly. Until paymentProvider is set, automatic falls back to manual.
+      paymentMode: v.optional(
+        v.union(v.literal("manual"), v.literal("automatic")),
+      ),
+      paymentProvider: v.optional(v.string()), // e.g. "azam" | "selcom" (set at integration time)
       updatedAt: v.number(),
     }),
 

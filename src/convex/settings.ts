@@ -15,6 +15,8 @@ export const getPublicSettings = query({
       monthlyCharge: settings.monthlyCharge,
       billingMonth: settings.billingMonth,
       manualPayPhone: settings.manualPayPhone ?? null,
+      paymentMode: settings.paymentMode ?? "manual",
+      paymentProvider: settings.paymentProvider ?? null,
     };
   },
 });
@@ -31,6 +33,10 @@ export const updateSettings = mutation({
     monthlyCharge: v.optional(v.number()),
     billingMonth: v.optional(v.string()),
     manualPayPhone: v.optional(v.string()),
+    paymentMode: v.optional(
+      v.union(v.literal("manual"), v.literal("automatic")),
+    ),
+    paymentProvider: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const admin = await getCurrentUser(ctx);
@@ -47,6 +53,7 @@ export const updateSettings = mutation({
         chargesEnabled: false,
         monthlyCharge: 500,
         billingMonth: new Date().toISOString().slice(0, 7),
+        paymentMode: "manual",
         updatedAt: Date.now(),
       });
     }
@@ -73,6 +80,13 @@ export const updateSettings = mutation({
         throw new Error("Payment phone number looks too short");
       }
       patch.manualPayPhone = phone.slice(0, 20) || undefined;
+    }
+    if (args.paymentMode !== undefined) {
+      patch.paymentMode = args.paymentMode;
+    }
+    if (args.paymentProvider !== undefined) {
+      const provider = args.paymentProvider.trim().toLowerCase().slice(0, 30);
+      patch.paymentProvider = provider || undefined;
     }
     await ctx.db.patch(settingsId, patch);
 

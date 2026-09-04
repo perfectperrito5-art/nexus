@@ -40,6 +40,7 @@ export const ensureSetup = mutation({
         chargesEnabled: false,
         monthlyCharge: 500,
         billingMonth: new Date().toISOString().slice(0, 7),
+        paymentMode: "manual",
         updatedAt: Date.now(),
       });
       settings = await ctx.db.get(id);

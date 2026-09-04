@@ -13,12 +13,19 @@ export const mySubscription = query({
   handler: async (ctx) => {
     const me = await getCurrentUser(ctx);
     const settings = await getSettings(ctx);
+    const mode: "manual" | "automatic" = settings.paymentMode ?? "manual";
+    const provider = settings.paymentProvider ?? null;
+    // Until a real gateway is configured, automatic mode behaves as manual.
+    const effectiveMode: "manual" | "automatic" =
+      mode === "automatic" && !provider ? "manual" : mode;
     if (!me) {
       return {
         chargesEnabled: settings.chargesEnabled,
         month: settings.billingMonth,
         amount: settings.monthlyCharge,
         manualPayPhone: settings.manualPayPhone ?? null,
+        paymentMode: effectiveMode,
+        paymentProvider: provider,
         record: null,
       };
     }
@@ -32,6 +39,8 @@ export const mySubscription = query({
       month: settings.billingMonth,
       amount: settings.monthlyCharge,
       manualPayPhone: settings.manualPayPhone ?? null,
+      paymentMode: effectiveMode,
+      paymentProvider: provider,
       record: record
         ? {
             status: record.status,
@@ -56,6 +65,18 @@ export const requestAccess = mutation({
     if (!me) throw new Error("Not signed in");
     const settings = await getSettings(ctx);
     if (!settings.chargesEnabled) return null;
+
+    // If a real gateway is configured, payments happen online instead of this
+    // manual confirmation flow (wired at integration time).
+    if (
+      settings.paymentMode === "automatic" &&
+      settings.paymentProvider &&
+      settings.paymentProvider !== "manual"
+    ) {
+      throw new Error(
+        "Online payment is being set up — please try again in a moment.",
+      );
+    }
 
     const month = settings.billingMonth;
     const existing = await ctx.db

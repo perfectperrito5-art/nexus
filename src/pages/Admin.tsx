@@ -948,6 +948,8 @@ function SettingsTab() {
   const [chargesEnabled, setChargesEnabled] = useState(false);
   const [monthlyCharge, setMonthlyCharge] = useState("500");
   const [billingMonth, setBillingMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [paymentMode, setPaymentMode] = useState<"manual" | "automatic">("manual");
+  const [manualPayPhone, setManualPayPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -960,6 +962,8 @@ function SettingsTab() {
     setChargesEnabled(settings.chargesEnabled);
     setMonthlyCharge(String(settings.monthlyCharge));
     setBillingMonth(settings.billingMonth);
+    setPaymentMode(settings.paymentMode);
+    setManualPayPhone(settings.manualPayPhone ?? "");
   }, [settings]);
 
   const save = async () => {
@@ -971,6 +975,8 @@ function SettingsTab() {
         chargesEnabled,
         monthlyCharge: Number(monthlyCharge) || 0,
         billingMonth,
+        paymentMode,
+        manualPayPhone: manualPayPhone.trim() || undefined,
       });
       toast.success("Settings saved");
       setDirty(false);
@@ -1020,7 +1026,8 @@ function SettingsTab() {
           <CardTitle className="font-serif text-lg">Monthly charges</CardTitle>
           <p className="text-xs text-muted-foreground">
             When charges are off, members never see payments at all. When on, the
-            monthly fee gates document access — a gateway integration comes later.
+            monthly fee gates document access — collect it manually or via a
+            mobile-money gateway (Azam Pay / Selcom) once one is connected.
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
@@ -1033,6 +1040,62 @@ function SettingsTab() {
               setDirty(true);
             }}
           />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="s-payment-method">Payment method</Label>
+              <Select
+                value={paymentMode}
+                onValueChange={(v) => {
+                  setPaymentMode(v as "manual" | "automatic");
+                  setDirty(true);
+                }}
+              >
+                <SelectTrigger id="s-payment-method" className="mt-1.5 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="manual">Manual — admin confirms</SelectItem>
+                  <SelectItem value="automatic">Automatic — mobile money API</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {paymentMode === "manual"
+                  ? "Members send money to the number below and you confirm each payment."
+                  : "Members pay in-app and access unlocks instantly (needs a gateway)."}
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="s-pay-phone">Mobile money number (manual payments)</Label>
+              <Input
+                id="s-pay-phone"
+                value={manualPayPhone}
+                onChange={(e) => {
+                  setManualPayPhone(e.target.value);
+                  setDirty(true);
+                }}
+                placeholder="e.g. +255 7XX XXX XXX"
+                className="mt-1.5"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Shown to members when a document is locked.
+              </p>
+            </div>
+          </div>
+
+          {paymentMode === "automatic" && (
+            <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <p className="flex items-center gap-2 font-semibold">
+                <Hourglass className="size-4" /> Automatic payments aren&apos;t connected yet
+              </p>
+              <p className="mt-1">
+                Pick a provider (Azam Pay or Selcom), get its merchant credentials, and we&apos;ll
+                wire it in. Until then members keep using the manual flow above — nothing changes
+                for them, and no one gets locked out.
+              </p>
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="s-charge">Monthly charge (TSH)</Label>
