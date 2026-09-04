@@ -11,6 +11,8 @@ import {
   Eraser,
   Loader2,
   Maximize,
+  Minimize,
+  MoveHorizontal,
   Pencil,
   ZoomIn,
   ZoomOut,
@@ -35,6 +37,8 @@ interface PenStroke {
 
 type PageStrokes = Record<string, PenStroke[]>;
 
+type PageHighlight = StudyAnnotation & { quote: string };
+
 const DRAW_STORE_PREFIX = "nexus:drawings:v1:";
 const PEN_COLORS = [
   { value: "#fde047", label: "Yellow" },
@@ -44,6 +48,7 @@ const PEN_COLORS = [
 ];
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
+const HOST_PADDING = 32; // p-4 on both sides of the scroll host
 
 function clampZoom(z: number) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
@@ -77,7 +82,7 @@ interface PdfReaderProps {
 }
 
 export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: PdfReaderProps) {
-  const { annotations, loaded, addHighlight, addComment } = useAnnotations(documentId);
+  const { annotations, online, addHighlight, addComment } = useAnnotations(documentId);
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(true);
@@ -85,12 +90,19 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const [pageInput, setPageInput] = useState(String(page));
   const [drawMode, setDrawMode] = useState(false);
   const [penColor, setPenColor] = useState(PEN_COLORS[0].value);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const drawCanvasRef = useRef<HTMLCanvasElement>(null);
+  const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scaleRef = useRef(1);
   const strokesRef = useRef<PageStrokes>(loadStrokes(documentId));
   const activeStroke = useRef<PenStroke | null>(null);
   const lastFlip = useRef(0);
+  const lastTap = useRef(0);
+  const buildSeq = useRef(0);
+  const scrubTimer = useRef<number | undefined>(undefined);
+  const pageRef = useRef(page);
   // Bumped whenever pen strokes change so toolbar state (eraser availability)
   // re-renders without re-rendering the PDF page itself.
   const [, setPenVersion] = useState(0);
@@ -98,6 +110,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   // whole page every time the tool toggles).
   const drawModeRef = useRef(drawMode);
   const penColorRef = useRef(penColor);
+  const onlineRef = useRef(online);
   const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -106,6 +119,9 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   useEffect(() => {
     penColorRef.current = penColor;
   }, [penColor]);
+  useEffect(() => {
+    onlineRef.current = online;
+  }, [online]);
 
   const numPages = pdf?.numPages ?? 0;
   const goTo = useCallback(
@@ -152,11 +168,14 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     setPageInput(String(page));
   }, [page]);
 
-  const pageHighlights = useMemo(
+  // Highlights for the currently visible page. `annotations` is a stable
+  // reference, so this memo only changes when the page or the data really
+  // changes — that keeps state tweaks (typing a page number, zoom %) from
+  // re-rendering the whole PDF page on every keystroke.
+  const pageHighlights = useMemo<PageHighlight[]>(
     () =>
       annotations.filter(
-        (a): a is StudyAnnotation & { quote: string } =>
-          a.kind === "highlight" && !!a.quote && a.page === page,
+        (a): a is PageHighlight => a.kind === "highlight" && !!a.quote && a.page === page,
       ),
     [annotations, page],
   );
@@ -193,21 +212,26 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     ctx.restore();
   }, [page]);
 
-  // Render the current page (canvas + text layer + pen overlay) whenever
-  // the page, zoom or highlights change.
+  // Render the current page. The build happens off-screen and the finished
+  // page is swapped in at once, so flipping pages never blanks the reader —
+  // the previous page stays visible until the next one is ready.
   useEffect(() => {
     const host = containerRef.current;
     if (!pdf || !host) return;
+    const seq = ++buildSeq.current;
     let cancelled = false;
+    // The page currently on screen (read before the async build and before
+    // pageRef syncs to the new page) — used to reset scroll on page changes
+    // while preserving position for zoom-only re-renders.
+    const wasPage = pageRef.current;
 
     (async () => {
       setRendering(true);
-      host.replaceChildren();
-
       try {
         const pdfPage = await pdf.getPage(page);
+        if (cancelled || buildSeq.current !== seq) return;
         const baseViewport = pdfPage.getViewport({ scale: 1 });
-        const width = Math.min(host.clientWidth || 720, 900);
+        const width = Math.min(Math.max(host.clientWidth - HOST_PADDING, 200), 900);
         const fitScale = width / baseViewport.width;
         const scale = fitScale * zoom;
         scaleRef.current = scale;
@@ -218,7 +242,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         const pageWrap = document.createElement("div");
         pageWrap.className = "nexus-pdf-page";
         pageWrap.style.width = `${viewport.width}px`;
-        host.appendChild(pageWrap);
+        pageWrap.style.height = `${viewport.height}px`;
 
         // Canvas with crisp device-pixel rendering.
         const canvas = document.createElement("canvas");
@@ -232,12 +256,12 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         if (!ctx) throw new Error("Canvas not supported");
         ctx.scale(dpr, dpr);
         await pdfPage.render({ canvas: null, canvasContext: ctx, viewport }).promise;
-        if (cancelled) return;
+        if (cancelled || buildSeq.current !== seq) return;
         pageWrap.appendChild(canvas);
 
         // Text layer (built by hand so we can embed highlight marks).
         const textContent = await pdfPage.getTextContent();
-        if (cancelled) return;
+        if (cancelled || buildSeq.current !== seq) return;
         const items = (textContent.items ?? []) as TextItemLike[];
 
         // Offsets of each span within the concatenated page text.
@@ -334,7 +358,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         drawCanvas.style.pointerEvents = drawModeRef.current ? "auto" : "none";
         const dctx = drawCanvas.getContext("2d");
         if (dctx) dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawCanvasRef.current = drawCanvas;
 
         const onPointerDown = (e: PointerEvent) => {
           if (!drawModeRef.current) return;
@@ -385,6 +408,26 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         drawCanvas.addEventListener("pointercancel", onPointerUp);
 
         pageWrap.appendChild(drawCanvas);
+        if (cancelled || buildSeq.current !== seq) return;
+
+        // Remember scroll context so we can keep the reader position when a
+        // zoom change re-renders the same page, and land at the top when the
+        // page itself changes.
+        const oldScrollTop = host.scrollTop;
+        const oldRange = Math.max(host.scrollHeight - host.clientHeight, 1);
+
+        host.replaceChildren(pageWrap);
+        drawCanvasRef.current = drawCanvas;
+        pageRef.current = page;
+
+        if (wasPage !== page) {
+          host.scrollTop = 0;
+        } else {
+          const newRange = Math.max(host.scrollHeight - host.clientHeight, 1);
+          const ratio = Math.min(Math.max(oldScrollTop / oldRange, 0), 1);
+          host.scrollTop = Math.round(ratio * newRange);
+        }
+
         redrawOverlay();
         setRendering(false);
       } catch (err) {
@@ -398,7 +441,14 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     return () => {
       cancelled = true;
     };
-  }, [pdf, page, zoom, pageHighlights, documentId, redrawOverlay]);
+    // pageHighlights is memoised — it only changes when highlights or the
+    // page really change, so this effect doesn't re-run on every re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdf, page, zoom, pageHighlights, documentId, redrawOverlay, onPageChange]);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
 
   // Scrolling to the very top/bottom of a page flips to the previous/next
   // one; Ctrl/Cmd + wheel zooms instead of scrolling.
@@ -428,8 +478,170 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     return () => host.removeEventListener("wheel", onWheel);
   }, [page, goTo]);
 
+  // Touch: swipe left/right (or up/down at a page edge) flips pages with a
+  // quick slide; double-tap toggles between fit-width and a closer zoom.
+  useEffect(() => {
+    const host = containerRef.current;
+    if (!host) return;
+    let sx = 0;
+    let sy = 0;
+    let st = 0;
+    let tracking = false;
+    let moved = false;
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      if (drawModeRef.current) return;
+      tracking = true;
+      moved = false;
+      sx = e.clientX;
+      sy = e.clientY;
+      st = Date.now();
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!tracking || e.pointerType !== "touch") return;
+      if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) moved = true;
+    };
+    const finish = (dx: number, dy: number, dt: number) => {
+      if (!pdf) return;
+      const fitsV = host.scrollHeight <= host.clientHeight + 2;
+      const atTop = host.scrollTop <= 0;
+      const atBottom = host.scrollTop + host.clientHeight >= host.scrollHeight - 2;
+      const fitsH = host.scrollWidth <= host.clientWidth + 2;
+      const atLeft = host.scrollLeft <= 0;
+      const atRight = host.scrollLeft + host.clientWidth >= host.scrollWidth - 2;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      const horiz = absX >= absY;
+      // Horizontal swipes always flip (except when panning a zoomed page);
+      // vertical swipes flip only at the top/bottom edge so normal reading
+      // scroll is never hijacked.
+      const canH = horiz && (fitsH || (dx < 0 ? atRight : atLeft));
+      const canV = !horiz && (fitsV || (dy < 0 ? atBottom : atTop));
+      const dist = horiz ? dx : dy;
+      const speed = absX + absY === 0 ? 0 : Math.max(absX, absY) / Math.max(dt, 1);
+      const flips = (canH || canV) && (Math.max(absX, absY) >= 70 || (Math.max(absX, absY) >= 28 && speed > 0.6));
+      if (!flips) return;
+      const pageEl = host.firstElementChild as HTMLElement | null;
+      if (!pageEl) return;
+      const goNext = dist < 0; // swipe left or up → next page
+      const target = page + (goNext ? 1 : -1);
+      if (target < 1 || target > (pdf?.numPages ?? 0)) {
+        // At the first/last page — bounce back instead of flipping.
+        const pull = goNext ? -26 : 26;
+        pageEl.animate(
+          [
+            { transform: `translate(${horiz ? pull : 0}px, ${horiz ? 0 : pull}px)` },
+            { transform: "translate(0px, 0px)" },
+          ],
+          { duration: 180, easing: "ease-out" },
+        );
+        return;
+      }
+      const travel = goNext ? -80 : 80;
+      const anim = pageEl.animate(
+        [
+          { transform: "translate(0px, 0px)", opacity: 1 },
+          {
+            transform: horiz ? `translate(${travel}px, 0px)` : `translate(0px, ${travel}px)`,
+            opacity: 0.3,
+          },
+        ],
+        { duration: 120, easing: "ease-in" },
+      );
+      anim.onfinish = () => goTo(target);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      if (e.pointerType !== "touch") return;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      const dt = Date.now() - st;
+      if (!moved && dt < 300) {
+        const now = Date.now();
+        if (now - lastTap.current < 320) {
+          lastTap.current = 0;
+          setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1));
+        } else {
+          lastTap.current = now;
+        }
+        return;
+      }
+      if (drawModeRef.current) return;
+      finish(dx, dy, dt);
+    };
+    const onCancel = () => {
+      tracking = false;
+    };
+
+    host.addEventListener("pointerdown", onDown);
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerup", onUp);
+    host.addEventListener("pointercancel", onCancel);
+    return () => {
+      host.removeEventListener("pointerdown", onDown);
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerup", onUp);
+      host.removeEventListener("pointercancel", onCancel);
+    };
+  }, [page, pdf, goTo]);
+
+  const handleMouseUp = useCallback(() => {
+    if (!onlineRef.current) {
+      setSel(null);
+      return;
+    }
+    const selection = window.getSelection();
+    const quote = selection?.toString().trim();
+    const host = containerRef.current;
+    if (!host || !selection || !quote || quote.length < 2 || quote.length > 1200) {
+      setSel(null);
+      return;
+    }
+    const anchor = selection.anchorNode as Node | null;
+    const focus = selection.focusNode as Node | null;
+    if (!host.contains(anchor) && !host.contains(focus)) {
+      setSel(null);
+      return;
+    }
+    const rect = selection.getRangeAt(0).getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      setSel(null);
+      return;
+    }
+    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top });
+  }, []);
+
+  useEffect(() => {
+    const clear = () => setSel(null);
+    document.addEventListener("scroll", clear, true);
+    return () => document.removeEventListener("scroll", clear, true);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {
+        /* user may have exited already */
+      });
+    } else {
+      void el.requestFullscreen().catch(() => {
+        /* fullscreen not supported or denied */
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
   // Keyboard navigation: arrows / PageUp / PageDown flip pages, Home/End
-  // jump to the first/last page, +/- zoom, 0 resets, Esc leaves draw mode.
+  // jump to the first/last page, +/- zoom, 0 resets, F toggles fullscreen,
+  // Esc leaves draw mode (and exits fullscreen via the browser).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -470,6 +682,11 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           e.preventDefault();
           setZoom(1);
           break;
+        case "f":
+        case "F":
+          e.preventDefault();
+          toggleFullscreen();
+          break;
         case "Escape":
           setDrawMode(false);
           break;
@@ -477,42 +694,45 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pdf, page, goTo]);
-
-  const handleMouseUp = useCallback(() => {
-    const selection = window.getSelection();
-    const quote = selection?.toString().trim();
-    const host = containerRef.current;
-    if (!host || !selection || !quote || quote.length < 2 || quote.length > 1200) {
-      setSel(null);
-      return;
-    }
-    const anchor = selection.anchorNode as Node | null;
-    const focus = selection.focusNode as Node | null;
-    if (!host.contains(anchor) && !host.contains(focus)) {
-      setSel(null);
-      return;
-    }
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) {
-      setSel(null);
-      return;
-    }
-    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top });
-  }, []);
-
-  useEffect(() => {
-    const clear = () => setSel(null);
-    document.addEventListener("scroll", clear, true);
-    return () => document.removeEventListener("scroll", clear, true);
-  }, []);
+  }, [pdf, page, goTo, toggleFullscreen]);
 
   const commitPage = (raw: string) => {
     const n = parseInt(raw, 10);
     if (!Number.isFinite(n) || !pdf) return;
     const clamped = Math.min(Math.max(1, n), pdf.numPages);
-    onPageChange(clamped);
     setPageInput(String(clamped));
+    // Don't rebuild the page when the value didn't actually change (this
+    // used to re-render the whole reader on every blur/Enter).
+    if (clamped !== page) onPageChange(clamped);
+  };
+
+  const scrubCommit = useCallback(
+    (n: number) => {
+      window.clearTimeout(scrubTimer.current);
+      scrubTimer.current = window.setTimeout(() => {
+        scrubTimer.current = undefined;
+        goTo(n);
+      }, 120);
+    },
+    [goTo],
+  );
+  useEffect(
+    () => () => {
+      window.clearTimeout(scrubTimer.current);
+    },
+    [],
+  );
+  // Release the scrub thumb once the committed page catches up.
+  useEffect(() => {
+    if (scrub !== null && scrub === page) setScrub(null);
+  }, [scrub, page]);
+
+  const handlePageAreaDoubleClick = () => {
+    if (drawModeRef.current) return;
+    // A double click on actual text selects a word; only treat double clicks
+    // on the page surface as the fullscreen toggle.
+    if (window.getSelection()?.toString()) return;
+    toggleFullscreen();
   };
 
   const clearPageDrawings = () => {
@@ -533,8 +753,13 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     );
   }
 
+  const sliderValue = scrub ?? Math.min(page, numPages || 1);
+
   return (
-    <div className="paper-card overflow-hidden rounded-2xl">
+    <div
+      ref={rootRef}
+      className="paper-card nexus-reader-root relative flex flex-col overflow-hidden rounded-2xl"
+    >
       {/* Viewer toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
         <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -543,17 +768,19 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         </p>
         <div className="flex items-center gap-2">
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             disabled={!pdf || page <= 1 || rendering}
             onClick={() => goTo(page - 1)}
+            aria-label="Previous page"
           >
             <ChevronLeft className="size-4" />
           </Button>
           <div className="flex items-center gap-1.5">
             <input
               value={pageInput}
-              onChange={(e) => setPageInput(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) => setPageInput(e.target.value.replace(/[^0-9]/g, "").slice(0, 5))}
               onKeyDown={(e) => {
                 if (e.key === "Enter") commitPage(pageInput);
               }}
@@ -568,12 +795,25 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             </span>
           </div>
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             disabled={!pdf || page >= numPages || rendering}
             onClick={() => goTo(page + 1)}
+            aria-label="Next page"
           >
             <ChevronRight className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={!pdf}
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "Exit fullscreen (F or Esc)" : "Fullscreen (F or double-click the page)"}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          >
+            {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
           </Button>
         </div>
       </div>
@@ -582,6 +822,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-4 py-2">
         <div className="flex items-center gap-1">
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             disabled={!pdf}
@@ -594,6 +835,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             {Math.round(zoom * 100)}%
           </span>
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             disabled={!pdf}
@@ -603,14 +845,15 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             <ZoomIn className="size-4" />
           </Button>
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             disabled={!pdf || zoom === 1}
             onClick={() => setZoom(1)}
-            title="Fit page width (Ctrl/Cmd + wheel to zoom)"
+            title="Fit page width (double-tap the page toggles zoom)"
             aria-label="Fit page width"
           >
-            <Maximize className="size-4" />
+            <MoveHorizontal className="size-4" />
           </Button>
         </div>
 
@@ -618,6 +861,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
         <div className="flex items-center gap-1">
           <Button
+            type="button"
             variant={drawMode ? "secondary" : "ghost"}
             size="icon-sm"
             disabled={!pdf}
@@ -645,6 +889,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
               ))}
               <span className="mx-1 h-4 w-px bg-border" />
               <Button
+                type="button"
                 variant="ghost"
                 size="icon-sm"
                 onClick={clearPageDrawings}
@@ -661,17 +906,39 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         <span className="ml-auto hidden text-[11px] text-muted-foreground md:block">
           {drawMode
             ? "Draw with your finger or mouse · Esc to stop"
-            : "Select text to highlight or comment · arrows & scroll flip pages"}
+            : "Select text to highlight · arrows, swipes & scroll flip pages · double-tap zooms"}
         </span>
       </div>
 
       {/* Page */}
       <div
         ref={containerRef}
-        className="nexus-pdf-host max-h-[75vh] overflow-auto bg-[#525659] p-4"
+        className="nexus-pdf-host max-h-[75vh] min-h-0 overflow-auto bg-[#525659] p-4"
         onMouseUp={drawMode ? undefined : handleMouseUp}
+        onDoubleClick={handlePageAreaDoubleClick}
         style={{ userSelect: drawMode ? "none" : "text" }}
       />
+
+      {/* Status bar: page scrubber + position */}
+      <div className="flex items-center gap-3 border-t border-border bg-muted/20 px-4 py-2">
+        <input
+          type="range"
+          min={1}
+          max={numPages || 1}
+          value={sliderValue}
+          disabled={!pdf}
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            setScrub(n);
+            scrubCommit(n);
+          }}
+          aria-label="Scrub through pages"
+          className="nexus-range h-1.5 min-w-0 flex-1 cursor-pointer disabled:opacity-40"
+        />
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+          {pdf ? `${page} / ${numPages}` : "—"}
+        </span>
+      </div>
 
       {sel && (
         <SelectionToolbar
@@ -689,11 +956,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             setSel(null);
           }}
         />
-      )}
-      {!loaded && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
-        </div>
       )}
     </div>
   );

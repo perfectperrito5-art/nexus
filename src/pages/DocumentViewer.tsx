@@ -323,7 +323,13 @@ export default function DocumentViewer() {
           }}
         />
       ) : previewable ? (
-        <ReaderArea documentId={doc._id} fileType={doc.fileType} blob={blob} loading={blobLoading} />
+        <ReaderArea
+          documentId={doc._id}
+          fileType={doc.fileType}
+          blob={blob}
+          loading={blobLoading}
+          online={online}
+        />
       ) : (
         <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
           <FileText className="size-10 text-muted-foreground" />
@@ -358,11 +364,13 @@ function ReaderArea({
   fileType,
   blob,
   loading,
+  online,
 }: {
   documentId: string;
   fileType: string;
   blob: Blob | null;
   loading: boolean;
+  online: boolean;
 }) {
   const { annotations, addComment, deleteAnnotation } = useAnnotations(documentId);
   const [pdfPage, setPdfPage] = useState(1);
@@ -398,6 +406,7 @@ function ReaderArea({
       <AnnotationsPanel
         annotations={annotations}
         currentPage={isPdf ? pdfPage : 0}
+        offline={!online}
         onJump={
           isPdf ? (page) => setJump((j) => ({ page, nonce: (j?.nonce ?? 0) + 1 })) : undefined
         }

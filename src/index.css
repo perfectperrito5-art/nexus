@@ -416,3 +416,24 @@ body::before {
   touch-action: none;
   cursor: crosshair;
 }
+
+/* ===== Fullscreen reader ===== */
+.nexus-reader-root:fullscreen {
+  border-radius: 0;
+  border: 0;
+  background: var(--card);
+}
+.nexus-reader-root:fullscreen .nexus-pdf-host {
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Page scrubber uses the theme accent for its filled track */
+.nexus-range {
+  accent-color: var(--primary);
+}
+.nexus-range:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ring) 60%, transparent);
+  outline-offset: 2px;
+}

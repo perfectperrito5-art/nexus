@@ -121,6 +121,35 @@ export function clearDataSnapshots(keyPrefix = ""): void {
   }
 }
 
+/**
+ * Keep a logical snapshot family (e.g. one Search result set per filter
+ * combination) from growing forever: delete every key under `keyPrefix`
+ * except `keepKey`, keeping at most `maxTotal` entries total.
+ */
+export function pruneDataSnapshots(
+  keyPrefix: string,
+  keepKey: string,
+  maxTotal: number,
+): void {
+  const s = storage();
+  if (!s) return;
+  try {
+    const fullPrefix = SNAP_PREFIX + keyPrefix;
+    const all: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k && k.startsWith(fullPrefix)) all.push(k);
+    }
+    const doomed = all
+      .filter((k) => k !== keepKey)
+      .sort() // oldest first by lexical key suffix is arbitrary, but stable
+      .slice(0, Math.max(all.length - maxTotal, 0));
+    doomed.forEach((k) => s.removeItem(k));
+  } catch {
+    // ignore
+  }
+}
+
 /** Remember who was signed in last, so offline boots can restore them. */
 export function saveLastUserId(id: string): void {
   const s = storage();

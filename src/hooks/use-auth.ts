@@ -8,7 +8,7 @@ import {
   saveDataSnapshot,
   saveLastUserId,
 } from "@/lib/offline";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export function useAuth() {
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
@@ -25,26 +25,42 @@ export function useAuth() {
     }
   }, [user]);
 
-  // Offline: restore the last known session from the local snapshot.
-  const offlineUser = useMemo(() => {
-    if (online) return null;
+  // Safety net: if auth says we're signed in but the user query never
+  // resolves (reconnect storm, session hiccup), fall back to the last
+  // locally cached session instead of spinning forever.
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    if (!online || !isAuthenticated || user !== undefined) {
+      setStalled(false);
+      return;
+    }
+    const t = window.setTimeout(() => setStalled(true), 4500);
+    return () => window.clearTimeout(t);
+  }, [online, isAuthenticated, user]);
+
+  // Restore the last known session from the local snapshot when the
+  // backend is unreachable (offline) or the query has stalled.
+  const cachedUser = useMemo(() => {
     if (user) return user;
+    if (online && !stalled) return null;
     const lastId = getLastUserId();
     if (!lastId) return null;
     return getDataSnapshot<NonNullable<typeof user>>(`user:${lastId}`);
-  }, [online, user]);
+  }, [online, stalled, user]);
 
-  const effectiveUser = user ?? offlineUser;
+  const effectiveUser = user ?? cachedUser;
 
   // Offline entry: if we have a cached session, treat it as authenticated —
   // the member only reads local snapshots + offline-saved documents anyway.
-  const effectiveAuthenticated = online
-    ? isAuthenticated
-    : offlineUser !== null || isAuthenticated;
+  const effectiveAuthenticated =
+    isAuthenticated || (!online && cachedUser !== null);
 
-  // Offline: resolve instantly so RequireAuth can let the user in (or send
-  // them to /auth) instead of spinning forever on an unreachable backend.
-  const isLoading = online ? isAuthLoading || user === undefined : false;
+  // The stalled fallback only helps when we actually have a cached session
+  // to show; without one we keep the loader instead of a blank shell.
+  const stalledFallback = stalled && cachedUser !== null;
+  const isLoading = online
+    ? isAuthLoading || (user === undefined && !stalledFallback)
+    : false;
 
   return {
     isLoading,

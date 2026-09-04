@@ -52,43 +52,54 @@ class ToolbarErrorBoundary extends React.Component<
   }
 }
 
-/** Hard guard so runtime errors never leave the preview as a blank page. */
+/**
+ * Hard guard so runtime errors never leave the preview as a blank page.
+ *
+ * Most errors here are transient teardown errors (auth token clearing while
+ * queries unmount, a socket reset mid-route-change, pdf.js cleanup) that
+ * vanish the moment the transition settles. Showing a full error screen for
+ * those is what users kept seeing as "cannot read properties of …" flashes.
+ * So the boundary quietly remounts the app tree after such an error; only
+ * when the same tree crashes several times within a few seconds (a real,
+ * persistent bug) does the fallback screen appear.
+ */
 class RootErrorBoundary extends React.Component<
   { children: React.ReactNode },
-  { hasError: boolean; message: string; stack: string }
+  { error: Error | null; remountKey: number; recent: number[] }
 > {
-  state = { hasError: false, message: "", stack: "" };
-  /** Transient teardown errors (e.g. auth token clearing during sign-out)
-   *  clear themselves once the transition finishes. Auto-recover once so
-   *  they never flash an error screen; real errors surface on retry. */
-  private autoRecovered = false;
+  state: { error: Error | null; remountKey: number; recent: number[] } = {
+    error: null,
+    remountKey: 0,
+    recent: [],
+  };
   static getDerivedStateFromError(error: Error) {
-    return {
-      hasError: true,
-      message: error.message || "Unknown runtime error",
-      stack: error.stack || "",
-    };
+    return { error };
   }
   componentDidCatch(err: Error) {
     console.error("[Nexus] Root error caught:", err);
-    if (!this.autoRecovered) {
-      this.autoRecovered = true;
-      window.setTimeout(() => {
-        this.setState({ hasError: false, message: "", stack: "" });
-      }, 350);
+    const now = Date.now();
+    const recent = [...this.state.recent.filter((t) => now - t < 8000), now];
+    if (recent.length >= 4) {
+      // Repeated crashes — keep the fallback screen visible.
+      this.setState({ recent });
+      return;
     }
+    // Transient: clear the error and remount the tree under a fresh key.
+    this.setState({ error: null, remountKey: this.state.remountKey + 1, recent });
   }
   render() {
-    if (this.state.hasError) {
+    if (this.state.error) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
           <div className="max-w-lg text-center">
             <p className="text-sm font-semibold">Something went wrong</p>
             <p className="mt-2 text-xs text-muted-foreground break-words">
-              {this.state.message}
+              {this.state.error.message || "Unknown runtime error"}
             </p>
             <button
-              onClick={() => this.setState({ hasError: false, message: "", stack: "" })}
+              onClick={() =>
+                this.setState({ error: null, remountKey: this.state.remountKey + 1, recent: [] })
+              }
               className="mt-4 rounded-lg border border-border px-4 py-2 text-xs font-medium hover:bg-muted"
             >
               Try again
@@ -97,7 +108,7 @@ class RootErrorBoundary extends React.Component<
         </div>
       );
     }
-    return this.props.children;
+    return <React.Fragment key={this.state.remountKey}>{this.props.children}</React.Fragment>;
   }
 }
 

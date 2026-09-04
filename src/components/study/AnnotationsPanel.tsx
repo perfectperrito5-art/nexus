@@ -8,6 +8,8 @@ import { timeAgo } from "@/lib/constants";
 interface AnnotationsPanelProps {
   annotations: StudyAnnotation[];
   currentPage: number;
+  /** True while the device can't reach the backend (notes can't sync). */
+  offline?: boolean;
   onJump?: (page: number) => void;
   onDelete: (id: string) => void;
   onAddNote: (note: string, page: number) => Promise<void>;
@@ -16,6 +18,7 @@ interface AnnotationsPanelProps {
 export function AnnotationsPanel({
   annotations,
   currentPage,
+  offline = false,
   onJump,
   onDelete,
   onAddNote,
@@ -48,7 +51,9 @@ export function AnnotationsPanel({
       <div className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto p-3">
         {annotations.length === 0 ? (
           <p className="px-2 py-6 text-center text-xs leading-5 text-muted-foreground">
-            No notes yet. Select any text to highlight it, or add a note below.
+            {offline
+              ? "You're offline — notes and highlights you saved on this device will appear here."
+              : "No notes yet. Select any text to highlight it, or add a note below."}
           </p>
         ) : (
           annotations.map((a) => (
@@ -82,9 +87,10 @@ export function AnnotationsPanel({
                 {a.mine && (
                   <button
                     type="button"
+                    disabled={offline}
                     onClick={() => onDelete(a._id)}
-                    className="rounded-md p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
-                    title="Delete note"
+                    className="rounded-md p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+                    title={offline ? "Go online to delete" : "Delete note"}
                   >
                     <Trash2 className="size-3.5" />
                   </button>
@@ -104,7 +110,11 @@ export function AnnotationsPanel({
       </div>
 
       <div className="border-t border-border p-3">
-        {open ? (
+        {offline ? (
+          <p className="px-3 py-2.5 text-center text-[11px] leading-4 text-muted-foreground">
+            You&apos;re offline — new notes sync once you&apos;re back online.
+          </p>
+        ) : open ? (
           <div className="flex flex-col gap-2">
             <Textarea
               autoFocus

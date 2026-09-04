@@ -12,7 +12,7 @@ interface TextReaderProps {
 }
 
 export function TextReader({ documentId, blob }: TextReaderProps) {
-  const { annotations, loaded, addHighlight, addComment } = useAnnotations(documentId);
+  const { annotations, loaded, online, addHighlight, addComment } = useAnnotations(documentId);
   const containerRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
   const [text, setText] = useState<string | null>(null);
@@ -65,6 +65,12 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
   }
 
   const handleMouseUp = () => {
+    // Offline there's no backend to save a highlight/note to, so don't
+    // offer the floating toolbar (which would silently do nothing).
+    if (!online) {
+      setSel(null);
+      return;
+    }
     const selection = window.getSelection();
     const quote = selection?.toString().trim();
     const container = containerRef.current;
