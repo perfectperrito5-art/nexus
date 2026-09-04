@@ -30,23 +30,25 @@ export function useAuth() {
   // locally cached session instead of spinning forever.
   const [stalled, setStalled] = useState(false);
   useEffect(() => {
-    if (!online || !isAuthenticated || user !== undefined) {
-      setStalled(false);
-      return;
-    }
+    if (!online || !isAuthenticated || user !== undefined) return;
     const t = window.setTimeout(() => setStalled(true), 4500);
     return () => window.clearTimeout(t);
   }, [online, isAuthenticated, user]);
+
+  // The stall only applies while the conditions that caused it still hold
+  // (still online, still authenticated, query still unresolved) — so a
+  // resolved or signed-out session never gets stuck behind the fallback.
+  const stalledNow = stalled && online && isAuthenticated && user === undefined;
 
   // Restore the last known session from the local snapshot when the
   // backend is unreachable (offline) or the query has stalled.
   const cachedUser = useMemo(() => {
     if (user) return user;
-    if (online && !stalled) return null;
+    if (online && !stalledNow) return null;
     const lastId = getLastUserId();
     if (!lastId) return null;
     return getDataSnapshot<NonNullable<typeof user>>(`user:${lastId}`);
-  }, [online, stalled, user]);
+  }, [online, stalledNow, user]);
 
   const effectiveUser = user ?? cachedUser;
 
@@ -57,7 +59,7 @@ export function useAuth() {
 
   // The stalled fallback only helps when we actually have a cached session
   // to show; without one we keep the loader instead of a blank shell.
-  const stalledFallback = stalled && cachedUser !== null;
+  const stalledFallback = stalledNow && cachedUser !== null;
   const isLoading = online
     ? isAuthLoading || (user === undefined && !stalledFallback)
     : false;

@@ -27,14 +27,6 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     };
   }, [blob]);
 
-  if (text === null) {
-    return (
-      <div className="paper-card flex h-64 items-center justify-center rounded-2xl">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
   const highlights = useMemo(
     () =>
       annotations
@@ -43,13 +35,24 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     [annotations],
   );
 
-  const ranges = useMemo(() => highlightRangesForText(text, highlights), [text, highlights]);
+  const ranges = useMemo(
+    () => (text === null ? [] : highlightRangesForText(text, highlights)),
+    [text, highlights],
+  );
 
   useEffect(() => {
     const clear = () => setSel(null);
     document.addEventListener("scroll", clear, true);
     return () => document.removeEventListener("scroll", clear, true);
   }, []);
+
+  if (text === null) {
+    return (
+      <div className="paper-card flex h-64 items-center justify-center rounded-2xl">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (text.length > MAX_RENDER_CHARS) {
     return (

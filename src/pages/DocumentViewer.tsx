@@ -22,7 +22,6 @@ import {
   AlertCircle,
   ArrowLeft,
   BookMarked,
-  BookOpen,
   DownloadCloud,
   Eye,
   FileText,
@@ -65,14 +64,23 @@ export default function DocumentViewer() {
   const docRaw = usePersistentQuery(api.documents.getDocument, { id: id as never }, `doc:${id}`);
   // Offline fallback: if the member opens a file straight from My Library
   // (without ever viewing it online), rebuild its page from the library
-  // snapshot so the cached blob can still be read.
+  // snapshot so the cached blob can still be read. The lookup runs once per
+  // (member, document) pair via a guarded render-phase adjustment — state
+  // derived from the query result, without setting state inside an effect.
   const [fallbackDoc, setFallbackDoc] = useState<NonNullable<typeof docRaw> | null>(null);
-  useEffect(() => {
-    if (docRaw || online || !id || !user?._id) return;
-    const rows = getDataSnapshot<Array<Record<string, unknown>>>(`library:${user._id}`);
-    const row = rows?.find((r) => r._id === id);
-    if (row) setFallbackDoc(row as unknown as NonNullable<typeof docRaw>);
-  }, [docRaw, online, id, user?._id]);
+  const [fallbackKey, setFallbackKey] = useState<string | null>(null);
+  const wantFallback = !docRaw && !online && !!id && !!user?._id;
+  const fallbackKeyNow = wantFallback && id && user?._id ? `${user._id}::${id}` : null;
+  if (fallbackKeyNow !== fallbackKey) {
+    setFallbackKey(fallbackKeyNow);
+    if (fallbackKeyNow && user?._id) {
+      const rows = getDataSnapshot<Array<Record<string, unknown>>>(`library:${user._id}`);
+      const row = rows?.find((r) => r._id === id);
+      setFallbackDoc(row ? (row as unknown as NonNullable<typeof docRaw>) : null);
+    } else {
+      setFallbackDoc(null);
+    }
+  }
   const doc = docRaw ?? fallbackDoc;
   const subscription = usePersistentQuery(
     api.payments.mySubscription,
@@ -99,10 +107,21 @@ export default function DocumentViewer() {
 
   // Load the document bytes (cache-first so offline saves are honoured).
   const previewable = doc != null && PREVIEWABLE.has(doc.fileType);
+
+  // Drop the previous file's bytes the instant the target file changes — a
+  // guarded render-phase adjustment, so an old file's page is never shown
+  // under a new file's header while the next blob is loading.
+  const storageUrl = doc?.storageUrl ?? null;
+  const [blobForUrl, setBlobForUrl] = useState<string | null>(storageUrl);
+  if (blobForUrl !== storageUrl) {
+    setBlobForUrl(storageUrl);
+    setBlob(null);
+    setBlobLoading(storageUrl !== null && previewable);
+  }
+
   useEffect(() => {
     if (!doc?.storageUrl || !previewable) return;
     let alive = true;
-    setBlobLoading(true);
     (async () => {
       try {
         const b = await fetchDocBlob(doc.storageUrl!);

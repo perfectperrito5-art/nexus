@@ -96,22 +96,50 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const containerRef = useRef<HTMLDivElement>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scaleRef = useRef(1);
-  const strokesRef = useRef<PageStrokes>(loadStrokes(documentId));
+  // Pen strokes live in a ref for the imperative canvas code and are mirrored
+  // into state so the toolbar can read them safely during render — without
+  // re-rendering the PDF page itself (state updates don't re-run the page
+  // build effect, whose deps exclude strokes).
+  const [strokes, setStrokes] = useState<PageStrokes>(() => loadStrokes(documentId));
+  const strokesRef = useRef<PageStrokes>(strokes);
   const activeStroke = useRef<PenStroke | null>(null);
   const lastFlip = useRef(0);
   const lastTap = useRef(0);
   const buildSeq = useRef(0);
   const scrubTimer = useRef<number | undefined>(undefined);
   const pageRef = useRef(page);
-  // Bumped whenever pen strokes change so toolbar state (eraser availability)
-  // re-renders without re-rendering the PDF page itself.
-  const [, setPenVersion] = useState(0);
   // Live values for the imperative pointer handlers (avoids re-rendering the
   // whole page every time the tool toggles).
   const drawModeRef = useRef(drawMode);
   const penColorRef = useRef(penColor);
   const onlineRef = useRef(online);
   const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
+
+  // Keep the render-safe mirrors of external inputs (blob / page) in step.
+  // These are guarded render-phase adjustments — the React-recommended
+  // replacement for setting state at the top of an effect — so a new
+  // document never briefly renders a stale page and the page box always
+  // reflects the controlled page without a blank re-render.
+  const [loadedBlob, setLoadedBlob] = useState<Blob | null>(blob);
+  const [syncedPage, setSyncedPage] = useState(page);
+  if (loadedBlob !== blob) {
+    setLoadedBlob(blob);
+    setPdf(null);
+    setError(null);
+    setRendering(true);
+  }
+  if (syncedPage !== page) {
+    setSyncedPage(page);
+    setPageInput(String(page));
+  }
+
+  // Update both the mutable ref (used by the canvas draw code) and the
+  // render-safe state mirror in one go.
+  const commitStrokes = (next: PageStrokes) => {
+    strokesRef.current = next;
+    setStrokes(next);
+    saveStrokes(documentId, next);
+  };
 
   useEffect(() => {
     drawModeRef.current = drawMode;
@@ -142,8 +170,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   // Load the PDF document.
   useEffect(() => {
     let alive = true;
-    setPdf(null);
-    setError(null);
     (async () => {
       try {
         const data = await blob.arrayBuffer();
@@ -162,11 +188,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       alive = false;
     };
   }, [blob, onPageChange]);
-
-  // Keep the page input in sync with the controlled page.
-  useEffect(() => {
-    setPageInput(String(page));
-  }, [page]);
 
   // Highlights for the currently visible page. `annotations` is a stable
   // reference, so this memo only changes when the page or the data really
@@ -395,11 +416,8 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           const stroke = activeStroke.current;
           activeStroke.current = null;
           if (!stroke || stroke.points.length === 0) return;
-          const existing = strokesRef.current[page] ?? [];
-          existing.push(stroke);
-          strokesRef.current[page] = existing;
-          saveStrokes(documentId, strokesRef.current);
-          setPenVersion((v) => v + 1);
+          const current = strokesRef.current[page] ?? [];
+          commitStrokes({ ...strokesRef.current, [page]: [...current, stroke] });
           redrawOverlay();
         };
         drawCanvas.addEventListener("pointerdown", onPointerDown);
@@ -722,10 +740,11 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     },
     [],
   );
-  // Release the scrub thumb once the committed page catches up.
-  useEffect(() => {
-    if (scrub !== null && scrub === page) setScrub(null);
-  }, [scrub, page]);
+  // Release the scrub thumb once the committed page catches up (guarded
+  // render-phase adjustment, so dragging the slider never sticks).
+  if (scrub !== null && scrub === page) {
+    setScrub(null);
+  }
 
   const handlePageAreaDoubleClick = () => {
     if (drawModeRef.current) return;
@@ -736,10 +755,10 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   };
 
   const clearPageDrawings = () => {
-    if (!strokesRef.current[page]?.length) return;
-    delete strokesRef.current[page];
-    saveStrokes(documentId, strokesRef.current);
-    setPenVersion((v) => v + 1);
+    if (!strokes[page]?.length) return;
+    const next = { ...strokesRef.current };
+    delete next[page];
+    commitStrokes(next);
     redrawOverlay();
   };
 
@@ -893,7 +912,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
                 variant="ghost"
                 size="icon-sm"
                 onClick={clearPageDrawings}
-                disabled={!strokesRef.current[page]?.length}
+                disabled={!strokes[page]?.length}
                 title="Clear this page's pen marks"
                 aria-label="Clear pen marks on this page"
               >
