@@ -24,8 +24,10 @@ import {
 } from "@/components/ui/select";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
+import { usePersistentQuery } from "@/hooks/use-persistent-query";
+import { clearAllSnapshots } from "@/lib/offline";
 import { BADGE_META, COURSES, YEARS_OF_STUDY, type BadgeKind } from "@/lib/constants";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import {
   BadgeCheck,
   BookMarked,
@@ -47,7 +49,11 @@ import { toast } from "sonner";
 
 export default function Profile() {
   const { user, isLoading, signOut } = useAuth();
-  const stats = useQuery(api.users.getProfileStats);
+  const stats = usePersistentQuery(
+    api.users.getProfileStats,
+    {},
+    `profile-stats:${user?._id ?? "none"}`,
+  );
   const updateProfile = useMutation(api.users.updateProfile);
   const deleteMyAccount = useMutation(api.users.deleteMyAccount);
   const navigate = useNavigate();
@@ -102,15 +108,21 @@ export default function Profile() {
     }
   };
 
-  const handleSignOut = async () => {
-    await signOut();
+  const handleSignOut = () => {
     navigate("/");
+    clearAllSnapshots();
+    void signOut().catch(() => {
+      /* session is cleared locally either way */
+    });
   };
 
   const handleDeleteAccount = async () => {
     try {
       await deleteMyAccount();
-      await signOut();
+      clearAllSnapshots();
+      void signOut().catch(() => {
+        /* session is cleared locally either way */
+      });
       toast.success("Your account was deleted");
       navigate("/");
     } catch (err) {

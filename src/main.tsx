@@ -58,6 +58,10 @@ class RootErrorBoundary extends React.Component<
   { hasError: boolean; message: string; stack: string }
 > {
   state = { hasError: false, message: "", stack: "" };
+  /** Transient teardown errors (e.g. auth token clearing during sign-out)
+   *  clear themselves once the transition finishes. Auto-recover once so
+   *  they never flash an error screen; real errors surface on retry. */
+  private autoRecovered = false;
   static getDerivedStateFromError(error: Error) {
     return {
       hasError: true,
@@ -66,22 +70,29 @@ class RootErrorBoundary extends React.Component<
     };
   }
   componentDidCatch(err: Error) {
-    console.error("[WebContainer preview] Root crash:", err);
+    console.error("[Nexus] Root error caught:", err);
+    if (!this.autoRecovered) {
+      this.autoRecovered = true;
+      window.setTimeout(() => {
+        this.setState({ hasError: false, message: "", stack: "" });
+      }, 350);
+    }
   }
   render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
           <div className="max-w-lg text-center">
-            <p className="text-sm font-semibold">Preview runtime error</p>
+            <p className="text-sm font-semibold">Something went wrong</p>
             <p className="mt-2 text-xs text-muted-foreground break-words">
               {this.state.message}
             </p>
-            {this.state.stack && (
-              <pre className="mt-3 text-left text-[10px] leading-4 text-muted-foreground/80 max-h-40 overflow-auto rounded border border-border/60 p-2">
-                {this.state.stack}
-              </pre>
-            )}
+            <button
+              onClick={() => this.setState({ hasError: false, message: "", stack: "" })}
+              className="mt-4 rounded-lg border border-border px-4 py-2 text-xs font-medium hover:bg-muted"
+            >
+              Try again
+            </button>
           </div>
         </div>
       );

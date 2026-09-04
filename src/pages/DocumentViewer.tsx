@@ -8,9 +8,16 @@ import { TextReader } from "@/components/study/TextReader";
 import { useAnnotations } from "@/components/study/use-annotations";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
+import { useOnline } from "@/hooks/use-online";
+import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
-import { cacheDocOffline, getCachedBlobUrl, isCachedOffline } from "@/lib/offline";
-import { useMutation, useQuery } from "convex/react";
+import {
+  cacheDocOffline,
+  getCachedBlobUrl,
+  getDataSnapshot,
+  isCachedOffline,
+} from "@/lib/offline";
+import { useMutation } from "convex/react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -54,8 +61,24 @@ export default function DocumentViewer() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const doc = useQuery(api.documents.getDocument, { id: id as never });
-  const subscription = useQuery(api.payments.mySubscription);
+  const online = useOnline();
+  const docRaw = usePersistentQuery(api.documents.getDocument, { id: id as never }, `doc:${id}`);
+  // Offline fallback: if the member opens a file straight from My Library
+  // (without ever viewing it online), rebuild its page from the library
+  // snapshot so the cached blob can still be read.
+  const [fallbackDoc, setFallbackDoc] = useState<NonNullable<typeof docRaw> | null>(null);
+  useEffect(() => {
+    if (docRaw || online || !id || !user?._id) return;
+    const rows = getDataSnapshot<Array<Record<string, unknown>>>(`library:${user._id}`);
+    const row = rows?.find((r) => r._id === id);
+    if (row) setFallbackDoc(row as unknown as NonNullable<typeof docRaw>);
+  }, [docRaw, online, id, user?._id]);
+  const doc = docRaw ?? fallbackDoc;
+  const subscription = usePersistentQuery(
+    api.payments.mySubscription,
+    {},
+    `subscription:${user?._id ?? "none"}`,
+  );
   const recordView = useMutation(api.documents.recordView);
   const saveDocument = useMutation(api.saved.saveDocument);
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
@@ -66,13 +89,13 @@ export default function DocumentViewer() {
   const [isOffline, setIsOffline] = useState(false);
   const didRecord = useRef<string | null>(null);
 
-  // Record the open once per document.
+  // Record the open once per document (skip while offline — it needs a connection).
   useEffect(() => {
-    if (doc && didRecord.current !== doc._id) {
+    if (doc && online && didRecord.current !== doc._id) {
       didRecord.current = doc._id;
       void recordView({ id: doc._id });
     }
-  }, [doc, recordView]);
+  }, [doc, online, recordView]);
 
   // Load the document bytes (cache-first so offline saves are honoured).
   const previewable = doc != null && PREVIEWABLE.has(doc.fileType);
@@ -87,9 +110,16 @@ export default function DocumentViewer() {
       } catch (err) {
         if (alive) {
           console.error(err);
-          toast.error("Could not load the document", {
-            description: "Check your connection and try again.",
-          });
+          if (!online) {
+            toast.error("This file isn't saved for offline", {
+              description:
+                "Open it once while online and tap “Save for offline” to read it without data.",
+            });
+          } else {
+            toast.error("Could not load the document", {
+              description: "Check your connection and try again.",
+            });
+          }
         }
       } finally {
         if (alive) setBlobLoading(false);
@@ -98,7 +128,7 @@ export default function DocumentViewer() {
     return () => {
       alive = false;
     };
-  }, [doc?._id, doc?.storageUrl, previewable]);
+  }, [doc?._id, doc?.storageUrl, previewable, online]);
 
   // Was this file opened from the offline cache?
   useEffect(() => {
@@ -118,6 +148,12 @@ export default function DocumentViewer() {
 
   const handleSaveOffline = async () => {
     if (!doc?.storageUrl) return;
+    if (!online) {
+      toast.error("You need a connection to save new files", {
+        description: "Files already saved for offline stay readable.",
+      });
+      return;
+    }
     toast.loading("Saving for offline…", { id: "offline-save" });
     const ok = await cacheDocOffline(doc.storageUrl);
     toast.dismiss("offline-save");
@@ -133,14 +169,22 @@ export default function DocumentViewer() {
 
   const handleSave = async () => {
     if (!doc) return;
-    if (doc.savedByMe) {
-      await unsaveDocument({ documentId: doc._id });
-      toast.success("Removed from your library");
-    } else {
-      await saveDocument({ documentId: doc._id });
-      toast.success("Saved to your library", {
-        description: "Find it anytime in My Library.",
-      });
+    if (!online) {
+      toast.error("You need a connection to update your library");
+      return;
+    }
+    try {
+      if (doc.savedByMe) {
+        await unsaveDocument({ documentId: doc._id });
+        toast.success("Removed from your library");
+      } else {
+        await saveDocument({ documentId: doc._id });
+        toast.success("Saved to your library", {
+          description: "Find it anytime in My Library.",
+        });
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update your library");
     }
   };
 
@@ -165,7 +209,7 @@ export default function DocumentViewer() {
     return (
       <div className="flex flex-col gap-4">
         <BackButton />
-        {doc === undefined ? (
+        {doc === undefined && online ? (
           <div className="paper-card rounded-2xl p-6">
             <Skeleton className="h-8 w-2/3" />
             <Skeleton className="mt-3 h-4 w-1/3" />
@@ -174,12 +218,16 @@ export default function DocumentViewer() {
         ) : (
           <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
             <AlertCircle className="size-10 text-muted-foreground" />
-            <h1 className="font-serif text-2xl font-bold">Document not available</h1>
+            <h1 className="font-serif text-2xl font-bold">
+              {online ? "Document not available" : "Not saved for offline"}
+            </h1>
             <p className="max-w-sm text-sm text-muted-foreground">
-              It may have been removed, or it&apos;s still waiting for admin approval.
+              {online
+                ? "It may have been removed, or it's still waiting for admin approval."
+                : "You're offline and this file isn't in your offline saves. Go online once, open it, and tap “Save for offline” to read it anywhere."}
             </p>
-            <Button onClick={() => navigate("/search")} className="mt-2">
-              Back to the hub
+            <Button onClick={() => navigate(online ? "/search" : "/library")} className="mt-2">
+              {online ? "Back to the hub" : "Go to My Library"}
             </Button>
           </div>
         )}

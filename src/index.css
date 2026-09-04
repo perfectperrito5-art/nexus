@@ -375,6 +375,12 @@ body::before {
   position: relative;
 }
 
+/* Wrapper that anchors the text + pen overlays exactly over the canvas */
+.nexus-pdf-page {
+  position: relative;
+  margin-inline: auto;
+}
+
 .nexus-pdf-textlayer {
   position: absolute;
   top: 0;
@@ -400,4 +406,13 @@ body::before {
 /* Keep marks invisible-text on the PDF layer: the canvas draws the glyphs */
 .nexus-pdf-textlayer mark.nexus-mark {
   color: transparent;
+}
+
+/* Pen overlay: sits above the text layer; captures input only in draw mode */
+.nexus-draw-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  touch-action: none;
+  cursor: crosshair;
 }

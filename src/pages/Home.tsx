@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
+import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES } from "@/lib/constants";
-import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -24,8 +24,16 @@ export default function Home() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
 
-  const recent = useQuery(api.documents.listDocuments, { limit: 8, sort: "recent" });
-  const popular = useQuery(api.documents.listDocuments, { limit: 4, sort: "popular" });
+  const recent = usePersistentQuery(
+    api.documents.listDocuments,
+    { limit: 8, sort: "recent" },
+    "home-recent",
+  );
+  const popular = usePersistentQuery(
+    api.documents.listDocuments,
+    { limit: 4, sort: "popular" },
+    "home-popular",
+  );
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
 
   const greeting = (() => {

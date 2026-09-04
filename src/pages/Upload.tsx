@@ -23,8 +23,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
+import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCategory } from "@/lib/constants";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -59,10 +61,15 @@ interface PickFile {
 }
 
 export default function Upload() {
+  const { user } = useAuth();
   const generateUploadUrl = useMutation(api.documents.generateUploadUrl);
   const createDocument = useMutation(api.documents.createDocument);
   const deleteDocument = useMutation(api.documents.deleteDocument);
-  const myUploads = useQuery(api.documents.myUploads);
+  const myUploads = usePersistentQuery(
+    api.documents.myUploads,
+    {},
+    `my-uploads:${user?._id ?? "none"}`,
+  );
 
   const [draft, setDraft] = useState<PickFile | null>(null);
   const [dragOver, setDragOver] = useState(false);

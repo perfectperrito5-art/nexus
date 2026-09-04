@@ -1,4 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
+import { useOnline } from "@/hooks/use-online";
+import { clearAllSnapshots } from "@/lib/offline";
 import { BrandLockup } from "@/components/Brand";
 import { BadgeChip } from "@/components/BadgeChip";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -53,6 +55,7 @@ function initials(name?: string | null) {
 
 export function AppShell({ children }: { children?: ReactNode }) {
   const { user, isLoading, signOut } = useAuth();
+  const online = useOnline();
   const navigate = useNavigate();
   const location = useLocation();
   const ensureSetup = useMutation(api.users.ensureSetup);
@@ -60,18 +63,24 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const didEnsure = useRef(false);
 
   useEffect(() => {
-    if (!user || didEnsure.current) return;
+    if (!user || didEnsure.current || !online) return;
     didEnsure.current = true;
     void ensureSetup();
     if (!window.sessionStorage.getItem("nexus-login-logged")) {
       window.sessionStorage.setItem("nexus-login-logged", "1");
       void logLogin();
     }
-  }, [user, ensureSetup, logLogin]);
+  }, [user, online, ensureSetup, logLogin]);
 
-  const handleSignOut = async () => {
-    await signOut();
+  // Navigate away first, then tear down auth in the background — this
+  // unmounts the authenticated queries before the session token clears, so
+  // the sign-out transition never crashes on a half-torn-down connection.
+  const handleSignOut = () => {
     navigate("/");
+    clearAllSnapshots();
+    void signOut().catch(() => {
+      /* session is cleared locally either way */
+    });
   };
 
   if (isLoading) {
@@ -235,6 +244,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
       {/* ===== Content ===== */}
       <div className="lg:pl-60">
+        {!online && (
+          <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
+            You&apos;re offline — showing your latest saved Nexus data. Only
+            documents you saved for offline are readable right now.
+          </div>
+        )}
         <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-12">
           {children ?? <Outlet />}
         </main>

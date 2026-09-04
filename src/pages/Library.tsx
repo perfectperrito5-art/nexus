@@ -3,9 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
+import { useAuth } from "@/hooks/use-auth";
+import { useOnline } from "@/hooks/use-online";
+import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { cacheDocOffline, dropDocOffline, isCachedOffline } from "@/lib/offline";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
 import {
   BookMarked,
@@ -22,7 +25,13 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 export default function Library() {
-  const library = useQuery(api.saved.myLibrary);
+  const { user } = useAuth();
+  const online = useOnline();
+  const library = usePersistentQuery(
+    api.saved.myLibrary,
+    {},
+    `library:${user?._id ?? "none"}`,
+  );
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
   const navigate = useNavigate();
 
@@ -49,6 +58,12 @@ export default function Library() {
 
   const saveOffline = useCallback(
     async (url: string, title: string) => {
+      if (!online) {
+        toast.error("You need a connection to save new files", {
+          description: "Files already saved for offline stay readable.",
+        });
+        return;
+      }
       toast.loading(`Saving “${title}” for offline…`, { id: "offline-save" });
       const ok = await cacheDocOffline(url);
       toast.dismiss("offline-save");
@@ -63,10 +78,14 @@ export default function Library() {
         });
       }
     },
-    [],
+    [online],
   );
 
   const handleUnsave = async (docId: string, url: string | null) => {
+    if (!online) {
+      toast.error("You need a connection to remove saved files");
+      return;
+    }
     await unsaveDocument({ documentId: docId as never });
     if (url) await dropDocOffline(url);
     toast.success("Removed from your library");

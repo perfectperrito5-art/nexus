@@ -10,8 +10,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/convex/_generated/api";
+import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
-import { useQuery } from "convex/react";
 import { FileSearch, Search as SearchIcon, SlidersHorizontal } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 import { cn } from "@/lib/utils";
@@ -32,13 +32,17 @@ export default function Search() {
   const course = params.get("course") ?? "";
   const sort = (params.get("sort") ?? "recent") as Sort;
 
-  const docs = useQuery(api.documents.listDocuments, {
-    q: q || undefined,
-    category: category || undefined,
-    course: course || undefined,
-    sort,
-    limit: 60,
-  });
+  const docs = usePersistentQuery(
+    api.documents.listDocuments,
+    {
+      q: q || undefined,
+      category: category || undefined,
+      course: course || undefined,
+      sort,
+      limit: 60,
+    },
+    "search-results",
+  );
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);

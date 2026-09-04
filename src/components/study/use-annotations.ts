@@ -1,9 +1,11 @@
 import { api } from "@/convex/_generated/api";
+import { useOnline } from "@/hooks/use-online";
 import { useMutation, useQuery } from "convex/react";
 import { useCallback } from "react";
 import type { StudyAnnotation } from "./annotations";
 
 export function useAnnotations(documentId: string) {
+  const online = useOnline();
   const annotations = useQuery(api.annotations.listForDocument, {
     documentId: documentId as never,
   });
@@ -46,7 +48,9 @@ export function useAnnotations(documentId: string) {
 
   return {
     annotations: (annotations ?? []) as StudyAnnotation[],
-    loaded: annotations !== undefined,
+    // Offline the query can't resolve; treat notes as loaded so the reader
+    // isn't stuck behind a spinner (annotations sync again when online).
+    loaded: annotations !== undefined || !online,
     addHighlight,
     addComment,
     updateAnnotation: update,

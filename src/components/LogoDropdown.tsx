@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import logo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/use-auth";
+import { clearAllSnapshots } from "@/lib/offline";
 import { Home, LogOut } from "lucide-react";
 import { useNavigate } from "react-router";
 
@@ -17,13 +18,12 @@ export function LogoDropdown() {
   const { isAuthenticated, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      navigate("/");
-    } catch (error) {
-      console.error("Sign out error:", error);
-    }
+  const handleSignOut = () => {
+    navigate("/");
+    clearAllSnapshots();
+    void signOut().catch(() => {
+      /* session is cleared locally either way */
+    });
   };
 
   const handleGoHome = () => {

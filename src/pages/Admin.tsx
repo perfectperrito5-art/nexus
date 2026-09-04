@@ -44,6 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
+import { useOnline } from "@/hooks/use-online";
 import {
   categoryMeta,
   formatBytes,
@@ -103,6 +104,7 @@ function useCssVars(names: string[]) {
 
 export default function Admin() {
   const { user, isLoading } = useAuth();
+  const online = useOnline();
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
 
   if (isLoading) {
@@ -121,6 +123,20 @@ export default function Admin() {
         <p className="max-w-sm text-sm text-muted-foreground">
           The admin panel is reserved for moderators of the Digital Club.
           Your account is not an admin.
+        </p>
+      </div>
+    );
+  }
+
+  // Admin dashboards are live by nature — no snapshots offline.
+  if (!online) {
+    return (
+      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <Hourglass className="size-10 text-muted-foreground" />
+        <h1 className="font-serif text-2xl font-bold">Admin panel needs a connection</h1>
+        <p className="max-w-md text-sm text-muted-foreground">
+          Every chart, member and payment here is live campus data, so it can&apos;t
+          be shown offline. Connect to the internet and the panel comes right back.
         </p>
       </div>
     );

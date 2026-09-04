@@ -55,3 +55,101 @@ export async function getCachedBlobUrl(url: string): Promise<string | null> {
     return null;
   }
 }
+
+/* =====================================================================
+ * Latest-data snapshots.
+ *
+ * The app is Convex-backed, so without a connection nothing renders. To
+ * let members "enter Nexus" with zero data and still see what they last
+ * saw online, every key page writes a small JSON snapshot of its query
+ * results to localStorage as they arrive. When the device is offline the
+ * pages read those snapshots instead of waiting on the (unreachable)
+ * server. Documents themselves are never snapshotted — only metadata —
+ * and are only readable offline when the member explicitly saved them
+ * with "Save for offline" (Cache API above).
+ * ===================================================================== */
+
+const SNAP_PREFIX = "nexus:snap:v1:";
+const LAST_USER_KEY = "nexus:snap:v1:last-user-id";
+
+function storage() {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persist a snapshot of live query data (best-effort, size-capped). */
+export function saveDataSnapshot(key: string, value: unknown): void {
+  const s = storage();
+  if (!s) return;
+  try {
+    const raw = JSON.stringify(value);
+    if (raw.length > 800_000) return; // keep snapshots tiny; skip huge payloads
+    s.setItem(SNAP_PREFIX + key, raw);
+  } catch {
+    // storage full/unavailable — snapshots are best-effort
+  }
+}
+
+/** Read a previously saved snapshot, or null when absent. */
+export function getDataSnapshot<T>(key: string): T | null {
+  const s = storage();
+  if (!s) return null;
+  try {
+    const raw = s.getItem(SNAP_PREFIX + key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remove snapshots, optionally limited to a key prefix (e.g. a user id). */
+export function clearDataSnapshots(keyPrefix = ""): void {
+  const s = storage();
+  if (!s) return;
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k && k.startsWith(SNAP_PREFIX + keyPrefix)) doomed.push(k);
+    }
+    doomed.forEach((k) => s.removeItem(k));
+  } catch {
+    // ignore
+  }
+}
+
+/** Remember who was signed in last, so offline boots can restore them. */
+export function saveLastUserId(id: string): void {
+  const s = storage();
+  if (!s) return;
+  try {
+    s.setItem(LAST_USER_KEY, id);
+  } catch {
+    // ignore
+  }
+}
+
+export function getLastUserId(): string | null {
+  const s = storage();
+  if (!s) return null;
+  try {
+    return s.getItem(LAST_USER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Wipe every snapshot (called on sign-out for privacy). */
+export function clearAllSnapshots(): void {
+  clearDataSnapshots();
+  const s = storage();
+  if (!s) return;
+  try {
+    s.removeItem(LAST_USER_KEY);
+  } catch {
+    // ignore
+  }
+}
