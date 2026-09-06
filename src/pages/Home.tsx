@@ -141,7 +141,6 @@ export default function Home() {
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               The KIUT study hub by the Digital Club — past papers, lecture notes
               and reference books, all readable online and savable offline.
-              No downloads, no data worries.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
@@ -240,9 +239,6 @@ export default function Home() {
               <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
                 <BookOpenCheck className="size-6 text-primary" /> Continue reading
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Pick up exactly where you stopped — no re-searching.
-              </p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -486,22 +482,6 @@ export default function Home() {
           </Button>
         </section>
       )}
-
-      {/* ===== Courses strip ===== */}
-      <section>
-        <h2 className="mb-3 font-serif text-xl font-bold tracking-tight">Popular programmes</h2>
-        <div className="flex flex-wrap gap-2">
-          {COURSES.slice(0, 10).map((c) => (
-            <button
-              key={c}
-              onClick={() => navigate(`/search?course=${encodeURIComponent(c)}`)}
-              className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-ring hover:text-foreground"
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
