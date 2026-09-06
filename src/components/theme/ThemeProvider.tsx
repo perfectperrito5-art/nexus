@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { ThemeId } from "@/lib/constants";
 
 const KEY = "nexus-theme";
-const THEMES: ThemeId[] = ["light", "dark", "golden", "neon"];
+const THEMES: ThemeId[] = ["light", "dark", "golden", "neon", "kiut"];
 
 function readInitialTheme(): ThemeId {
   if (typeof window === "undefined") return "light";
@@ -20,7 +20,8 @@ function applyTheme(theme: ThemeId) {
   root.dataset.theme = theme;
   // The `.dark` class keeps shadcn `dark:` variants in sync for Midnight.
   root.classList.toggle("dark", theme === "dark");
-  root.style.colorScheme = theme === "light" ? "light" : "dark";
+  // KIUT follows the university's light web layout, so it counts as light.
+  root.style.colorScheme = theme === "light" || theme === "kiut" ? "light" : "dark";
 }
 
 interface ThemeContextValue {

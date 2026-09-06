@@ -131,13 +131,14 @@ export const BADGE_META: Record<
   },
 };
 
-export type ThemeId = "light" | "dark" | "golden" | "neon";
+export type ThemeId = "light" | "dark" | "golden" | "neon" | "kiut";
 
 export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }[] = [
   { id: "light", label: "Paper", sub: "Bright notebook", swatch: "#f6f1e3" },
   { id: "dark", label: "Midnight", sub: "Night study", swatch: "#16130c" },
   { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#f2b705" },
   { id: "neon", label: "Neon", sub: "Digital club", swatch: "#33ff88" },
+  { id: "kiut", label: "KIUT", sub: "Campus green & gold", swatch: "#14532d" },
 ];
 
 /* Question bank authoring. The author picks a font + paper background and

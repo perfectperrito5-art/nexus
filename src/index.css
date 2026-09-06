@@ -51,7 +51,7 @@
 
 /* ==========================================================================
    NEXUS THEMES — a notebook that travels with you.
-   Paper (light) · Midnight (dark) · Golden · Neon
+   Paper (light) · Midnight (dark) · Golden · Neon · KIUT
    ========================================================================== */
 
 :root,
@@ -212,6 +212,45 @@
   --ruled-color: rgba(51, 255, 136, 0.08);
   --margin-color: rgba(255, 77, 109, 0.5);
   --grain-opacity: 0.08;
+}
+
+:root[data-theme="kiut"] {
+  /* KIUT campus — the university's green & gold web identity */
+  --background: #f2f6f2;
+  --foreground: #14281c;
+  --card: #ffffff;
+  --card-foreground: #14281c;
+  --popover: #ffffff;
+  --popover-foreground: #14281c;
+  --primary: #14532d;
+  --primary-foreground: #ffffff;
+  --secondary: #e2ebe4;
+  --secondary-foreground: #1a3b26;
+  --muted: #e8f0ea;
+  --muted-foreground: #5b6e61;
+  --accent: #d9a92c;
+  --accent-foreground: #33260a;
+  --destructive: #b3261e;
+  --border: #d7e2d9;
+  --input: #c7d5ca;
+  --ring: #14532d;
+  --chart-1: #14532d;
+  --chart-2: #d9a92c;
+  --chart-3: #2e8b57;
+  --chart-4: #3f7d5c;
+  --chart-5: #a8761e;
+  --sidebar: #e6eee7;
+  --sidebar-foreground: #14281c;
+  --sidebar-primary: #14532d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dbe7dd;
+  --sidebar-accent-foreground: #14281c;
+  --sidebar-border: #ced9d0;
+  --sidebar-ring: #14532d;
+
+  --ruled-color: rgba(20, 83, 45, 0.08);
+  --margin-color: rgba(217, 169, 44, 0.6);
+  --grain-opacity: 0.05;
 }
 
 /* Dark-mode utilities (used by shadcn internals) follow the Midnight theme */
