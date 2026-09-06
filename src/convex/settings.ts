@@ -17,6 +17,7 @@ export const getPublicSettings = query({
       manualPayPhone: settings.manualPayPhone ?? null,
       paymentMode: settings.paymentMode ?? "manual",
       paymentProvider: settings.paymentProvider ?? null,
+      weeklyDigestEnabled: settings.weeklyDigestEnabled ?? true,
     };
   },
 });
@@ -37,6 +38,7 @@ export const updateSettings = mutation({
       v.union(v.literal("manual"), v.literal("automatic")),
     ),
     paymentProvider: v.optional(v.string()),
+    weeklyDigestEnabled: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const admin = await getCurrentUser(ctx);
@@ -87,6 +89,9 @@ export const updateSettings = mutation({
     if (args.paymentProvider !== undefined) {
       const provider = args.paymentProvider.trim().toLowerCase().slice(0, 30);
       patch.paymentProvider = provider || undefined;
+    }
+    if (args.weeklyDigestEnabled !== undefined) {
+      patch.weeklyDigestEnabled = args.weeklyDigestEnabled;
     }
     await ctx.db.patch(settingsId, patch);
 

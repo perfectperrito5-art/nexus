@@ -1,19 +1,19 @@
 import { BadgeChip } from "@/components/BadgeChip";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   BookMarked,
   CalendarDays,
   Eye,
   FileText,
-  type LucideIcon,
+  Share2,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
+import { shareNexus } from "@/lib/share";
 import type { DocumentRow } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-const CATEGORY_ICONS: Record<string, LucideIcon> = {};
+import { toast } from "sonner";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "pending") {
@@ -38,6 +38,18 @@ export function DocumentCard({
   const meta = categoryMeta(doc.category);
   const Icon = meta.icon;
 
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const res = await shareNexus(doc.title, `/doc/${doc._id}`);
+    if (res === "shared") {
+      toast.success("Shared — friends need a Nexus account to open it");
+    } else if (res === "copied") {
+      toast.success("Link copied", {
+        description: "Friends need a Nexus account to view it.",
+      });
+    }
+  };
+
   return (
     <Card
       className="paper-card group cursor-pointer overflow-hidden transition-transform duration-200 hover:-translate-y-0.5"
@@ -58,6 +70,17 @@ export function DocumentCard({
           </span>
           {showStatus && <StatusBadge status={doc.status} />}
           {!showStatus && trailing}
+          {!showStatus && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground opacity-60 transition-opacity hover:text-primary group-hover:opacity-100"
+              onClick={handleShare}
+              aria-label={`Share ${doc.title}`}
+            >
+              <Share2 className="size-3.5" />
+            </Button>
+          )}
         </div>
 
         <div className="px-4 pb-4 pt-3">

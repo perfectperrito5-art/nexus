@@ -1,8 +1,12 @@
 import {
+  AlignLeft,
   BookOpen,
+  CheckCircle2,
   FileText,
   GraduationCap,
+  ListChecks,
   NotebookPen,
+  SquarePen,
   Star,
   Users,
   Sparkles,
@@ -144,6 +148,35 @@ export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }
   { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#f2b705" },
   { id: "neon", label: "Neon", sub: "Digital club", swatch: "#33ff88" },
 ];
+
+/* Question bank authoring. The author picks a font + paper background and
+ * the bank renders with that personality — like choosing stationery. */
+export const BANK_FONTS: { id: string; label: string; sub: string }[] = [
+  { id: "modern", label: "Modern", sub: "Clean sans-serif" },
+  { id: "serif", label: "Serif", sub: "Formal textbook" },
+  { id: "hand", label: "Handwritten", sub: "Personal & casual" },
+  { id: "mono", label: "Typewriter", sub: "Technical notes" },
+  { id: "display", label: "Bold display", sub: "Big and confident" },
+];
+
+export const BANK_BACKGROUNDS: { id: string; label: string; sub: string }[] = [
+  { id: "plain", label: "Plain paper", sub: "Clean white" },
+  { id: "lined", label: "Lined notebook", sub: "Classic ruled page" },
+  { id: "grid", label: "Grid paper", sub: "Math & science" },
+  { id: "cream", label: "Cream", sub: "Easy on the eyes" },
+  { id: "dark", label: "Night paper", sub: "Study after dark" },
+];
+
+export const QUESTION_TYPE_META: Record<
+  string,
+  { label: string; hint: string; icon: LucideIcon }
+> = {
+  mcq: { label: "Multiple choice", hint: "Pick one correct answer", icon: ListChecks },
+  "true-false": { label: "True / False", hint: "Is the statement correct?", icon: CheckCircle2 },
+  "fill-blank": { label: "Fill in the blank", hint: "Type the missing word(s)", icon: SquarePen },
+  "short-answer": { label: "Short answer", hint: "Write a short response", icon: AlignLeft },
+  essay: { label: "Essay", hint: "Open-ended with guiding points", icon: NotebookPen },
+};
 
 export const ROLE_META: Record<
   string,

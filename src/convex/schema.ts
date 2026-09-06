@@ -47,6 +47,24 @@ export const paymentStatusValidator = v.union(
   ...PAYMENT_STATUS.map((s) => v.literal(s)),
 );
 
+// Question bank question types.
+export const QUESTION_TYPES = [
+  "mcq",
+  "true-false",
+  "fill-blank",
+  "short-answer",
+  "essay",
+] as const;
+export const questionTypeValidator = v.union(
+  ...QUESTION_TYPES.map((t) => v.literal(t)),
+);
+
+// How visible a question bank is.
+export const BANK_VISIBILITY = ["private", "shared", "published"] as const;
+export const bankVisibilityValidator = v.union(
+  ...BANK_VISIBILITY.map((t) => v.literal(t)),
+);
+
 const schema = defineSchema(
   {
     // default auth tables using convex auth.
@@ -158,6 +176,9 @@ const schema = defineSchema(
         v.union(v.literal("manual"), v.literal("automatic")),
       ),
       paymentProvider: v.optional(v.string()), // e.g. "azam" | "selcom" (set at integration time)
+      // Rhythm layer: the admin can switch the weekly digest on/off without
+      // touching code. Members only ever see it while it's enabled.
+      weeklyDigestEnabled: v.optional(v.boolean()),
       updatedAt: v.number(),
     }),
 
@@ -178,6 +199,133 @@ const schema = defineSchema(
       key: v.string(),
       value: v.string(),
     }).index("by_key", ["key"]),
+
+    /* ================================================================
+     * Admin-managed course catalogue. Courses are the canonical spine of
+     * Academix; documents and question banks reference them by name (a
+     * flexible string), so new programmes can appear organically — but the
+     * admin keeps the official list tidy here.
+     * ================================================================ */
+    courses: defineTable({
+      name: v.string(), // e.g. "BSc Computer Science"
+      code: v.optional(v.string()), // e.g. "BCS" (short code)
+      department: v.optional(v.string()), // e.g. "School of Computing"
+      active: v.boolean(),
+      createdBy: v.id("users"),
+      createdAt: v.number(),
+    }).index("by_active_name", ["active", "name"]),
+
+    /* Flexible tagging. Any member can add a tag (course / module / year)
+     * when uploading or authoring; admins can promote tags to "canonical"
+     * so they surface first in suggestions. Search is fuzzy (lowercase
+     * substring), so "CSC2201", "csc 2201" and "CSC 2201" still find each
+     * other without any admin curation. */
+    tags: defineTable({
+      label: v.string(), // lowercased, trimmed
+      kind: v.union(v.literal("course"), v.literal("module"), v.literal("year")),
+      canonical: v.boolean(), // admin-curated → shows first in suggestions
+      usage: v.number(), // how many times members have used this tag
+      createdAt: v.number(),
+    })
+      .index("by_kind_usage", ["kind", "usage"])
+      .index("by_label", ["label"]),
+
+    /* "Continue where you left off": last-read position per member/doc. */
+    readingProgress: defineTable({
+      userId: v.id("users"),
+      documentId: v.id("documents"),
+      page: v.number(), // 0 for text docs, 1-based page for PDFs
+      updatedAt: v.number(),
+    })
+      .index("by_user_updated", ["userId", "updatedAt"])
+      .index("by_user_document", ["userId", "documentId"]),
+
+    /* Achievements the admin designs for the campus. Badges are created and
+     * awarded by admins (and revocable), then displayed on member profiles. */
+    badges: defineTable({
+      name: v.string(),
+      emoji: v.string(), // e.g. "🏆"
+      description: v.string(),
+      criteria: v.string(), // what a member did to earn it
+      color: v.string(), // css color used for the badge chip
+      active: v.boolean(),
+      createdBy: v.id("users"),
+      createdAt: v.number(),
+    }).index("by_active", ["active"]),
+
+    userBadges: defineTable({
+      userId: v.id("users"),
+      badgeId: v.id("badges"),
+      awardedBy: v.id("users"),
+      awardedAt: v.number(),
+    })
+      .index("by_user", ["userId"])
+      .index("by_badge", ["badgeId"]),
+
+    /* ================================================================
+     * Question banks — peer-authored study tools. Any student or lecturer
+     * can build one (MCQ, True/False, fill-in-blank, short answer, essay),
+     * style it with a font + paper background, then keep it private, share
+     * a link, or publish it for the whole course. The author "becomes a
+     * lecturer" for their peers.
+     * ================================================================ */
+    questionBanks: defineTable({
+      title: v.string(),
+      description: v.string(),
+      course: v.string(), // flexible text tag
+      module: v.optional(v.string()), // flexible text tag
+      year: v.optional(v.string()), // flexible text tag
+      font: v.string(), // id of the chosen reader font
+      background: v.string(), // id of the chosen paper background
+      visibility: bankVisibilityValidator, // private | shared | published
+      createdBy: v.id("users"),
+      views: v.number(),
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    })
+      .index("by_visibility_created", ["visibility", "createdAt"])
+      .index("by_createdBy", ["createdBy"])
+      .index("by_course", ["course"]),
+
+    questions: defineTable({
+      bankId: v.id("questionBanks"),
+      type: questionTypeValidator,
+      prompt: v.string(),
+      // mcq → 4 options; correctIndex marks the answer
+      options: v.optional(v.array(v.string())),
+      correctIndex: v.optional(v.number()),
+      // true-false → "true" | "false"; fill-blank → the missing word(s)
+      answer: v.optional(v.string()),
+      // short-answer → model answer; essay → guiding points
+      modelAnswer: v.optional(v.string()),
+      guidingPoints: v.optional(v.string()),
+      order: v.number(),
+      createdAt: v.number(),
+    })
+      .index("by_bank", ["bankId", "order"]),
+
+    // A member's personal question-bank shelf.
+    savedBanks: defineTable({
+      userId: v.id("users"),
+      bankId: v.id("questionBanks"),
+      savedAt: v.number(),
+    })
+      .index("by_user", ["userId"])
+      .index("by_bank", ["bankId"]),
+
+    /* In-app notification feed. Powers the bell + PWA app badge; sources are
+     * fresh content for your course, upload approvals, payments, badges. */
+    notifications: defineTable({
+      userId: v.id("users"),
+      kind: v.string(), // new-content | approval | payment | badge | system
+      title: v.string(),
+      body: v.optional(v.string()),
+      link: v.optional(v.string()),
+      read: v.boolean(),
+      createdAt: v.number(),
+    })
+      .index("by_user_created", ["userId", "createdAt"])
+      .index("by_user_read", ["userId", "read"]),
   },
   {
     schemaValidation: false,

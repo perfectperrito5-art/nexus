@@ -5,36 +5,113 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
-import { CATEGORIES, COURSES } from "@/lib/constants";
+import { CATEGORIES, COURSES, timeAgo } from "@/lib/constants";
+import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  BookOpenCheck,
   Feather,
   Flame,
+  GraduationCap,
   Hourglass,
   LayoutDashboard,
   Search,
   Sparkles,
+  TrendingUp,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+
+const DIGEST_KEY = "nexus:digest:seen";
+
+function readDigestLastSeen(): number | null {
+  try {
+    const raw = localStorage.getItem(DIGEST_KEY);
+    if (!raw) return null;
+    const times = JSON.parse(raw) as number[];
+    const last = times[times.length - 1];
+    return typeof last === "number" ? last : null;
+  } catch {
+    return null;
+  }
+}
+
+function markDigestSeen() {
+  try {
+    const raw = localStorage.getItem(DIGEST_KEY);
+    const times = (raw ? (JSON.parse(raw) as number[]) : []).filter(
+      (t) => Date.now() - t < 30 * 86400000,
+    );
+    times.push(Date.now());
+    localStorage.setItem(DIGEST_KEY, JSON.stringify(times.slice(-6)));
+  } catch {
+    // ignore
+  }
+}
 
 export default function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [digestDismissed, setDigestDismissed] = useState(false);
 
   const recent = usePersistentQuery(
     api.documents.listDocuments,
-    { limit: 8, sort: "recent" },
+    { limit: 12, sort: "recent" },
     "home-recent",
   );
-  const popular = usePersistentQuery(
-    api.documents.listDocuments,
-    { limit: 4, sort: "popular" },
-    "home-popular",
+  const forYou = usePersistentQuery(
+    api.documents.listForYou,
+    { limit: 6 },
+    `home-foryou:${user?.course?.toLowerCase() ?? "all"}`,
   );
+  const trending = usePersistentQuery(
+    api.documents.listTrending,
+    { limit: 6 },
+    "home-trending",
+  );
+  const myRecent = usePersistentQuery(
+    api.progress.myRecent,
+    { limit: 5 },
+    `home-progress:${user?._id ?? "none"}`,
+  );
+  const banks = usePersistentQuery(
+    api.questionBanks.listBanks,
+    { limit: 3 },
+    "home-banks",
+  );
+  const settings = useQuery(api.settings.getPublicSettings);
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
+
+  // Digest cadence: at most once every 3 days (~2x/week), decided once per
+  // session via a lazy state initializer (the sanctioned way to read
+  // device storage + the clock on first render).
+  const [digestDue] = useState(() => {
+    const seenAt = readDigestLastSeen();
+    return seenAt === null || Date.now() - seenAt >= 3 * 86400000;
+  });
+
+  // Weekly digest: shown at most once every 3 days (~2x/week), only when the
+  // admin has the digest switched on and there's fresh content to report.
+  const [weekThreshold] = useState(() => Date.now() - 7 * 86400000);
+  const newThisWeek = useMemo(
+    () => (recent ?? []).filter((d) => d.createdAt >= weekThreshold),
+    [recent, weekThreshold],
+  );
+  const myCourse = user?.course?.toLowerCase();
+  const myCourseNew = myCourse
+    ? newThisWeek.filter((d) => d.course.toLowerCase() === myCourse)
+    : [];
+  const showDigest =
+    !digestDismissed &&
+    settings?.weeklyDigestEnabled === true &&
+    newThisWeek.length > 0 &&
+    digestDue;
+  useEffect(() => {
+    if (showDigest) markDigestSeen();
+  }, [showDigest]);
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -108,6 +185,135 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ===== Weekly digest ===== */}
+      {showDigest && (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background p-5"
+        >
+          <button
+            type="button"
+            onClick={() => setDigestDismissed(true)}
+            className="absolute right-3 top-3 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            aria-label="Dismiss digest"
+          >
+            <X className="size-4" />
+          </button>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+            <Sparkles className="size-3.5" /> This week in your courses
+          </p>
+          <h2 className="mt-1.5 font-serif text-xl font-bold tracking-tight">
+            {myCourseNew.length > 0
+              ? `${newThisWeek.length} new materials hit Academix — ${myCourseNew.length} for ${user?.course}.`
+              : `${newThisWeek.length} new materials landed in Academix this week.`}
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+            {myCourseNew.length > 0
+              ? `Start with “${myCourseNew[0].title}” — fresh for your course, readable online, savable offline.`
+              : "Browse what's fresh below — past papers, notes and books uploaded by fellow members."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => navigate("/search?sort=recent")}>
+              See what's new <ArrowRight className="ml-1.5 size-3.5" />
+            </Button>
+            {myCourseNew.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  navigate(`/search?course=${encodeURIComponent(user?.course ?? "")}`)
+                }
+              >
+                Browse {user?.course}
+              </Button>
+            )}
+          </div>
+        </motion.section>
+      )}
+
+      {/* ===== Continue reading ===== */}
+      {myRecent && myRecent.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-end justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
+                <BookOpenCheck className="size-6 text-primary" /> Continue reading
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Pick up exactly where you stopped — no re-searching.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            {myRecent.map((row, i) => (
+              <motion.button
+                key={row.doc._id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                onClick={() =>
+                  navigate(
+                    `/doc/${row.doc._id}${row.page > 1 ? `?page=${row.page}` : ""}`,
+                  )
+                }
+                className="paper-card group flex flex-col gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
+              >
+                <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                  {row.page > 0 ? `Page ${row.page}` : "Reading"}
+                </span>
+                <h3 className="line-clamp-2 font-serif text-sm font-semibold leading-snug group-hover:text-primary">
+                  {row.doc.title}
+                </h3>
+                <p className="mt-auto line-clamp-1 text-[11px] text-muted-foreground">
+                  {row.doc.course}
+                </p>
+                <span className="text-[10px] text-muted-foreground/70">
+                  {timeAgo(row.updatedAt)}
+                </span>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ===== Question banks ===== */}
+      <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent/10 via-background to-background p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent">
+            <GraduationCap className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-xl font-bold tracking-tight">Question banks</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              Revision papers written by students and lecturers for your courses.
+              Quiz yourself, or author one and become the lecturer your course needs.
+            </p>
+            {banks && banks.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {banks.map((b) => (
+                  <button
+                    key={b._id}
+                    onClick={() => navigate(`/bank/${b._id}`)}
+                    className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-ring"
+                  >
+                    {b.title.length > 28 ? `${b.title.slice(0, 28)}…` : b.title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button onClick={() => navigate("/banks")} variant="outline">
+              Browse banks
+            </Button>
+            <Button onClick={() => navigate("/bank/new")}>
+              <Sparkles className="mr-2 size-4" /> Create one
+            </Button>
+          </div>
+        </div>
+      </section>
+
       {/* ===== Categories ===== */}
       <section>
         <div className="mb-4 flex items-end justify-between">
@@ -148,12 +354,68 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== Latest uploads ===== */}
+      {/* ===== For you (most saved in your courses) ===== */}
+      {forYou && forYou.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-end justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
+                <Sparkles className="size-5 text-primary" />
+                {user?.course ? `Most saved in ${user.course}` : "Most saved across campus"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                What your classmates save the most — usually worth a look.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate("/search?sort=most-saved")}
+              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            >
+              More <ArrowRight className="size-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {forYou.map((doc) => (
+              <DocumentCard key={doc._id} doc={doc} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ===== Trending this week ===== */}
+      {trending && trending.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-end justify-between">
+            <div className="flex items-center gap-2">
+              <Flame className="size-5 text-primary" />
+              <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
+            </div>
+            <button
+              onClick={() => navigate("/search?sort=popular")}
+              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            >
+              More <ArrowRight className="size-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {trending.map((doc) => (
+              <DocumentCard key={doc._id} doc={doc} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ===== New this week / Fresh from the hub ===== */}
       <section>
         <div className="mb-4 flex items-end justify-between">
           <div>
-            <h2 className="font-serif text-2xl font-bold tracking-tight">Fresh from the hub</h2>
-            <p className="text-sm text-muted-foreground">Latest uploads by members</p>
+            <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
+              <TrendingUp className="size-5 text-primary" /> New this week
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              The latest uploads from members — {newThisWeek.length} this week
+              {myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""}.
+            </p>
           </div>
           <button
             onClick={() => navigate("/search?sort=recent")}
@@ -173,35 +435,14 @@ export default function Home() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {recent.map((doc) => (
+            {newThisWeek.slice(0, 8).map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
+            {newThisWeek.length === 0 &&
+              recent.slice(0, 8).map((doc) => <DocumentCard key={doc._id} doc={doc} />)}
           </div>
         )}
       </section>
-
-      {/* ===== Popular ===== */}
-      {popular && popular.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div className="flex items-center gap-2">
-              <Flame className="size-5 text-primary" />
-              <h2 className="font-serif text-2xl font-bold tracking-tight">Most viewed</h2>
-            </div>
-            <button
-              onClick={() => navigate("/search?sort=popular")}
-              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-            >
-              More <ArrowRight className="size-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {popular.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* ===== Literature Hub teaser ===== */}
       <section className="paper-card relative overflow-hidden rounded-2xl border-dashed p-6 sm:p-8">

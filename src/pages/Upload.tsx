@@ -26,7 +26,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCategory } from "@/lib/constants";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -37,7 +37,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 const MAX_SIZE = 30 * 1024 * 1024;
@@ -73,7 +73,18 @@ export default function Upload() {
 
   const [draft, setDraft] = useState<PickFile | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [customCourse, setCustomCourse] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Official catalogue from the admin + the classic defaults; “Other” lets
+  // members type a brand-new programme freely (flexible by design).
+  const adminCourses = useQuery(api.courses.listCourses);
+  const allCourses = useMemo(() => {
+    const fromAdmin = (adminCourses ?? []).map((c) => c.name);
+    const merged = [...fromAdmin];
+    for (const c of COURSES) if (!merged.includes(c)) merged.push(c);
+    return merged;
+  }, [adminCourses]);
 
   const acceptFile = useCallback((file: File | undefined | null) => {
     if (!file) return;
@@ -254,19 +265,31 @@ export default function Upload() {
               <Label>Programme</Label>
               <Select
                 value={draft.course}
-                onValueChange={(v) => setDraft({ ...draft, course: v })}
+                onValueChange={(v) => {
+                  setCustomCourse(v === "__custom");
+                  setDraft({ ...draft, course: v === "__custom" ? "" : v });
+                }}
               >
                 <SelectTrigger className="mt-1.5 w-full">
                   <SelectValue placeholder="Which course?" />
                 </SelectTrigger>
                 <SelectContent>
-                  {COURSES.map((c) => (
+                  {allCourses.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>
                   ))}
+                  <SelectItem value="__custom">Other — type it…</SelectItem>
                 </SelectContent>
               </Select>
+              {customCourse && (
+                <Input
+                  value={draft.course}
+                  onChange={(e) => setDraft({ ...draft, course: e.target.value })}
+                  placeholder="Type the course name, e.g. BSc Petroleum Engineering"
+                  className="mt-2"
+                />
+              )}
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="up-desc">Description (optional)</Label>

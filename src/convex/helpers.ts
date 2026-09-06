@@ -2,6 +2,35 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
 import { MutationCtx, QueryCtx } from "./_generated/server";
 
+export type NotifyKind =
+  | "new-content"
+  | "approval"
+  | "payment"
+  | "badge"
+  | "system";
+
+/** Push an in-app notification to a member (bell + PWA badge). */
+export const notifyUser = async (
+  ctx: MutationCtx,
+  args: {
+    userId: Id<"users">;
+    kind: NotifyKind;
+    title: string;
+    body?: string;
+    link?: string;
+  },
+) => {
+  await ctx.db.insert("notifications", {
+    userId: args.userId,
+    kind: args.kind,
+    title: args.title.slice(0, 120),
+    body: args.body?.slice(0, 220),
+    link: args.link,
+    read: false,
+    createdAt: Date.now(),
+  });
+};
+
 /**
  * Current signed-in user or null. Works in queries and mutations.
  */
@@ -27,6 +56,7 @@ export const DEFAULT_SETTINGS = {
   manualPayPhone: undefined as string | undefined,
   paymentMode: "manual" as const,
   paymentProvider: undefined as string | undefined,
+  weeklyDigestEnabled: true,
   updatedAt: Date.now(),
 };
 

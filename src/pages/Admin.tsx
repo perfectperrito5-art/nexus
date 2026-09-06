@@ -54,6 +54,7 @@ import {
 } from "@/lib/constants";
 import { useMutation, useQuery } from "convex/react";
 import {
+  Award,
   BadgeCheck,
   Ban,
   BookOpen,
@@ -62,11 +63,15 @@ import {
   Eye,
   FileUp,
   Hourglass,
+  Layers,
   LayoutDashboard,
   Loader2,
   Lock,
   Mail,
+  Medal,
+  Plus,
   ShieldCheck,
+  Tags,
   Trash2,
   TrendingUp,
   UserCheck,
@@ -94,12 +99,13 @@ type Status = "paid" | "pending" | "unpaid" | "waived";
 
 function useCssVars(names: string[]) {
   const { theme } = useTheme();
+  const key = names.join(",");
   return useMemo(() => {
     if (typeof document === "undefined") return names.map(() => "#888888");
     const style = getComputedStyle(document.documentElement);
     return names.map((n) => style.getPropertyValue(n).trim() || "#888888");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [names.join(","), theme]);
+  }, [key, theme]);
 }
 
 export default function Admin() {
@@ -162,6 +168,8 @@ export default function Admin() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="courses">Courses &amp; Tags</TabsTrigger>
+          <TabsTrigger value="badges">Badges</TabsTrigger>
           <TabsTrigger value="finance">Finance</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
@@ -174,6 +182,12 @@ export default function Admin() {
         </TabsContent>
         <TabsContent value="members">
           <MembersTab />
+        </TabsContent>
+        <TabsContent value="courses">
+          <CoursesTab />
+        </TabsContent>
+        <TabsContent value="badges">
+          <BadgesTab />
         </TabsContent>
         <TabsContent value="finance">
           <FinanceTab />
@@ -777,6 +791,425 @@ function MembersTab() {
   );
 }
 
+/* ========================== Courses & Tags ========================== */
+
+function CoursesTab() {
+  const courses = useQuery(api.courses.adminListCourses);
+  const tags = useQuery(api.tags.adminListTags);
+  const createCourse = useMutation(api.courses.createCourse);
+  const updateCourse = useMutation(api.courses.updateCourse);
+  const setTagCanonical = useMutation(api.tags.setTagCanonical);
+  const deleteTag = useMutation(api.tags.deleteTag);
+
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [department, setDepartment] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const handleCreate = async () => {
+    setBusy(true);
+    try {
+      await createCourse({ name, code: code || undefined, department: department || undefined });
+      toast.success(`Course “${name.trim()}” added`);
+      setName("");
+      setCode("");
+      setDepartment("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add course");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <SectionHeading
+        icon={<Layers className="size-5" />}
+        title="Courses & flexible tags"
+        sub="Courses are the official spine of Academix — add the programmes the campus actually runs. Tags (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
+      />
+
+      <Card className="paper-card shadow-none">
+        <CardHeader>
+          <CardTitle className="font-serif text-lg">Add a course</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="c-name">Course name</Label>
+            <Input
+              id="c-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. BSc Data Science & Analytics"
+              className="mt-1.5"
+            />
+          </div>
+          <div>
+            <Label htmlFor="c-code">Short code (optional)</Label>
+            <Input
+              id="c-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="e.g. BDS"
+              className="mt-1.5"
+            />
+          </div>
+          <div>
+            <Label htmlFor="c-dept">Department (optional)</Label>
+            <Input
+              id="c-dept"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              placeholder="e.g. School of Computing"
+              className="mt-1.5"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <Button onClick={handleCreate} disabled={busy || name.trim().length < 3}>
+              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              <Plus className="mr-2 size-4" /> Add course
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="paper-card shadow-none">
+        <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardTitle className="font-serif text-lg">Course catalogue</CardTitle>
+          <span className="text-xs text-muted-foreground">
+            {courses?.filter((c) => c.active).length ?? 0} active
+          </span>
+        </CardHeader>
+        <CardContent>
+          {!courses ? (
+            <CardLoader />
+          ) : courses.length === 0 ? (
+            <EmptyNote text="No courses yet — add the programmes KIUT actually runs." />
+          ) : (
+            <div className="flex flex-col gap-2">
+              {courses.map((c) => (
+                <div
+                  key={c._id}
+                  className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5 ${
+                    c.active ? "border-border bg-background/60" : "border-border/50 bg-muted/40 opacity-70"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {c.name}
+                      {c.code && (
+                        <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                          {c.code}
+                        </span>
+                      )}
+                    </p>
+                    {c.department && (
+                      <p className="truncate text-xs text-muted-foreground">{c.department}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void updateCourse({ id: c._id, active: !c.active }).then(() =>
+                        toast.success(c.active ? "Course deactivated" : "Course reactivated"),
+                      )
+                    }
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      c.active
+                        ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "bg-muted text-muted-foreground hover:bg-muted/70"
+                    }`}
+                  >
+                    {c.active ? "Active" : "Inactive"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="paper-card shadow-none">
+        <CardHeader>
+          <CardTitle className="font-serif text-lg">Flexible tags</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Members type these freely. Canonical tags surface first in
+            suggestions; delete only true noise — the data keeps working.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {!tags ? (
+            <CardLoader />
+          ) : tags.length === 0 ? (
+            <EmptyNote text="No tags yet — they appear as members upload files and build question banks." />
+          ) : (
+            <div className="flex max-h-96 flex-col gap-1.5 overflow-y-auto pr-1">
+              {tags.map((t) => (
+                <div
+                  key={t._id}
+                  className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2"
+                >
+                  <Tags className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{t.label}</span>
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    {t.kind}
+                  </span>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {t.usage} uses
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void setTagCanonical({ id: t._id, canonical: !t.canonical })}
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      t.canonical
+                        ? "bg-primary/15 text-primary"
+                        : "bg-muted text-muted-foreground hover:bg-muted/70"
+                    }`}
+                  >
+                    {t.canonical ? "Canonical" : "Promote"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void deleteTag({ id: t._id })}
+                    className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Delete tag ${t.label}`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/* ============================== Badges ============================== */
+
+function BadgesTab() {
+  const badges = useQuery(api.badges.adminListBadges);
+  const awards = useQuery(api.badges.adminListAwards);
+  const users = useQuery(api.admin.listUsers);
+  const createBadge = useMutation(api.badges.createBadge);
+  const setBadgeActive = useMutation(api.badges.setBadgeActive);
+  const awardBadge = useMutation(api.badges.awardBadge);
+  const revokeBadge = useMutation(api.badges.revokeBadge);
+
+  const [name, setName] = useState("");
+  const [emoji, setEmoji] = useState("🏅");
+  const [description, setDescription] = useState("");
+  const [criteria, setCriteria] = useState("");
+  const [color, setColor] = useState("#b45309");
+  const [awardUser, setAwardUser] = useState("");
+  const [awardBadgeId, setAwardBadgeId] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const handleCreate = async () => {
+    setBusy(true);
+    try {
+      await createBadge({ name, emoji, description, criteria, color });
+      toast.success(`Badge “${name.trim()}” created`);
+      setName("");
+      setDescription("");
+      setCriteria("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create badge");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAward = async () => {
+    if (!awardUser || !awardBadgeId) {
+      toast.error("Pick both a member and a badge");
+      return;
+    }
+    try {
+      await awardBadge({ userId: awardUser as never, badgeId: awardBadgeId as never });
+      toast.success("Badge awarded");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not award badge");
+    }
+  };
+
+  const activeBadges = (badges ?? []).filter((b) => b.active);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <SectionHeading
+        icon={<Medal className="size-5" />}
+        title="Achievement badges"
+        sub="Design campus achievements, award them to members, and revoke them if needed. Earned badges appear on the member's profile."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="font-serif text-lg">Create a badge</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex gap-4">
+              <div>
+                <Label>Emoji</Label>
+                <Input
+                  value={emoji}
+                  onChange={(e) => setEmoji(e.target.value)}
+                  className="mt-1.5 w-20 text-center text-xl"
+                  maxLength={4}
+                />
+              </div>
+              <div className="flex-1">
+                <Label htmlFor="b-name">Badge name</Label>
+                <Input
+                  id="b-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Semester Champion"
+                  className="mt-1.5"
+                />
+              </div>
+              <div>
+                <Label>Colour</Label>
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  className="mt-1.5 h-10 w-16 cursor-pointer rounded-lg border border-border bg-background p-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="b-desc">Description</Label>
+              <Input
+                id="b-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Shown on the member's profile"
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="b-crit">Criteria</Label>
+              <Textarea
+                id="b-crit"
+                value={criteria}
+                onChange={(e) => setCriteria(e.target.value)}
+                placeholder="What a member did to earn it — e.g. uploaded 10 materials"
+                className="mt-1.5 min-h-16"
+              />
+            </div>
+            <Button
+              onClick={handleCreate}
+              disabled={busy || name.trim().length < 2}
+              className="w-fit"
+            >
+              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              <Plus className="mr-2 size-4" /> Create badge
+            </Button>
+            {badges && badges.length > 0 && (
+              <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
+                {badges.map((b) => (
+                  <button
+                    key={b._id}
+                    type="button"
+                    onClick={() => void setBadgeActive({ id: b._id, active: !b.active })}
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      b.active
+                        ? "bg-background text-foreground ring-1 ring-border"
+                        : "bg-muted text-muted-foreground line-through"
+                    }`}
+                    title={b.active ? "Click to hide" : "Click to show again"}
+                  >
+                    <span>{b.emoji}</span> {b.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-lg">
+              <Award className="size-5 text-primary" /> Award a badge
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div>
+              <Label>Member</Label>
+              <Select value={awardUser} onValueChange={setAwardUser}>
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue placeholder="Choose a member…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(users ?? []).map((u) => (
+                    <SelectItem key={u._id} value={u._id}>
+                      {u.name} — {u.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Badge</Label>
+              <Select value={awardBadgeId} onValueChange={setAwardBadgeId}>
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue placeholder="Choose a badge…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeBadges.map((b) => (
+                    <SelectItem key={b._id} value={b._id}>
+                      {b.emoji} {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={handleAward} disabled={!awardUser || !awardBadgeId} className="w-fit">
+              <Award className="mr-2 size-4" /> Award badge
+            </Button>
+
+            <div className="border-t border-border/60 pt-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Recent awards
+              </p>
+              {!awards ? (
+                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              ) : awards.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No badges handed out yet.</p>
+              ) : (
+                <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto pr-1">
+                  {awards.slice(0, 15).map((a) => (
+                    <div
+                      key={a._id}
+                      className="flex items-center gap-2 rounded-lg border border-border/60 px-2.5 py-1.5 text-xs"
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {a.badge?.emoji} {a.badge?.name}{" "}
+                        <span className="text-muted-foreground">→ {a.user?.name}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void revokeBadge({ userBadgeId: a._id })}
+                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                        aria-label="Revoke badge"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 /* ============================== Finance ============================== */
 
 function FinanceTab() {
@@ -966,6 +1399,7 @@ function SettingsTab() {
   const [billingMonth, setBillingMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [paymentMode, setPaymentMode] = useState<"manual" | "automatic">("manual");
   const [manualPayPhone, setManualPayPhone] = useState("");
+  const [weeklyDigestEnabled, setWeeklyDigestEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -980,6 +1414,7 @@ function SettingsTab() {
     setBillingMonth(settings.billingMonth);
     setPaymentMode(settings.paymentMode);
     setManualPayPhone(settings.manualPayPhone ?? "");
+    setWeeklyDigestEnabled(settings.weeklyDigestEnabled);
   }, [settings]);
 
   const save = async () => {
@@ -993,6 +1428,7 @@ function SettingsTab() {
         billingMonth,
         paymentMode,
         manualPayPhone: manualPayPhone.trim() || undefined,
+        weeklyDigestEnabled,
       });
       toast.success("Settings saved");
       setDirty(false);
@@ -1031,6 +1467,15 @@ function SettingsTab() {
             checked={autoApproveUploads}
             onCheckedChange={(v) => {
               setAutoApproveUploads(v);
+              setDirty(true);
+            }}
+          />
+          <ToggleRow
+            title="Weekly digest to members"
+            sub="Members see a short “This week in your courses” card up to twice a week. Turn off and members never see it."
+            checked={weeklyDigestEnabled}
+            onCheckedChange={(v) => {
+              setWeeklyDigestEnabled(v);
               setDirty(true);
             }}
           />

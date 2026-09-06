@@ -437,3 +437,60 @@ body::before {
   outline: 2px solid color-mix(in srgb, var(--ring) 60%, transparent);
   outline-offset: 2px;
 }
+
+/* ===== Question bank stationery =====
+ * Peer-authored question banks are styled like stationery: the author picks
+ * a font + a paper background, and the bank renders with that personality.
+ */
+.qb-font-modern {
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+.qb-font-serif {
+  font-family: Georgia, "Times New Roman", ui-serif, serif;
+}
+.qb-font-hand {
+  font-family: "Comic Sans MS", "Segoe Print", "Bradley Hand", cursive;
+}
+.qb-font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.qb-font-display {
+  font-family: Georgia, ui-serif, serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.qb-bg-plain {
+  background: #ffffff;
+  color: #292524;
+}
+.qb-bg-lined {
+  background: linear-gradient(transparent 29px, rgba(168, 162, 158, 0.35) 30px) 0 6px / 100% 30px,
+    #fffdf5;
+  color: #292524;
+}
+.qb-bg-grid {
+  background: linear-gradient(rgba(168, 162, 158, 0.4) 1px, transparent 1px) 0 0 / 100% 26px,
+    linear-gradient(90deg, rgba(168, 162, 158, 0.4) 1px, transparent 1px) 0 0 / 26px 100%,
+    #fbfaf6;
+  color: #292524;
+}
+.qb-bg-cream {
+  background: #fdf3e0;
+  color: #4b3420;
+}
+.qb-bg-dark {
+  background: #1c1917;
+  color: #e7e5e4;
+}
+.qb-bg-dark .qb-answer {
+  border-color: rgba(231, 229, 228, 0.25);
+}
+.qb-answer {
+  border: 1px dashed rgba(120, 113, 108, 0.5);
+}
+
+/* Digests & bells */
+.nexus-bell-dot {
+  box-shadow: 0 0 0 2px var(--background);
+}

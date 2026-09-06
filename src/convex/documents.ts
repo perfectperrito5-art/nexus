@@ -1,7 +1,14 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { api } from "./_generated/api";
 import { docCategoryValidator } from "./schema";
-import { getCurrentUser, getSettings, isAdmin, logActivity } from "./helpers";
+import {
+  getCurrentUser,
+  getSettings,
+  isAdmin,
+  logActivity,
+  notifyUser,
+} from "./helpers";
 
 const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30 MB
 const ALLOWED_TYPES = [
@@ -72,11 +79,49 @@ export const createDocument = mutation({
       createdAt: Date.now(),
     });
 
+    // Keep the flexible tag index warm so course suggestions improve.
+    await ctx.runMutation(api.tags.addTag, {
+      label: args.course.slice(0, 80),
+      kind: "course",
+    });
+
     await logActivity(ctx, {
       type: "upload",
       userId: user._id,
       meta: `${title} (${status})`,
     });
+
+    // Rhythm layer: tell the uploader what happened, and alert members who
+    // study the same course about fresh content (capped fan-out).
+    if (status === "approved") {
+      await notifyUser(ctx, {
+        userId: user._id,
+        kind: "approval",
+        title: "Your upload is live in Academix",
+        body: title,
+        link: `/doc/${id}`,
+      });
+      const sameCourse = await ctx.db
+        .query("users")
+        .filter((q) =>
+          q.and(
+            q.eq(q.field("course"), args.course),
+            q.neq(q.field("_id"), user._id),
+          ),
+        )
+        .collect();
+      await Promise.all(
+        sameCourse.slice(0, 25).map((u) =>
+          notifyUser(ctx, {
+            userId: u._id,
+            kind: "new-content",
+            title: `New ${categoryLabel(args.category)} for ${args.course}`,
+            body: title,
+            link: `/doc/${id}`,
+          }),
+        ),
+      );
+    }
 
     return await ctx.db.get(id);
   },
@@ -131,7 +176,8 @@ export const recordView = mutation({
     const me = await getCurrentUser(ctx);
     if (me) {
       await ctx.db.patch(me._id, { lastActiveAt: Date.now() });
-      await logActivity(ctx, { type: "view", userId: me._id, meta: doc.title });
+      // meta = document id (stable key for 7-day trending counts).
+      await logActivity(ctx, { type: "view", userId: me._id, meta: doc._id });
     }
   },
 });
@@ -216,6 +262,112 @@ export const listDocuments = query({
   },
 });
 
+const categoryLabel = (c: string) => {
+  if (c === "past-paper") return "past paper";
+  if (c === "lecture-notes") return "lecture notes";
+  if (c === "reference-book") return "reference book";
+  return "document";
+};
+
+/**
+ * Trending this week: documents with the most views in the last 7 days
+ * (counted from the activity log, keyed by document id).
+ */
+export const listTrending = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const limit = Math.min(args.limit ?? 6, 12);
+    const weekAgo = Date.now() - 7 * 86400000;
+    const docs = await ctx.db
+      .query("documents")
+      .withIndex("by_section_status", (idx) =>
+        idx.eq("section", "academix").eq("status", "approved"),
+      )
+      .collect();
+    const views = await ctx.db
+      .query("activityLog")
+      .withIndex("by_type_created", (idx) => idx.eq("type", "view"))
+      .collect();
+    const recentViews = views.filter((v) => v.createdAt >= weekAgo && v.meta);
+    const counts = new Map<string, number>();
+    for (const v of recentViews) {
+      if (v.meta) counts.set(v.meta, (counts.get(v.meta) ?? 0) + 1);
+    }
+    const scored = docs
+      .map((d) => ({ doc: d, score: counts.get(d._id) ?? 0 }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+    return Promise.all(
+      scored.map(async ({ doc }) => {
+        const uploader = await ctx.db.get(doc.uploadedBy);
+        const saves = await ctx.db
+          .query("savedDocs")
+          .withIndex("by_document", (q) => q.eq("documentId", doc._id))
+          .collect();
+        const storageUrl = await ctx.storage.getUrl(doc.storageId);
+        return {
+          ...doc,
+          storageUrl,
+          saveCount: saves.length,
+          uploader: uploader
+            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            : null,
+        };
+      }),
+    );
+  },
+});
+
+/**
+ * For you: the most-saved documents in the member's own course (falls back
+ * to campus-wide most-saved when the member hasn't set a course yet).
+ */
+export const listForYou = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const me = await getCurrentUser(ctx);
+    const limit = Math.min(args.limit ?? 6, 12);
+    const docs = await ctx.db
+      .query("documents")
+      .withIndex("by_section_status", (idx) =>
+        idx.eq("section", "academix").eq("status", "approved"),
+      )
+      .collect();
+    let pool = docs;
+    if (me?.course) {
+      const mine = docs.filter(
+        (d) => d.course.toLowerCase() === me.course!.toLowerCase(),
+      );
+      if (mine.length > 0) pool = mine;
+    }
+    const rows = await Promise.all(
+      pool.map(async (d) => {
+        const saves = await ctx.db
+          .query("savedDocs")
+          .withIndex("by_document", (q) => q.eq("documentId", d._id))
+          .collect();
+        return { d, saveCount: saves.length };
+      }),
+    );
+    rows.sort((a, b) => b.saveCount - a.saveCount);
+    return Promise.all(
+      rows.slice(0, limit).map(async ({ d, saveCount }) => {
+        const uploader = await ctx.db.get(d.uploadedBy);
+        const storageUrl = await ctx.storage.getUrl(d.storageId);
+        return {
+          ...d,
+          storageUrl,
+          saveCount,
+          uploader: uploader
+            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            : null,
+        };
+      }),
+    );
+  },
+});
+
 /** The member's own uploads, all statuses. */
 export const myUploads = query({
   args: {},
@@ -264,6 +416,52 @@ export const reviewDocument = mutation({
       userId: admin!._id,
       meta: doc.title,
     });
+
+    // Tell the uploader what happened to their material.
+    const uploader = await ctx.db.get(doc.uploadedBy);
+    if (uploader) {
+      if (args.status === "approved") {
+        await notifyUser(ctx, {
+          userId: uploader._id,
+          kind: "approval",
+          title: "Your upload is live in Academix",
+          body: doc.title,
+          link: `/doc/${doc._id}`,
+        });
+        // Alert members of the same course about the fresh content.
+        const sameCourse = await ctx.db
+          .query("users")
+          .filter((q) =>
+            q.and(
+              q.eq(q.field("course"), doc.course),
+              q.neq(q.field("_id"), uploader._id),
+            ),
+          )
+          .collect();
+        await Promise.all(
+          sameCourse.slice(0, 25).map((u) =>
+            notifyUser(ctx, {
+              userId: u._id,
+              kind: "new-content",
+              title: `New ${categoryLabel(doc.category)} for ${doc.course}`,
+              body: doc.title,
+              link: `/doc/${doc._id}`,
+            }),
+          ),
+        );
+      } else {
+        await notifyUser(ctx, {
+          userId: uploader._id,
+          kind: "approval",
+          title: "Your upload was not approved",
+          body: args.reason
+            ? `${doc.title} — ${args.reason}`
+            : doc.title,
+          link: "/upload",
+        });
+      }
+    }
+
     return await ctx.db.get(args.id);
   },
 });

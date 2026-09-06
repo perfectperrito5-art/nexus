@@ -1,7 +1,13 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { paymentStatusValidator } from "./schema";
-import { getCurrentUser, getSettings, isAdmin, logActivity } from "./helpers";
+import {
+  getCurrentUser,
+  getSettings,
+  isAdmin,
+  logActivity,
+  notifyUser,
+} from "./helpers";
 
 /**
  * The member's subscription state for the current billing month.
@@ -144,6 +150,24 @@ export const adminSetPayment = mutation({
       });
     }
     await logActivity(ctx, { type: "pay", userId: admin!._id, meta: `${args.month} ${args.status}` });
+
+    // Tell the member their payment status changed.
+    const target = await ctx.db.get(args.userId);
+    if (target) {
+      const label =
+        args.status === "paid"
+          ? "Payment confirmed — full access unlocked 🎉"
+          : args.status === "waived"
+            ? "Your monthly charge was waived"
+            : "Payment status updated";
+      await notifyUser(ctx, {
+        userId: args.userId,
+        kind: "payment",
+        title: label,
+        body: args.month,
+        link: "/home",
+      });
+    }
   },
 });
 

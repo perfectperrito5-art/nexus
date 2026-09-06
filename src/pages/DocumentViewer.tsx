@@ -26,11 +26,13 @@ import {
   Eye,
   FileText,
   Loader2,
+  Share2,
   WifiOff,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { shareNexus } from "@/lib/share";
 
 const PREVIEWABLE = new Set([
   "application/pdf",
@@ -58,7 +60,9 @@ async function fetchDocBlob(storageUrl: string): Promise<Blob> {
 
 export default function DocumentViewer() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const { user } = useAuth();
   const online = useOnline();
   const docRaw = usePersistentQuery(api.documents.getDocument, { id: id as never }, `doc:${id}`);
@@ -207,6 +211,18 @@ export default function DocumentViewer() {
     }
   };
 
+  const handleShare = async () => {
+    if (!doc) return;
+    const res = await shareNexus(doc.title, `/doc/${doc._id}`);
+    if (res === "shared") {
+      toast.success("Shared — friends need a Nexus account to open it");
+    } else if (res === "copied") {
+      toast.success("Link copied", {
+        description: "Friends need a Nexus account to view it.",
+      });
+    }
+  };
+
   // Monthly pass gate — only when the admin enabled charges.
   const paywall = useMemo(() => {
     if (!subscription?.chargesEnabled) return null;
@@ -314,6 +330,9 @@ export default function DocumentViewer() {
             <BookMarked className="mr-2 size-4" />
             {doc.savedByMe ? "Saved" : "Save to library"}
           </Button>
+          <Button variant="outline" onClick={handleShare}>
+            <Share2 className="mr-2 size-4" /> Share
+          </Button>
           {doc.storageUrl && (
             <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
               {isOffline ? (
@@ -348,6 +367,7 @@ export default function DocumentViewer() {
           blob={blob}
           loading={blobLoading}
           online={online}
+          initialPage={doc.fileType === "application/pdf" ? initialPage : 0}
         />
       ) : (
         <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
@@ -384,17 +404,30 @@ function ReaderArea({
   blob,
   loading,
   online,
+  initialPage = 1,
 }: {
   documentId: string;
   fileType: string;
   blob: Blob | null;
   loading: boolean;
   online: boolean;
+  initialPage?: number;
 }) {
   const { annotations, addComment, deleteAnnotation } = useAnnotations(documentId);
-  const [pdfPage, setPdfPage] = useState(1);
-  const [jump, setJump] = useState<{ page: number; nonce: number } | null>(null);
   const isPdf = fileType === "application/pdf";
+  const [pdfPage, setPdfPage] = useState(isPdf ? Math.max(1, initialPage) : 0);
+  const [jump, setJump] = useState<{ page: number; nonce: number } | null>(null);
+  const saveProgress = useMutation(api.progress.saveProgress);
+  const progressTimer = useRef<number | undefined>(undefined);
+
+  // Remember where the member stopped, so Home can offer “Continue reading”.
+  useEffect(() => {
+    window.clearTimeout(progressTimer.current);
+    progressTimer.current = window.setTimeout(() => {
+      void saveProgress({ documentId: documentId as never, page: pdfPage });
+    }, 1200);
+    return () => window.clearTimeout(progressTimer.current);
+  }, [pdfPage, documentId, saveProgress]);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_300px]">

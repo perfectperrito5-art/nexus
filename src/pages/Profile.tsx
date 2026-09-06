@@ -33,17 +33,19 @@ import {
   BookMarked,
   Eye,
   FileUp,
-  Hourglass,
+  GraduationCap,
   LayoutDashboard,
   Loader2,
   LogOut,
   Palette,
+  PenLine,
+  Plus,
   Save,
   Sparkles,
   Trash2,
   UserX,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -53,6 +55,21 @@ export default function Profile() {
     api.users.getProfileStats,
     {},
     `profile-stats:${user?._id ?? "none"}`,
+  );
+  const myBadges = usePersistentQuery(
+    api.badges.myBadges,
+    {},
+    `profile-badges:${user?._id ?? "none"}`,
+  );
+  const myBanks = usePersistentQuery(
+    api.questionBanks.myBanks,
+    {},
+    `profile-banks:${user?._id ?? "none"}`,
+  );
+  const savedBanks = usePersistentQuery(
+    api.questionBanks.mySavedBanks,
+    {},
+    `profile-saved-banks:${user?._id ?? "none"}`,
   );
   const updateProfile = useMutation(api.users.updateProfile);
   const deleteMyAccount = useMutation(api.users.deleteMyAccount);
@@ -66,9 +83,12 @@ export default function Profile() {
   const [customBadge, setCustomBadge] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-
-  useEffect(() => {
-    if (!user) return;
+  // Load the profile into the form once per user — a guarded render-phase
+  // adjustment (React's recommended replacement for syncing state from a
+  // changing prop inside an effect).
+  const [formUser, setFormUser] = useState<string | null>(null);
+  if (user && formUser !== user._id) {
+    setFormUser(user._id);
     setName(user.name ?? "");
     setCourse(user.course ?? "");
     setRegNumber(user.regNumber ?? "");
@@ -76,7 +96,7 @@ export default function Profile() {
     setBadge((user.badge as BadgeKind) ?? "student");
     setCustomBadge(user.customBadge ?? "");
     setDirty(false);
-  }, [user]);
+  }
 
   if (isLoading || !user) {
     return (
@@ -133,7 +153,7 @@ export default function Profile() {
   const statCards = [
     { label: "Uploads", value: stats?.uploads ?? 0, icon: FileUp, tint: "text-primary" },
     { label: "Approved", value: stats?.approved ?? 0, icon: BadgeCheck, tint: "text-emerald-500" },
-    { label: "Pending", value: stats?.pending ?? 0, icon: Hourglass, tint: "text-amber-500" },
+    { label: "Question banks", value: myBanks?.length ?? 0, icon: GraduationCap, tint: "text-accent" },
     { label: "Saved", value: stats?.saved ?? 0, icon: BookMarked, tint: "text-sky-500" },
     { label: "Views received", value: stats?.viewsReceived ?? 0, icon: Eye, tint: "text-violet-500" },
   ];
@@ -311,6 +331,94 @@ export default function Profile() {
             <LogOut className="mr-2 size-4" /> Sign out
           </Button>
         </div>
+      </div>
+
+      {/* Earned badges + question bank shelf */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-lg">
+              <BadgeCheck className="size-5 text-primary" /> Badges earned
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!myBadges ? (
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            ) : myBadges.length === 0 ? (
+              <p className="text-sm leading-6 text-muted-foreground">
+                No achievement badges yet. Contribute to the hub and the Digital
+                Club may recognise you — admins hand out badges for uploads,
+                question banks and campus impact.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                {myBadges.map(({ badge }) => (
+                  <div
+                    key={badge._id}
+                    className="flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2"
+                  >
+                    <span
+                      className="flex size-9 items-center justify-center rounded-lg text-lg"
+                      style={{
+                        backgroundColor: `color-mix(in srgb, ${badge.color} 16%, transparent)`,
+                      }}
+                    >
+                      {badge.emoji}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold">{badge.name}</p>
+                      <p className="max-w-40 text-[10px] leading-4 text-muted-foreground">
+                        {badge.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-lg">
+              <GraduationCap className="size-5 text-primary" /> My question banks
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <span className="rounded-full bg-muted px-2.5 py-1">
+                {myBanks?.length ?? 0} authored
+              </span>
+              <span className="rounded-full bg-muted px-2.5 py-1">
+                {savedBanks?.length ?? 0} saved
+              </span>
+            </div>
+            {myBanks && myBanks.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                {myBanks.slice(0, 3).map((b) => (
+                  <button
+                    key={b._id}
+                    onClick={() => navigate(`/bank/${b._id}`)}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-left text-sm transition-colors hover:border-ring"
+                  >
+                    <span className="line-clamp-1 font-medium">{b.title}</span>
+                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                      {b.questionCount} Qs
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <Button variant="outline" onClick={() => navigate("/bank/new")} className="mt-1">
+              <Plus className="mr-2 size-4" /> Create a question bank
+            </Button>
+            {(myBanks?.length ?? 0) > 0 || (savedBanks?.length ?? 0) > 0 ? (
+              <Button variant="ghost" onClick={() => navigate("/banks")} className="w-fit">
+                <PenLine className="mr-2 size-4" /> Browse all banks
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Danger zone */}

@@ -15,7 +15,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/convex/_generated/api";
+import { timeAgo } from "@/lib/constants";
 import {
+  Bell,
   BookMarked,
   Crown,
   Feather,
@@ -26,10 +28,11 @@ import {
   Library,
   Loader2,
   LogOut,
+  NotebookPen,
   Search,
   User,
 } from "lucide-react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
@@ -129,8 +132,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
     <div className="min-h-screen bg-background text-foreground">
       {/* ===== Desktop sidebar ===== */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-sidebar text-sidebar-foreground lg:flex">
-        <div className="border-b border-sidebar-border px-5 py-5">
+        <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-5">
           <BrandLockup />
+          <NotificationBell />
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -154,6 +158,20 @@ export function AppShell({ children }: { children?: ReactNode }) {
               {item.label}
             </NavLink>
           ))}
+          <NavLink
+            to="/banks"
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+              )
+            }
+          >
+            <NotebookPen className="size-4 text-sidebar-foreground/60" />
+            Question Banks
+          </NavLink>
 
           <p className="px-3 pb-2 pt-6 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Coming in v2
@@ -217,6 +235,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <BrandLockup />
         <div className="flex items-center gap-1">
           <ThemeSwitcher />
+          <NotificationBell />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="relative">
@@ -283,6 +302,106 @@ export function AppShell({ children }: { children?: ReactNode }) {
   );
 }
 
+/** Bell + PWA app badge: unread notifications for the signed-in member. */
+function NotificationBell() {
+  const navigate = useNavigate();
+  const notifications = useQuery(api.notifications.myNotifications, { limit: 20 });
+  const unread = useQuery(api.notifications.unreadCount);
+  const markRead = useMutation(api.notifications.markRead);
+  const markAllRead = useMutation(api.notifications.markAllRead);
+
+  // PWA app icon badge (Android Chrome / installed PWAs). iOS ignores it
+  // gracefully — the bell's own dot still shows there.
+  useEffect(() => {
+    const count = unread ?? 0;
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (!nav.setAppBadge) return;
+    if (count > 0) {
+      void nav.setAppBadge(count).catch(() => {});
+    } else {
+      void nav.clearAppBadge?.().catch(() => {});
+    }
+  }, [unread]);
+
+  const openItem = (n: { _id: string; link?: string }) => {
+    if (n.link) navigate(n.link);
+    void markRead({ id: n._id as never });
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative text-muted-foreground hover:text-foreground"
+          aria-label="Notifications"
+        >
+          <Bell className="size-5" />
+          {(unread ?? 0) > 0 && (
+            <span className="nexus-bell-dot absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
+              {Math.min(unread ?? 0, 99)}
+            </span>
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        <div className="flex items-center justify-between px-2 py-1.5">
+          <DropdownMenuLabel className="px-0">Notifications</DropdownMenuLabel>
+          {(unread ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => void markAllRead()}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Mark all read
+            </button>
+          )}
+        </div>
+        <DropdownMenuSeparator />
+        {!notifications ? (
+          <div className="px-3 py-6 text-center text-xs text-muted-foreground">Loading…</div>
+        ) : notifications.length === 0 ? (
+          <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+            Nothing yet. Fresh course content, approvals and achievements
+            will land here.
+          </div>
+        ) : (
+          <div className="max-h-80 overflow-y-auto">
+            {notifications.map((n) => (
+              <DropdownMenuItem
+                key={n._id}
+                className="cursor-pointer items-start gap-2.5 whitespace-normal py-2.5"
+                onClick={() => openItem(n)}
+              >
+                <span
+                  className={`mt-1 size-1.5 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-primary"}`}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm leading-snug ${n.read ? "text-muted-foreground" : "font-medium"}`}>
+                    {n.title}
+                  </span>
+                  {n.body && (
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                      {n.body}
+                    </span>
+                  )}
+                  <span className="mt-0.5 block text-[10px] text-muted-foreground/80">
+                    {timeAgo(n.createdAt)}
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </div>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function UserMenu({
   name,
   email,
@@ -333,7 +452,6 @@ function UserMenu({
 
 function UserMenuContent({
   name,
-  email,
   badge,
   customBadge,
   role,
