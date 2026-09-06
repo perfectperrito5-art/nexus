@@ -10,6 +10,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
+import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import {
   cacheDocOffline,
@@ -95,6 +96,7 @@ export default function DocumentViewer() {
   const saveDocument = useMutation(api.saved.saveDocument);
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
   const requestAccess = useMutation(api.payments.requestAccess);
+  const { labels: courseLabels } = useCourseCodes();
 
   const [blob, setBlob] = useState<Blob | null>(null);
   const [blobLoading, setBlobLoading] = useState(false);
@@ -272,6 +274,11 @@ export default function DocumentViewer() {
 
   const meta = categoryMeta(doc.category);
   const Icon = meta.icon;
+  const courseCodes = courseLabels(
+    (doc as { courseIds?: string[] }).courseIds?.length
+      ? (doc as { courseIds: string[] }).courseIds
+      : [doc.course],
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -299,7 +306,16 @@ export default function DocumentViewer() {
           <h1 className="mt-2 font-serif text-2xl font-bold tracking-tight sm:text-3xl">
             {doc.title}
           </h1>
-          <p className="mt-1 text-sm font-medium text-primary">{doc.course}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {courseCodes.map((code) => (
+              <span
+                key={code}
+                className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"
+              >
+                {code}
+              </span>
+            ))}
+          </div>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             {doc.description || "No description added by the uploader."}
           </p>

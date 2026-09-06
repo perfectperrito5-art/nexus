@@ -1,42 +1,82 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import logo from "@/assets/logo.svg";
-import { useTheme } from "./theme/ThemeProvider";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 
 const SEEN_KEY = "nexus-splash-seen-v1";
 
-const SLIDES = [
-  {
-    kicker: "Kampala International University · Tanzania",
-    title: "Digital Club of KIUT",
-    sub: "Presents a study hub built by students, for students.",
-  },
-  {
-    kicker: "Welcome to",
-    title: "Nexus",
-    sub: "Past papers, lecture notes & reference books — read online, saved offline. No downloads, no data worries.",
-  },
-  {
-    kicker: "Two wings of one hub",
-    title: "Academix · Literature",
-    sub: "Academix is live today. Literature Hub joins in Nexus v2.",
-  },
-];
+// Hold per slide: long enough to read and feel it, short enough to never bore.
+// 2.4s per slide ≈ 7s for the whole first-run experience.
+const SLIDE_HOLD_MS = 2400;
+
+/** Fallback badge for the two partner slides until the admin uploads logos. */
+function PartnerBadge({ text, accent }: { text: string; accent: string }) {
+  return (
+    <div
+      className="mb-8 flex size-24 items-center justify-center rounded-3xl font-serif text-2xl font-bold shadow-2xl"
+      style={{
+        color: accent,
+        background: "color-mix(in srgb, var(--card) 92%, transparent)",
+        border: `1px solid color-mix(in srgb, ${accent} 35%, transparent)`,
+        boxShadow: `0 12px 40px -12px ${accent}66`,
+      }}
+    >
+      {text}
+    </div>
+  );
+}
+
+function readSeen(): boolean {
+  try {
+    return window.localStorage.getItem(SEEN_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 export function SplashGate({ children }: { children: ReactNode }) {
-  const [seen, setSeen] = useState<boolean | null>(null);
+  // Read once at first render (lazy initializer — the sanctioned way to load
+  // device storage into state); afterwards only the timers touch it.
+  const [seen, setSeen] = useState<boolean>(readSeen);
   const [step, setStep] = useState(0);
-  const { theme } = useTheme();
+  const settings = useQuery(api.settings.getPublicSettings);
 
-  useEffect(() => {
-    let value = "true";
-    try {
-      value = window.localStorage.getItem(SEEN_KEY) ?? "false";
-    } catch {
-      // ignore
-    }
-    setSeen(value === "true");
-  }, []);
+  // Admin-managed branding with safe defaults (used before settings load).
+  const kiutLogo = settings?.kiutLogoUrl ?? null;
+  const kiutSlogan = settings?.kiutSlogan ?? "Explore the heights";
+  const clubLogo = settings?.clubLogoUrl ?? null;
+  const clubSlogan = settings?.clubSlogan ?? "Twende Kidigitali";
+
+  const SLIDES = [
+    {
+      kicker: "Kampala International University · Tanzania",
+      title: "KIUT Experience",
+      sub: kiutSlogan,
+      logo: kiutLogo,
+      badge: "KIUT",
+      accent: "#b45309",
+      gradient: false,
+    },
+    {
+      kicker: "Brought to you by",
+      title: "Digital Club of KIUT",
+      sub: clubSlogan,
+      logo: clubLogo,
+      badge: "DC",
+      accent: "#10b981",
+      gradient: false,
+    },
+    {
+      kicker: "Welcome to",
+      title: "Nexus",
+      sub: "Past papers, lecture notes & reference books — read online, saved offline. No downloads, no data worries.",
+      logo: logo,
+      badge: null,
+      accent: "var(--primary)",
+      gradient: true,
+    },
+  ];
 
   useEffect(() => {
     if (seen === true) return;
@@ -46,29 +86,17 @@ export function SplashGate({ children }: { children: ReactNode }) {
       } catch {
         // ignore
       }
-      setSeen(true);
-      return;
+      // Small beat so the final slide reads before the app fades in.
+      const t = window.setTimeout(() => setSeen(true), 450);
+      return () => window.clearTimeout(t);
     }
-    const t = window.setTimeout(() => setStep((s) => s + 1), 1500);
+    const t = window.setTimeout(() => setStep((s) => s + 1), SLIDE_HOLD_MS);
     return () => window.clearTimeout(t);
-  }, [seen, step]);
+  }, [seen, step, SLIDES.length]);
 
-  if (seen === null) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <motion.img
-          src={logo}
-          alt=""
-          className="size-16 animate-pulse rounded-2xl"
-        />
-      </div>
-    );
-  }
-
-  if (seen === true) return <>{children}</>;
+  if (seen) return <>{children}</>;
 
   const slide = SLIDES[step] ?? SLIDES[SLIDES.length - 1];
-  const progress = SLIDES.map((_, i) => (i < step ? 1 : i === step ? 1 : 0));
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground">
@@ -86,21 +114,24 @@ export function SplashGate({ children }: { children: ReactNode }) {
             initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
-            transition={{ duration: 0.45 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
             className="flex flex-col items-center"
           >
-            {step === 1 && (
+            {slide.logo ? (
               <motion.img
-                src={logo}
-                alt="Nexus"
-                className="mb-8 size-24 rounded-3xl shadow-2xl"
-                style={{ boxShadow: "0 12px 40px -12px var(--ring)" }}
+                key={`img-${step}`}
+                src={slide.logo}
+                alt={slide.title}
+                className="mb-8 size-24 rounded-3xl object-contain shadow-2xl"
+                style={{ background: "var(--card)", padding: 8 }}
               />
-            )}
+            ) : slide.badge ? (
+              <PartnerBadge text={slide.badge} accent={slide.accent} />
+            ) : null}
             <p className="annotation text-xl text-muted-foreground">{slide.kicker}</p>
             <h1
               className={`mt-2 font-serif text-5xl font-bold tracking-tight sm:text-6xl ${
-                step === 1 ? "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent" : ""
+                slide.gradient ? "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent" : ""
               }`}
             >
               {slide.title}
@@ -128,18 +159,21 @@ export function SplashGate({ children }: { children: ReactNode }) {
           Skip →
         </button>
         <div className="flex gap-2">
-          {progress.map((p, i) => (
+          {SLIDES.map((_, i) => (
             <span
               key={i}
-              className="h-1.5 rounded-full transition-all duration-300"
+              className="h-1.5 rounded-full transition-all duration-500"
               style={{
-                width: p === 0 ? 8 : 24,
-                background: i === step - 1 ? "var(--accent)" : "var(--border)",
+                width: i === step ? 28 : 8,
+                background:
+                  i <= step ? "var(--accent)" : "var(--border)",
               }}
             />
           ))}
         </div>
-        <span className="text-xs text-muted-foreground">{theme}</span>
+        <span className="text-xs font-medium text-muted-foreground">
+          KIUT · Digital Club
+        </span>
       </div>
     </div>
   );

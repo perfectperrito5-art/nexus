@@ -5,7 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
-import { CATEGORIES, COURSES, timeAgo } from "@/lib/constants";
+import { useCourseCodes } from "@/hooks/use-course-codes";
+import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
@@ -64,19 +65,20 @@ export default function Home() {
   );
   const forYou = usePersistentQuery(
     api.documents.listForYou,
-    { limit: 6 },
+    { limit: 3 },
     `home-foryou:${user?.course?.toLowerCase() ?? "all"}`,
   );
   const trending = usePersistentQuery(
     api.documents.listTrending,
-    { limit: 6 },
+    { limit: 3 },
     "home-trending",
   );
   const myRecent = usePersistentQuery(
     api.progress.myRecent,
-    { limit: 5 },
+    { limit: 2 },
     `home-progress:${user?._id ?? "none"}`,
   );
+  const { labels: courseLabels } = useCourseCodes();
   const banks = usePersistentQuery(
     api.questionBanks.listBanks,
     { limit: 3 },
@@ -102,7 +104,11 @@ export default function Home() {
   );
   const myCourse = user?.course?.toLowerCase();
   const myCourseNew = myCourse
-    ? newThisWeek.filter((d) => d.course.toLowerCase() === myCourse)
+    ? newThisWeek.filter(
+        (d) =>
+          d.course.toLowerCase() === myCourse ||
+          (d.courseIds ?? []).some((c) => c.toLowerCase() === myCourse),
+      )
     : [];
   const showDigest =
     !digestDismissed &&
@@ -241,7 +247,7 @@ export default function Home() {
               </h2>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {myRecent.map((row, i) => (
               <motion.button
                 key={row.doc._id}
@@ -261,8 +267,12 @@ export default function Home() {
                 <h3 className="line-clamp-2 font-serif text-sm font-semibold leading-snug group-hover:text-primary">
                   {row.doc.title}
                 </h3>
-                <p className="mt-auto line-clamp-1 text-[11px] text-muted-foreground">
-                  {row.doc.course}
+                <p className="mt-auto line-clamp-1 text-[11px] font-semibold text-primary">
+                  {courseLabels(
+                    (row.doc as { courseIds?: string[] }).courseIds?.length
+                      ? (row.doc as { courseIds: string[] }).courseIds
+                      : [row.doc.course],
+                  ).join(" · ")}
                 </p>
                 <span className="text-[10px] text-muted-foreground/70">
                   {timeAgo(row.updatedAt)}
@@ -370,7 +380,7 @@ export default function Home() {
               More <ArrowRight className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {forYou.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
@@ -393,7 +403,7 @@ export default function Home() {
               More <ArrowRight className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {trending.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
@@ -430,12 +440,12 @@ export default function Home() {
             onAction={() => navigate("/upload")}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {newThisWeek.slice(0, 8).map((doc) => (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {newThisWeek.slice(0, 3).map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
             {newThisWeek.length === 0 &&
-              recent.slice(0, 8).map((doc) => <DocumentCard key={doc._id} doc={doc} />)}
+              recent.slice(0, 3).map((doc) => <DocumentCard key={doc._id} doc={doc} />)}
           </div>
         )}
       </section>

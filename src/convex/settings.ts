@@ -18,7 +18,27 @@ export const getPublicSettings = query({
       paymentMode: settings.paymentMode ?? "manual",
       paymentProvider: settings.paymentProvider ?? null,
       weeklyDigestEnabled: settings.weeklyDigestEnabled ?? true,
+      // Splash branding (first-run experience). Logo URLs resolve when an
+      // admin uploaded one; slogans fall back to the campus defaults.
+      kiutLogoUrl: settings.kiutLogo
+        ? await ctx.storage.getUrl(settings.kiutLogo)
+        : null,
+      kiutSlogan: settings.kiutSlogan ?? "Explore the heights",
+      clubLogoUrl: settings.clubLogo
+        ? await ctx.storage.getUrl(settings.clubLogo)
+        : null,
+      clubSlogan: settings.clubSlogan ?? "Twende Kidigitali",
     };
+  },
+});
+
+/** Admin-gated upload URL for splash logos (KIUT + Digital Club). */
+export const generateBrandingUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const admin = await getCurrentUser(ctx);
+    if (!isAdmin(admin)) throw new Error("Admin access required");
+    return await ctx.storage.generateUploadUrl();
   },
 });
 
@@ -39,6 +59,10 @@ export const updateSettings = mutation({
     ),
     paymentProvider: v.optional(v.string()),
     weeklyDigestEnabled: v.optional(v.boolean()),
+    kiutLogo: v.optional(v.id("_storage")),
+    kiutSlogan: v.optional(v.string()),
+    clubLogo: v.optional(v.id("_storage")),
+    clubSlogan: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const admin = await getCurrentUser(ctx);
@@ -92,6 +116,32 @@ export const updateSettings = mutation({
     }
     if (args.weeklyDigestEnabled !== undefined) {
       patch.weeklyDigestEnabled = args.weeklyDigestEnabled;
+    }
+    if (args.kiutLogo !== undefined) {
+      if (existing?.kiutLogo && existing.kiutLogo !== args.kiutLogo) {
+        try {
+          await ctx.storage.delete(existing.kiutLogo);
+        } catch {
+          // old logo already gone — fine
+        }
+      }
+      patch.kiutLogo = args.kiutLogo;
+    }
+    if (args.kiutSlogan !== undefined) {
+      patch.kiutSlogan = args.kiutSlogan.trim().slice(0, 80) || undefined;
+    }
+    if (args.clubLogo !== undefined) {
+      if (existing?.clubLogo && existing.clubLogo !== args.clubLogo) {
+        try {
+          await ctx.storage.delete(existing.clubLogo);
+        } catch {
+          // old logo already gone — fine
+        }
+      }
+      patch.clubLogo = args.clubLogo;
+    }
+    if (args.clubSlogan !== undefined) {
+      patch.clubSlogan = args.clubSlogan.trim().slice(0, 80) || undefined;
     }
     await ctx.db.patch(settingsId, patch);
 

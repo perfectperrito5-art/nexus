@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
+import { useCourseCodes } from "@/hooks/use-course-codes";
 import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCategory } from "@/lib/constants";
 import { useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
@@ -55,10 +56,12 @@ interface PickFile {
   file: File;
   title: string;
   category: DocCategory;
-  course: string;
+  courses: string[];
   description: string;
   uploading: boolean;
 }
+
+const MAX_COURSES = 6;
 
 export default function Upload() {
   const { user } = useAuth();
@@ -73,7 +76,8 @@ export default function Upload() {
 
   const [draft, setDraft] = useState<PickFile | null>(null);
   const [dragOver, setDragOver] = useState(false);
-  const [customCourse, setCustomCourse] = useState(false);
+  const [customCourseOpen, setCustomCourseOpen] = useState(false);
+  const [customCourse, setCustomCourse] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Official catalogue from the admin + the classic defaults; “Other” lets
@@ -85,6 +89,7 @@ export default function Upload() {
     for (const c of COURSES) if (!merged.includes(c)) merged.push(c);
     return merged;
   }, [adminCourses]);
+  const { labels: courseLabels } = useCourseCodes();
 
   const acceptFile = useCallback((file: File | undefined | null) => {
     if (!file) return;
@@ -102,7 +107,7 @@ export default function Upload() {
       file,
       title: file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(),
       category: "past-paper",
-      course: "",
+      courses: [],
       description: "",
       uploading: false,
     });
@@ -114,8 +119,10 @@ export default function Upload() {
       toast.error("Give it a title", { description: "Title must be at least 3 characters." });
       return;
     }
-    if (!draft.course) {
-      toast.error("Pick a programme", { description: "Which course does this belong to?" });
+    if (draft.courses.length === 0) {
+      toast.error("Pick a programme", {
+        description: "Which course(s) does this file belong to?",
+      });
       return;
     }
     setDraft({ ...draft, uploading: true });
@@ -133,7 +140,7 @@ export default function Upload() {
         title: draft.title.trim(),
         description: draft.description.trim(),
         category: draft.category,
-        course: draft.course,
+        courses: draft.courses,
         fileName: draft.file.name,
         fileType: draft.file.type,
         fileSize: draft.file.size,
@@ -261,35 +268,100 @@ export default function Upload() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Programme</Label>
-              <Select
-                value={draft.course}
-                onValueChange={(v) => {
-                  setCustomCourse(v === "__custom");
-                  setDraft({ ...draft, course: v === "__custom" ? "" : v });
-                }}
-              >
-                <SelectTrigger className="mt-1.5 w-full">
-                  <SelectValue placeholder="Which course?" />
-                </SelectTrigger>
-                <SelectContent>
-                  {allCourses.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value="__custom">Other — type it…</SelectItem>
-                </SelectContent>
-              </Select>
-              {customCourse && (
-                <Input
-                  value={draft.course}
-                  onChange={(e) => setDraft({ ...draft, course: e.target.value })}
-                  placeholder="Type the course name, e.g. BSc Petroleum Engineering"
-                  className="mt-2"
-                />
+            <div className="sm:col-span-2">
+              <Label>Programme(s) — one file can serve several courses</Label>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {draft.courses.map((c) => (
+                  <span
+                    key={c}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                  >
+                    {c}
+                    <button
+                      type="button"
+                      disabled={draft.uploading}
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          courses: draft.courses.filter((x) => x !== c),
+                        })
+                      }
+                      aria-label={`Remove ${c}`}
+                      className="rounded-full p-0.5 transition-colors hover:bg-primary/20"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ))}
+                {draft.courses.length < MAX_COURSES && (
+                  <Select
+                    value=""
+                    onValueChange={(v) => {
+                      if (v === "__custom") {
+                        setCustomCourseOpen(true);
+                      } else if (v && !draft.courses.includes(v)) {
+                        setDraft({ ...draft, courses: [...draft.courses, v] });
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-60">
+                      <SelectValue
+                        placeholder={draft.courses.length ? "Add another course…" : "Pick a course…"}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allCourses
+                        .filter((c) => !draft.courses.includes(c))
+                        .map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      <SelectItem value="__custom">Other — type it…</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+              {customCourseOpen && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const v = customCourse.trim();
+                    if (v && !draft.courses.includes(v)) {
+                      setDraft({ ...draft, courses: [...draft.courses, v] });
+                    }
+                    setCustomCourse("");
+                    setCustomCourseOpen(false);
+                  }}
+                  className="mt-2 flex max-w-md gap-2"
+                >
+                  <Input
+                    value={customCourse}
+                    onChange={(e) => setCustomCourse(e.target.value)}
+                    placeholder="Type the course name, e.g. BSc Petroleum Engineering"
+                    autoFocus
+                  />
+                  <Button type="submit" size="sm" variant="outline" className="shrink-0">
+                    Add course
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setCustomCourse("");
+                      setCustomCourseOpen(false);
+                    }}
+                    className="shrink-0"
+                  >
+                    Cancel
+                  </Button>
+                </form>
               )}
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                A past paper often helps several programmes — tag them all and
+                every class finds it.
+              </p>
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="up-desc">Description (optional)</Label>
@@ -349,7 +421,12 @@ export default function Upload() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-serif font-semibold">{doc.title}</p>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {doc.course} · {formatBytes(doc.fileSize)} · {timeAgo(doc.createdAt)}
+                      {courseLabels(
+                        (doc as { courseIds?: string[] }).courseIds?.length
+                          ? (doc as { courseIds: string[] }).courseIds
+                          : [doc.course],
+                      ).join(" · ")}{" "}
+                      · {formatBytes(doc.fileSize)} · {timeAgo(doc.createdAt)}
                     </p>
                   </div>
                   <StatusChip status={doc.status} rejectReason={doc.rejectReason} />

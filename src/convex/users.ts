@@ -113,6 +113,8 @@ export const updateProfile = mutation({
     yearOfStudy: v.optional(v.string()),
     badge: v.optional(v.union(...BADGES.map((b) => v.literal(b)))),
     customBadge: v.optional(v.string()),
+    soundEnabled: v.optional(v.boolean()),
+    soundChoice: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -136,6 +138,11 @@ export const updateProfile = mutation({
       const custom = args.customBadge.trim().slice(0, 24);
       patch.customBadge = custom;
       if (custom && args.badge === undefined) patch.badge = "custom";
+    }
+    if (args.soundEnabled !== undefined) patch.soundEnabled = args.soundEnabled;
+    if (args.soundChoice !== undefined) {
+      const choice = args.soundChoice.trim().toLowerCase();
+      patch.soundChoice = ["chime", "pop", "bell"].includes(choice) ? choice : "chime";
     }
 
     await ctx.db.patch(user._id, patch);

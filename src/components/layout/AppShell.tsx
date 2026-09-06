@@ -37,6 +37,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/constants";
+import {
+  playNotificationSound,
+  type SoundChoice,
+} from "@/lib/sounds";
 
 const NAV = [
   { to: "/home", label: "Home", icon: Home },
@@ -45,6 +49,10 @@ const NAV = [
   { to: "/library", label: "My Library", icon: Library },
   { to: "/profile", label: "Profile", icon: User },
 ];
+
+// Desktop + mobile each render their own bell; this set keeps a single
+// notification from chirping twice in the same session.
+const playedThisSession = new Set<string>();
 
 function initials(name?: string | null) {
   if (!name) return "?";
@@ -305,10 +313,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
 /** Bell + PWA app badge: unread notifications for the signed-in member. */
 function NotificationBell() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const notifications = useQuery(api.notifications.myNotifications, { limit: 20 });
   const unread = useQuery(api.notifications.unreadCount);
   const markRead = useMutation(api.notifications.markRead);
   const markAllRead = useMutation(api.notifications.markAllRead);
+  const lastSoundRef = useRef<string | null>(null);
 
   // PWA app icon badge (Android Chrome / installed PWAs). iOS ignores it
   // gracefully — the bell's own dot still shows there.
@@ -325,6 +335,34 @@ function NotificationBell() {
       void nav.clearAppBadge?.().catch(() => {});
     }
   }, [unread]);
+
+  // Play the member's chosen sound when a genuinely new notification lands
+  // (once per notification — never on initial load or re-mounts). The last
+  // alerted id is remembered on the device, so refreshes stay quiet.
+  useEffect(() => {
+    if (!notifications?.length || !user) return;
+    const newest = notifications[0];
+    const key = `nexus:sound:played:${user._id}`;
+    let last = lastSoundRef.current;
+    if (last === null) {
+      try {
+        last = window.localStorage.getItem(key);
+      } catch {
+        last = null;
+      }
+    }
+    if (newest._id === last || playedThisSession.has(newest._id)) return;
+    playedThisSession.add(newest._id);
+    lastSoundRef.current = newest._id;
+    try {
+      window.localStorage.setItem(key, newest._id);
+    } catch {
+      // ignore
+    }
+    if (user.soundEnabled === false) return;
+    if (document.visibilityState !== "visible") return; // the badge covered it
+    playNotificationSound((user.soundChoice ?? "chime") as SoundChoice);
+  }, [notifications, user]);
 
   const openItem = (n: { _id: string; link?: string }) => {
     if (n.link) navigate(n.link);

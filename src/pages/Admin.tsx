@@ -1482,6 +1482,8 @@ function SettingsTab() {
         </CardContent>
       </Card>
 
+      <BrandingCard />
+
       <Card className="paper-card shadow-none">
         <CardHeader>
           <CardTitle className="font-serif text-lg">Monthly charges</CardTitle>
@@ -1620,6 +1622,190 @@ function ToggleRow({
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} />
     </div>
+  );
+}
+
+/* ======================= Splash & branding ======================= */
+
+function BrandingCard() {
+  const settings = useQuery(api.settings.getPublicSettings);
+  const generateUrl = useMutation(api.settings.generateBrandingUploadUrl);
+  const updateSettings = useMutation(api.settings.updateSettings);
+
+  const [kiutSlogan, setKiutSlogan] = useState("Explore the heights");
+  const [clubSlogan, setClubSlogan] = useState("Twende Kidigitali");
+  const [sloganDirty, setSloganDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState<"kiut" | "club" | null>(null);
+
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!settings || loaded.current) return;
+    loaded.current = true;
+    setKiutSlogan(settings.kiutSlogan ?? "Explore the heights");
+    setClubSlogan(settings.clubSlogan ?? "Twende Kidigitali");
+  }, [settings]);
+
+  const uploadLogo = async (target: "kiut" | "club", file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Logo too large", { description: "Keep logos under 2 MB." });
+      return;
+    }
+    setUploading(target);
+    try {
+      const url = await generateUrl();
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!res.ok) throw new Error("Storage upload failed");
+      const { storageId } = (await res.json()) as { storageId: string };
+      await updateSettings(
+        target === "kiut"
+          ? { kiutLogo: storageId as never }
+          : { clubLogo: storageId as never },
+      );
+      toast.success(
+        target === "kiut" ? "KIUT logo updated" : "Digital Club logo updated",
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not upload logo");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const saveSlogans = async () => {
+    setSaving(true);
+    try {
+      await updateSettings({
+        kiutSlogan: kiutSlogan.trim() || undefined,
+        clubSlogan: clubSlogan.trim() || undefined,
+      });
+      toast.success("Slogans saved — new members see them on the splash");
+      setSloganDirty(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save slogans");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const logoRow = ({
+    target,
+    label,
+    sub,
+    url,
+  }: {
+    target: "kiut" | "club";
+    label: string;
+    sub: string;
+    url: string | null | undefined;
+  }) => (
+    <div className="flex items-center gap-4">
+      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+        {url ? (
+          <img src={url} alt={label} className="size-full object-contain p-1" />
+        ) : (
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            {target === "kiut" ? "KIUT" : "DC"}
+          </span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{label}</p>
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{sub}</p>
+      </div>
+      <label className="shrink-0">
+        <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:border-ring">
+          {uploading === target ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <FileUp className="size-3.5" />
+          )}
+          {uploading === target ? "Uploading…" : "Replace"}
+        </span>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/svg+xml,image/webp"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void uploadLogo(target, f);
+            e.target.value = "";
+          }}
+        />
+      </label>
+    </div>
+  );
+
+  return (
+    <Card className="paper-card shadow-none">
+      <CardHeader>
+        <CardTitle className="font-serif text-lg">Splash &amp; branding</CardTitle>
+        <p className="text-xs text-muted-foreground">
+          The first-run splash introduces KIUT and the Digital Club. Swap the
+          logos and slogans anytime — they apply to members who haven&apos;t seen
+          the splash yet.
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {logoRow({
+          target: "kiut",
+          label: "KIUT Experience",
+          sub: "University logo — shown with “Explore the heights”.",
+          url: settings?.kiutLogoUrl,
+        })}
+        {logoRow({
+          target: "club",
+          label: "Digital Club of KIUT",
+          sub: "Club logo — shown with “Twende Kidigitali”.",
+          url: settings?.clubLogoUrl,
+        })}
+
+        <div className="grid gap-4 border-t border-border/60 pt-5 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="s-kiut-slogan">KIUT slogan</Label>
+            <Input
+              id="s-kiut-slogan"
+              value={kiutSlogan}
+              onChange={(e) => {
+                setKiutSlogan(e.target.value);
+                setSloganDirty(true);
+              }}
+              placeholder="Explore the heights"
+              className="mt-1.5"
+            />
+          </div>
+          <div>
+            <Label htmlFor="s-club-slogan">Digital Club slogan</Label>
+            <Input
+              id="s-club-slogan"
+              value={clubSlogan}
+              onChange={(e) => {
+                setClubSlogan(e.target.value);
+                setSloganDirty(true);
+              }}
+              placeholder="Twende Kidigitali"
+              className="mt-1.5"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button onClick={saveSlogans} disabled={!sloganDirty || saving}>
+            {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
+            Save slogans
+          </Button>
+          {!sloganDirty && (
+            <span className="text-xs text-muted-foreground">
+              Logo changes save instantly; slogans save here.
+            </span>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { api } from "./_generated/api";
 import { docCategoryValidator } from "./schema";
+import { MutationCtx } from "./_generated/server";
 import {
   getCurrentUser,
   getSettings,
@@ -20,6 +21,43 @@ const ALLOWED_TYPES = [
   "text/plain",
   "text/markdown",
 ];
+
+/** All courses a document belongs to (courseIds, falling back to course). */
+const docCourses = (doc: { course: string; courseIds?: string[] | null }): string[] => {
+  const ids = Array.isArray(doc.courseIds) ? doc.courseIds : [];
+  const all = [...ids];
+  if (doc.course && !all.some((c) => c.toLowerCase() === doc.course.toLowerCase())) {
+    all.push(doc.course);
+  }
+  return all.map((c) => c.trim()).filter(Boolean);
+};
+
+/** Case-insensitive "is this document tagged for that course?" */
+const matchesCourse = (doc: { course: string; courseIds?: string[] | null }, target: string) => {
+  const t = target.toLowerCase();
+  return docCourses(doc).some((c) => c.toLowerCase() === t);
+};
+
+/** Members (excluding `excludeId`) who study any of the given courses, deduped. */
+async function sameCourseUsers(
+  ctx: MutationCtx,
+  courses: string[],
+  excludeId: string,
+) {
+  const lowered = courses.map((c) => c.toLowerCase());
+  const users = await ctx.db.query("users").collect();
+  const seen = new Set<string>();
+  return users
+    .filter((u) => {
+      if (!u.course) return false;
+      const c = u.course.toLowerCase();
+      if (!lowered.includes(c)) return false;
+      if (u._id === excludeId || seen.has(u._id)) return false;
+      seen.add(u._id);
+      return true;
+    })
+    .slice(0, 25);
+}
 
 /** Gives the client a one-time URL to upload a file into Convex storage. */
 export const generateUploadUrl = mutation({
@@ -41,7 +79,8 @@ export const createDocument = mutation({
     title: v.string(),
     description: v.string(),
     category: docCategoryValidator,
-    course: v.string(),
+    course: v.optional(v.string()),
+    courses: v.optional(v.array(v.string())),
     fileName: v.string(),
     fileType: v.string(),
     fileSize: v.number(),
@@ -60,6 +99,19 @@ export const createDocument = mutation({
       throw new Error("Only PDF, Word, PowerPoint and text files are allowed");
     }
 
+    // A file can serve several programmes — collect every course it's tagged
+    // for; the first one is the primary (used as the card's main course).
+    const rawCourses = [
+      ...(args.courses ?? []),
+      ...(args.course ? [args.course] : []),
+    ];
+    const courseList = [...new Set(rawCourses.map((c) => c.trim()).filter(Boolean))]
+      .map((c) => c.slice(0, 80))
+      .slice(0, 6);
+    if (courseList.length === 0) {
+      throw new Error("Pick at least one course for this file");
+    }
+
     const settings = await getSettings(ctx);
     const status = settings.autoApproveUploads ? "approved" : "pending";
 
@@ -67,7 +119,8 @@ export const createDocument = mutation({
       title: title.slice(0, 120),
       description: args.description.trim().slice(0, 500),
       category: args.category,
-      course: args.course.slice(0, 80),
+      course: courseList[0],
+      courseIds: courseList,
       fileName: args.fileName.slice(0, 200),
       fileType: args.fileType,
       fileSize: args.fileSize,
@@ -80,10 +133,9 @@ export const createDocument = mutation({
     });
 
     // Keep the flexible tag index warm so course suggestions improve.
-    await ctx.runMutation(api.tags.addTag, {
-      label: args.course.slice(0, 80),
-      kind: "course",
-    });
+    for (const c of courseList) {
+      await ctx.runMutation(api.tags.addTag, { label: c, kind: "course" });
+    }
 
     await logActivity(ctx, {
       type: "upload",
@@ -101,21 +153,13 @@ export const createDocument = mutation({
         body: title,
         link: `/doc/${id}`,
       });
-      const sameCourse = await ctx.db
-        .query("users")
-        .filter((q) =>
-          q.and(
-            q.eq(q.field("course"), args.course),
-            q.neq(q.field("_id"), user._id),
-          ),
-        )
-        .collect();
+      const sameCourse = await sameCourseUsers(ctx, courseList, user._id);
       await Promise.all(
-        sameCourse.slice(0, 25).map((u) =>
+        sameCourse.map((u) =>
           notifyUser(ctx, {
             userId: u._id,
             kind: "new-content",
-            title: `New ${categoryLabel(args.category)} for ${args.course}`,
+            title: `New ${categoryLabel(args.category)} for ${courseList[0]}`,
             body: title,
             link: `/doc/${id}`,
           }),
@@ -207,13 +251,14 @@ export const listDocuments = query({
       .collect();
 
     if (args.category) docs = docs.filter((d) => d.category === args.category);
-    if (args.course) docs = docs.filter((d) => d.course === args.course);
+    if (args.course) docs = docs.filter((d) => matchesCourse(d, args.course!));
     if (q) {
       docs = docs.filter(
         (d) =>
           d.title.toLowerCase().includes(q) ||
           d.description.toLowerCase().includes(q) ||
           d.course.toLowerCase().includes(q) ||
+          docCourses(d).some((c) => c.toLowerCase().includes(q)) ||
           d.fileName.toLowerCase().includes(q),
       );
     }
@@ -336,9 +381,7 @@ export const listForYou = query({
       .collect();
     let pool = docs;
     if (me?.course) {
-      const mine = docs.filter(
-        (d) => d.course.toLowerCase() === me.course!.toLowerCase(),
-      );
+      const mine = docs.filter((d) => matchesCourse(d, me.course!));
       if (mine.length > 0) pool = mine;
     }
     const rows = await Promise.all(
@@ -429,17 +472,13 @@ export const reviewDocument = mutation({
           link: `/doc/${doc._id}`,
         });
         // Alert members of the same course about the fresh content.
-        const sameCourse = await ctx.db
-          .query("users")
-          .filter((q) =>
-            q.and(
-              q.eq(q.field("course"), doc.course),
-              q.neq(q.field("_id"), uploader._id),
-            ),
-          )
-          .collect();
+        const sameCourse = await sameCourseUsers(
+          ctx,
+          docCourses(doc),
+          uploader._id,
+        );
         await Promise.all(
-          sameCourse.slice(0, 25).map((u) =>
+          sameCourse.map((u) =>
             notifyUser(ctx, {
               userId: u._id,
               kind: "new-content",

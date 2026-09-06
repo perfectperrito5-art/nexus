@@ -13,6 +13,8 @@ import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
 import { FileSearch, Search as SearchIcon, SlidersHorizontal } from "lucide-react";
+import { useQuery } from "convex/react";
+import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +45,15 @@ export default function Search() {
     },
     "search-results",
   );
+
+  // Admin catalogue first, classic defaults after (flexible by design).
+  const adminCourses = useQuery(api.courses.listCourses);
+  const allCourses = useMemo(() => {
+    const fromAdmin = (adminCourses ?? []).map((c) => c.name);
+    const merged = [...fromAdmin];
+    for (const c of COURSES) if (!merged.includes(c)) merged.push(c);
+    return merged;
+  }, [adminCourses]);
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);
@@ -110,7 +121,7 @@ export default function Search() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__all">All programmes</SelectItem>
-              {COURSES.map((c) => (
+              {allCourses.map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
                 </SelectItem>

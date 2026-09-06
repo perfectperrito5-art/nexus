@@ -13,6 +13,7 @@ export interface DocumentRow {
   description: string;
   category: "past-paper" | "reference-book" | "lecture-notes" | "other";
   course: string;
+  courseIds?: string[];
   fileName: string;
   fileType: string;
   fileSize: number;

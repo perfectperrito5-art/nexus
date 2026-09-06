@@ -57,6 +57,11 @@ export const DEFAULT_SETTINGS = {
   paymentMode: "manual" as const,
   paymentProvider: undefined as string | undefined,
   weeklyDigestEnabled: true,
+  // Splash branding defaults — admins can override logos + slogans.
+  kiutLogo: undefined as string | undefined,
+  kiutSlogan: "Explore the heights",
+  clubLogo: undefined as string | undefined,
+  clubSlogan: "Twende Kidigitali",
   updatedAt: Date.now(),
 };
 

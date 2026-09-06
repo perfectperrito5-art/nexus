@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
+import { useCourseCodes } from "@/hooks/use-course-codes";
 import { shareNexus } from "@/lib/share";
 import type { DocumentRow } from "@/lib/types";
 import { toast } from "sonner";
@@ -37,6 +38,8 @@ export function DocumentCard({
   const navigate = useNavigate();
   const meta = categoryMeta(doc.category);
   const Icon = meta.icon;
+  const { labels } = useCourseCodes();
+  const courseCodes = labels(doc.courseIds?.length ? doc.courseIds : [doc.course]);
 
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -91,10 +94,17 @@ export function DocumentCard({
             {doc.description || "No description added."}
           </p>
 
-          {/* course */}
-          <p className="mt-3 text-xs font-medium text-primary">
-            {doc.course}
-          </p>
+          {/* course codes — short and tidy, never the full programme name */}
+          <div className="mt-3 flex flex-wrap gap-1">
+            {courseCodes.map((code) => (
+              <span
+                key={code}
+                className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"
+              >
+                {code}
+              </span>
+            ))}
+          </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {doc.uploader && (

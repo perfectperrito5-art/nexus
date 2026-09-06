@@ -89,6 +89,9 @@ const schema = defineSchema(
       isApproved: v.optional(v.boolean()), // admin-gated account approval
       isOnboarded: v.optional(v.boolean()), // profile setup completed
       lastActiveAt: v.optional(v.number()), // for "top active members"
+      // Notification sound preference (played when a new notification lands).
+      soundEnabled: v.optional(v.boolean()),
+      soundChoice: v.optional(v.string()), // "chime" | "pop" | "bell"
     })
       .index("email", ["email"]) // do not remove or modify
       .index("by_approved", ["isApproved"])
@@ -99,7 +102,8 @@ const schema = defineSchema(
       title: v.string(),
       description: v.string(),
       category: docCategoryValidator,
-      course: v.string(),
+      course: v.string(), // primary course (first of courseIds)
+      courseIds: v.optional(v.array(v.string())), // every course this file is tagged with
       fileName: v.string(),
       fileType: v.string(), // mime type
       fileSize: v.number(), // bytes
@@ -179,6 +183,13 @@ const schema = defineSchema(
       // Rhythm layer: the admin can switch the weekly digest on/off without
       // touching code. Members only ever see it while it's enabled.
       weeklyDigestEnabled: v.optional(v.boolean()),
+      // Splash branding: first-run experience is KIUT + Digital Club. The
+      // admin can swap the logos and slogans here; members see the defaults
+      // until then.
+      kiutLogo: v.optional(v.id("_storage")),
+      kiutSlogan: v.optional(v.string()),
+      clubLogo: v.optional(v.id("_storage")),
+      clubSlogan: v.optional(v.string()),
       updatedAt: v.number(),
     }),
 

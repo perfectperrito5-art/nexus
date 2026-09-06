@@ -27,9 +27,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { clearAllSnapshots } from "@/lib/offline";
 import { BADGE_META, COURSES, YEARS_OF_STUDY, type BadgeKind } from "@/lib/constants";
-import { useMutation } from "convex/react";
+import { playNotificationSound, type SoundChoice } from "@/lib/sounds";
+import { Switch } from "@/components/ui/switch";
+import { useMutation, useQuery } from "convex/react";
+import { useMemo } from "react";
 import {
   BadgeCheck,
+  BellRing,
   BookMarked,
   Eye,
   FileUp,
@@ -81,6 +85,10 @@ export default function Profile() {
   const [yearOfStudy, setYearOfStudy] = useState("");
   const [badge, setBadge] = useState<BadgeKind>("student");
   const [customBadge, setCustomBadge] = useState("");
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundChoice, setSoundChoice] = useState<SoundChoice>("chime");
+  const [customCourseOpen, setCustomCourseOpen] = useState(false);
+  const [customCourse, setCustomCourse] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   // Load the profile into the form once per user — a guarded render-phase
@@ -95,8 +103,22 @@ export default function Profile() {
     setYearOfStudy(user.yearOfStudy ?? "");
     setBadge((user.badge as BadgeKind) ?? "student");
     setCustomBadge(user.customBadge ?? "");
+    setSoundEnabled(user.soundEnabled ?? true);
+    setSoundChoice((user.soundChoice as SoundChoice) ?? "chime");
+    setCustomCourseOpen(false);
+    setCustomCourse("");
     setDirty(false);
   }
+
+  // Official catalogue from the admin + the classic defaults; “Other” lets
+  // members type a brand-new programme freely (flexible by design).
+  const adminCourses = useQuery(api.courses.listCourses);
+  const allCourses = useMemo(() => {
+    const fromAdmin = (adminCourses ?? []).map((c) => c.name);
+    const merged = [...fromAdmin];
+    for (const c of COURSES) if (!merged.includes(c)) merged.push(c);
+    return merged;
+  }, [adminCourses]);
 
   if (isLoading || !user) {
     return (
@@ -118,6 +140,8 @@ export default function Profile() {
         yearOfStudy: yearOfStudy || undefined,
         badge,
         customBadge: badge === "custom" ? customBadge : undefined,
+        soundEnabled,
+        soundChoice,
       });
       toast.success("Profile updated");
       setDirty(false);
@@ -218,9 +242,16 @@ export default function Profile() {
             <div>
               <Label>Programme</Label>
               <Select
-                value={course || "__none"}
+                value={course ? (allCourses.includes(course) ? course : "__custom") : "__none"}
                 onValueChange={(v) => {
-                  setCourse(v === "__none" ? "" : v);
+                  if (v === "__custom") {
+                    setCustomCourseOpen(true);
+                    setCustomCourse(course);
+                  } else {
+                    setCustomCourseOpen(false);
+                    setCustomCourse("");
+                    setCourse(v === "__none" ? "" : v);
+                  }
                   setDirty(true);
                 }}
               >
@@ -229,13 +260,26 @@ export default function Profile() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none">Not sure yet</SelectItem>
-                  {COURSES.map((c) => (
+                  {allCourses.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>
                   ))}
+                  <SelectItem value="__custom">Other — type it…</SelectItem>
                 </SelectContent>
               </Select>
+              {customCourseOpen && (
+                <Input
+                  value={customCourse}
+                  onChange={(e) => {
+                    setCustomCourse(e.target.value);
+                    setCourse(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder="Type the course name, e.g. BSc Petroleum Engineering"
+                  className="mt-2"
+                />
+              )}
             </div>
             <div>
               <Label>Year of study</Label>
@@ -318,6 +362,65 @@ export default function Profile() {
             <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
               <p>Your Nexus travels with you — pick Paper, Midnight, Golden or Neon. Saved on this device.</p>
               <ThemeSwitcher compact />
+            </CardContent>
+          </Card>
+
+          <Card className="paper-card shadow-none">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-serif text-lg">
+                <BellRing className="size-5 text-primary" /> Notification sound
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    Play a sound on new notifications
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                    Fresh course content, approvals and payments chirp when they
+                    land — or stay silent, your call.
+                  </p>
+                </div>
+                <Switch
+                  checked={soundEnabled}
+                  onCheckedChange={(v) => {
+                    setSoundEnabled(v);
+                    setDirty(true);
+                  }}
+                />
+              </div>
+              {soundEnabled && (
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={soundChoice}
+                    onValueChange={(v) => {
+                      setSoundChoice(v as SoundChoice);
+                      setDirty(true);
+                    }}
+                  >
+                    <SelectTrigger className="flex-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="chime">Chime — soft &amp; gentle</SelectItem>
+                      <SelectItem value="pop">Pop — short &amp; playful</SelectItem>
+                      <SelectItem value="bell">Bell — classic school bell</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => playNotificationSound(soundChoice)}
+                    className="shrink-0"
+                  >
+                    Test
+                  </Button>
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                Saved with “Save changes” in your details.
+              </p>
             </CardContent>
           </Card>
 

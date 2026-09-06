@@ -168,8 +168,8 @@ createRoot(document.getElementById("root")!).render(
         <VlyToolbar />
       </ToolbarErrorBoundary>
       <ThemeProvider>
-        <SplashGate>
-          <ConvexAuthProvider client={convex}>
+        <ConvexAuthProvider client={convex}>
+          <SplashGate>
             <BrowserRouter>
               <RouteSyncer />
               <Suspense fallback={<RouteLoading />}>
@@ -194,8 +194,8 @@ createRoot(document.getElementById("root")!).render(
               </Suspense>
             </BrowserRouter>
             <Toaster />
-          </ConvexAuthProvider>
-        </SplashGate>
+          </SplashGate>
+        </ConvexAuthProvider>
       </ThemeProvider>
     </RootErrorBoundary>
   </StrictMode>,

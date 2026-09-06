@@ -1,11 +1,12 @@
 import { BadgeChip } from "@/components/BadgeChip";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
+import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { cacheDocOffline, dropDocOffline, isCachedOffline } from "@/lib/offline";
 import { useMutation } from "convex/react";
@@ -33,6 +34,7 @@ export default function Library() {
     `library:${user?._id ?? "none"}`,
   );
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
+  const { labels: courseLabels } = useCourseCodes();
   const navigate = useNavigate();
 
   const [offline, setOffline] = useState<Set<string>>(new Set());
@@ -157,7 +159,12 @@ export default function Library() {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 font-serif text-base font-semibold">{doc.title}</p>
                   <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                    {doc.course} · {formatBytes(doc.fileSize)} · saved {timeAgo(doc.savedAt)}
+                    {courseLabels(
+                      (doc as { courseIds?: string[] }).courseIds?.length
+                        ? (doc as { courseIds: string[] }).courseIds
+                        : [doc.course],
+                    ).join(" · ")}{" "}
+                    · {formatBytes(doc.fileSize)} · saved {timeAgo(doc.savedAt)}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {doc.uploader && (
