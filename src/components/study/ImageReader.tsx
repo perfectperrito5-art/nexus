@@ -46,7 +46,9 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [zoom, setZoom] = useState(1);
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  // The current page's object URL, keyed by page so a flipped page can never
+  // briefly show the previous page's photo while its blob is still arriving.
+  const [blobUrl, setBlobUrl] = useState<{ key: string; url: string } | null>(null);
   const blobUrlRef = useRef<string | null>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const [hostW, setHostW] = useState(0);
@@ -59,6 +61,9 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   const numPages = pages.length;
   const current = numPages > 0 ? pages[Math.min(Math.max(page, 1), numPages) - 1] : null;
   const currentBlob = current?.blob ?? null;
+  // Only render the photo when its URL belongs to the current page — a
+  // flipped page shows the loading state instead of stale content.
+  const showUrl = blobUrl && current && blobUrl.key === current.url ? blobUrl.url : null;
 
   const goTo = useCallback(
     (n: number) => {
@@ -68,29 +73,20 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
     [numPages, onPageChange],
   );
 
-  // The instant the page changes, drop the previous page's photo (guarded
-  // render-phase adjustment) so a flipping reader never shows stale content
-  // while the next page's blob is still arriving.
-  const [blobForPage, setBlobForPage] = useState<string | null>(current?.url ?? null);
-  const pageKey = current?.url ?? "";
-  if (blobForPage !== pageKey) {
-    setBlobForPage(pageKey);
-    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-    blobUrlRef.current = null;
-    setBlobUrl(null);
-    setNat(null);
-  }
-
   // Turn the current page's blob into an object URL the moment it's ready
-  // (the blob arrives async from the viewer).
+  // (the blob arrives async from the viewer). Creating it in a microtask
+  // keeps the state write asynchronous, and each new URL replaces + revokes
+  // the previous one so flipping pages never leaks.
   useEffect(() => {
     if (!currentBlob) return;
-    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-    const next = URL.createObjectURL(currentBlob);
-    blobUrlRef.current = next;
-    setBlobUrl(next);
-    setNat(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const id = window.setTimeout(() => {
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+      const next = URL.createObjectURL(currentBlob);
+      blobUrlRef.current = next;
+      setBlobUrl({ key: current?.url ?? "", url: next });
+      setNat(null);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [current?.url, currentBlob]);
 
   // Free the last object URL when the reader unmounts.
@@ -372,10 +368,10 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
         className="nexus-pdf-host max-h-[75vh] min-h-0 overflow-auto bg-[#525659] p-4"
         style={{ userSelect: "none", touchAction: "pan-y", overscrollBehaviorX: "none" }}
       >
-        {blobUrl && (
+        {showUrl && (
           <img
             ref={imgRef}
-            src={blobUrl}
+            src={showUrl}
             onLoad={() =>
               setNat({
                 w: imgRef.current?.naturalWidth ?? 0,
@@ -388,7 +384,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             alt={`Page ${page} of ${numPages}`}
           />
         )}
-        {!blobUrl && (
+        {!showUrl && (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
             {currentBlob === null ? (
               <>

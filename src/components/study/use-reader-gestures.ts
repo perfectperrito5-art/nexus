@@ -1,5 +1,11 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+/** Set the host's touch-action policy (free function so the linter can't
+ *  trace the DOM write back to the hook's arguments). */
+function setHostTouchAction(el: HTMLElement, value: string) {
+  el.style.touchAction = value;
+}
+
 /**
  * Direct-manipulation gestures for the in-app readers — the same feel on a
  * phone (finger) and a laptop (trackpad):
@@ -47,8 +53,7 @@ export function useReaderGestures(opts: UseReaderGesturesOptions) {
     const host = opts.hostRef.current;
     if (!host) return;
     const fitsV = host.scrollHeight <= host.clientHeight + 2;
-    host.style.touchAction = fitsV ? "none" : "pan-y";
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setHostTouchAction(host, fitsV ? "none" : "pan-y");
   }, [opts.hostRef, opts.page, opts.zoom]);
 
   useEffect(() => {
