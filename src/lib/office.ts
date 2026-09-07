@@ -3,13 +3,16 @@
  * conversion service, no downloads. docx and pptx are zip archives, so we
  * parse the central directory ourselves and inflate the XML we need (the
  * platform's native DecompressionStream). Layout fidelity isn't pixel-perfect,
- * but the content — headings, lists, tables and slide lines included — comes
- * through in reading order, so a converted file still *reads* like the
- * original document.
+ * but the content — headings, numbered/bulleted lists, tables, page breaks
+ * and slide text in visual reading order — comes through arranged like the
+ * original document, so a converted file still *reads* like it.
  */
 
 const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+/** A light, visible separator where the original document had a page break. */
+const PAGE_BREAK = "\n\n· · · · ·\n\n";
 
 async function inflateRaw(
   data: Uint8Array<ArrayBuffer>,
@@ -75,9 +78,104 @@ export async function readZipEntries(
 /* ============================== .docx ============================== */
 
 /**
+ * Word stores its list definitions in word/numbering.xml: each `w:num`
+ * (referenced by a paragraph's numId) points at an `w:abstractNum` whose
+ * levels declare the format — decimal, letters, roman numerals or bullets.
+ * Reading this map is what keeps "1. 2. 3." lists numbered after conversion.
+ */
+function loadNumberFormats(zip: Map<string, Uint8Array>): Map<string, string> {
+  const formats = new Map<string, string>(); // "numId:ilvl" → numFmt value
+  const entry = zip.get("word/numbering.xml");
+  if (!entry) return formats;
+  try {
+    const doc = new DOMParser().parseFromString(
+      new TextDecoder("utf-8").decode(entry),
+      "application/xml",
+    );
+
+    // Abstract definitions: abstractNumId → { level → format }.
+    const abstracts = new Map<string, Map<number, string>>();
+    for (const abs of Array.from(doc.getElementsByTagNameNS(W_NS, "abstractNum"))) {
+      const id = abs.getAttribute("w:abstractNumId");
+      if (!id) continue;
+      const lvls = new Map<number, string>();
+      for (const lvl of Array.from(abs.getElementsByTagNameNS(W_NS, "lvl"))) {
+        const ilvl = parseInt(lvl.getAttribute("w:ilvl") ?? "0", 10) || 0;
+        const fmt = Array.from(lvl.children).find((c) => c.localName === "numFmt");
+        const val = fmt?.getAttribute("w:val");
+        if (val) lvls.set(ilvl, val);
+      }
+      abstracts.set(id, lvls);
+    }
+
+    // Concrete lists: numId → abstractNumId.
+    for (const num of Array.from(doc.getElementsByTagNameNS(W_NS, "num"))) {
+      const numId = num.getAttribute("w:numId");
+      const absRef = Array.from(num.children).find(
+        (c) => c.localName === "abstractNumId",
+      )?.getAttribute("w:val");
+      if (!numId || !absRef) continue;
+      const lvls = abstracts.get(absRef);
+      if (!lvls) continue;
+      for (const [ilvl, fmt] of lvls) formats.set(`${numId}:${ilvl}`, fmt);
+    }
+  } catch {
+    // A corrupt numbering.xml must never break the whole conversion.
+  }
+  return formats;
+}
+
+function toLetter(n: number, upper: boolean): string {
+  let s = "";
+  let v = n;
+  while (v > 0) {
+    const rem = (v - 1) % 26;
+    s = String.fromCharCode(97 + rem) + s;
+    v = Math.floor((v - 1) / 26);
+  }
+  return upper ? s.toUpperCase() : s || "1";
+}
+
+function toRoman(n: number, lower: boolean): string {
+  if (n <= 0) return String(n);
+  const table: [number, string][] = [
+    [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"],
+    [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"],
+  ];
+  let out = "";
+  let v = n;
+  for (const [val, sym] of table) {
+    while (v >= val) {
+      out += sym;
+      v -= val;
+    }
+  }
+  return lower ? out : out.toUpperCase();
+}
+
+/** Render a list counter in the list's declared format ("1.", "a.", "iv."). */
+function formatCounter(n: number, fmt: string): string {
+  switch (fmt) {
+    case "lowerLetter":
+      return `${toLetter(n, false)}.`;
+    case "upperLetter":
+      return `${toLetter(n, true)}.`;
+    case "lowerRoman":
+      return `${toRoman(n, false)}.`;
+    case "upperRoman":
+      return `${toRoman(n, true)}.`;
+    case "none":
+      return "";
+    default:
+      return `${n}.`; // decimal and everything numeric-ish
+  }
+}
+
+/**
  * Concatenate the readable text of a paragraph/run subtree in document
- * order, honouring tabs and line breaks, and skipping property-only and
- * field-instruction elements so invisible markup never leaks into the text.
+ * order, honouring tabs, line breaks and page breaks, skipping
+ * property-only and field-instruction elements so invisible markup never
+ * leaks into the text — and never rendering the same text box twice.
  */
 function wInline(el: Element): string {
   let out = "";
@@ -97,7 +195,7 @@ function wInline(el: Element): string {
         break;
       case "br":
       case "cr":
-        out += "\n";
+        out += child.getAttribute("w:type") === "page" ? PAGE_BREAK : "\n";
         break;
       // Property containers and field plumbing carry no visible text.
       case "pPr":
@@ -105,17 +203,47 @@ function wInline(el: Element): string {
       case "sectPr":
       case "delText":
       case "instrText":
+      case "lastRenderedPageBreak":
+        break;
+      case "AlternateContent":
+        // Word stores modern text boxes (mc:Choice) with a legacy copy
+        // (mc:Fallback) — render one of them, never both.
+        {
+          const choice = Array.from(child.children).find(
+            (c) => c.localName === "Choice",
+          );
+          const pick =
+            choice ??
+            Array.from(child.children).find((c) => c.localName === "Fallback");
+          if (pick) out += wInline(pick);
+        }
         break;
       default:
-        // Runs, hyperlinks, smart tags, field results… keep walking.
-        out += wInline(child);
+        // A paragraph nested inside a run (text-box content) keeps its own
+        // line instead of mushing into the surrounding sentence.
+        if (child.localName === "p") {
+          const t = wInline(child).trim();
+          if (t) out += `\n${t}\n`;
+        } else {
+          out += wInline(child);
+        }
     }
   }
   return out;
 }
 
-/** Classify a paragraph: its text, whether it's a heading / list item. */
-function wParagraph(p: Element): { text: string; heading: boolean; bullet: boolean } {
+/** Classify a paragraph: its text, heading/list kind and list position. */
+function wParagraph(
+  p: Element,
+  numFmts: Map<string, string>,
+): {
+  text: string;
+  heading: boolean;
+  bullet: boolean;
+  ordered: boolean;
+  numId: string;
+  ilvl: number;
+} {
   const pPr = Array.from(p.children).find((c) => c.localName === "pPr");
   const style = pPr
     ? Array.from(pPr.children).find((c) => c.localName === "pStyle")
@@ -123,9 +251,31 @@ function wParagraph(p: Element): { text: string; heading: boolean; bullet: boole
   const val = style?.getAttribute("w:val") ?? "";
   const heading =
     /^Heading\d$/i.test(val) || val === "Title" || val === "Subtitle";
-  const bullet =
-    !!pPr && Array.from(pPr.children).some((c) => c.localName === "numPr");
-  return { text: wInline(p), heading, bullet };
+
+  const numPr = pPr
+    ? Array.from(pPr.children).find((c) => c.localName === "numPr")
+    : undefined;
+  const numId =
+    Array.from(numPr?.children ?? []).find((c) => c.localName === "numId")
+      ?.getAttribute("w:val") ?? "";
+  const ilvl = parseInt(
+    Array.from(numPr?.children ?? []).find((c) => c.localName === "ilvl")
+      ?.getAttribute("w:val") ?? "0",
+    10,
+  );
+  const fmt = numId ? (numFmts.get(`${numId}:${ilvl}`) ?? "bullet") : "";
+  const isList = !!numId && fmt !== "none";
+  const bullet = isList && (fmt === "bullet" || fmt === "");
+  const ordered = isList && !bullet;
+
+  return {
+    text: wInline(p),
+    heading,
+    bullet,
+    ordered,
+    numId,
+    ilvl: Number.isFinite(ilvl) ? Math.max(0, ilvl) : 0,
+  };
 }
 
 /** Render a table as aligned rows: cell | cell | cell (with a blank line). */
@@ -136,7 +286,7 @@ function wTable(tbl: Element): string {
       .filter((c) => c.localName === "tc")
       .map((tc) =>
         Array.from(tc.getElementsByTagNameNS(W_NS, "p"))
-          .map((p) => wInline(p).trim())
+          .map((p) => wInline(p).trim().replace(/\n+/g, " "))
           .filter(Boolean)
           .join(" "),
       );
@@ -146,21 +296,41 @@ function wTable(tbl: Element): string {
 }
 
 /** Walk the document body in order: paragraphs, tables, content controls. */
-function wBodyText(body: Element): string {
+function wBodyText(body: Element, numFmts: Map<string, string>): string {
   const out: string[] = [];
+  // Running list counters, keyed "numId:ilvl" — deeper levels reset when a
+  // shallower item appears, exactly like Word restarts sub-lists.
+  const counters = new Map<string, number>();
+
   const walk = (parent: Element) => {
     for (const child of Array.from(parent.children)) {
       switch (child.localName) {
         case "p": {
-          const { text, heading, bullet } = wParagraph(child);
+          const { text, heading, bullet, ordered, numId, ilvl } = wParagraph(
+            child,
+            numFmts,
+          );
           const t = text.trim();
           if (!t) {
             out.push(""); // keep paragraph spacing
+            break;
+          }
+          if (bullet) {
+            out.push(`${"  ".repeat(ilvl)}• ${t}`);
+          } else if (ordered) {
+            const key = `${numId}:${ilvl}`;
+            for (const k of [...counters.keys()]) {
+              const lvl = parseInt(k.split(":")[1] ?? "0", 10);
+              if (lvl > ilvl) counters.delete(k);
+            }
+            const n = (counters.get(key) ?? 0) + 1;
+            counters.set(key, n);
+            const marker = formatCounter(n, numFmts.get(key) ?? "decimal");
+            out.push(`${"  ".repeat(ilvl)}${marker ? `${marker} ` : ""}${t}`);
           } else {
-            const line = bullet ? `• ${t}` : t;
             // Headings get a trailing blank line so sections separate
             // visually, exactly like the original document's spacing.
-            out.push(heading ? `${line}\n` : line);
+            out.push(heading ? `${t}\n` : t);
           }
           break;
         }
@@ -175,6 +345,17 @@ function wBodyText(body: Element): string {
             (c) => c.localName === "sdtContent",
           );
           if (content) walk(content);
+          break;
+        }
+        case "AlternateContent": {
+          // Figures/text boxes at body level: keep the modern copy only.
+          const choice = Array.from(child.children).find(
+            (c) => c.localName === "Choice",
+          );
+          const pick =
+            choice ??
+            Array.from(child.children).find((c) => c.localName === "Fallback");
+          if (pick) walk(pick);
           break;
         }
         default:
@@ -199,13 +380,90 @@ export function docxToText(zip: Map<string, Uint8Array>): string | null {
   );
   const body = doc.getElementsByTagNameNS(W_NS, "body")[0];
   if (!body) return null;
-  const text = wBodyText(body);
+  const text = wBodyText(body, loadNumberFormats(zip));
   return text.length > 0 ? text : null;
 }
 
 /* ============================== .pptx ============================== */
 
-/** Extract the per-slide text of a .pptx, one line per paragraph. */
+interface SlideBlock {
+  y: number;
+  x: number;
+  text: string;
+}
+
+/** Pull "a:r → a:t" text of one paragraph, skipping slide-number fields. */
+function pptxParagraphText(p: Element): string {
+  const parts: string[] = [];
+  for (const node of Array.from(p.children)) {
+    if (node.localName === "r") {
+      const t = node.getElementsByTagNameNS(A_NS, "t")[0];
+      parts.push(t?.textContent ?? "");
+    }
+    // a:br stays as a space; a:fld (slide numbers) is deliberately skipped.
+  }
+  return parts.join("").replace(/\s+/g, " ").trim();
+}
+
+/** Table inside a graphicFrame → aligned "cell | cell" rows. */
+function pptxTableText(tbl: Element): string {
+  const rows: string[] = [];
+  for (const tr of Array.from(tbl.getElementsByTagNameNS(A_NS, "tr"))) {
+    const cells = Array.from(tr.getElementsByTagNameNS(A_NS, "tc"))
+      .map((tc) =>
+        Array.from(tc.getElementsByTagNameNS(A_NS, "p"))
+          .map((p) => pptxParagraphText(p))
+          .filter(Boolean)
+          .join(" "),
+      )
+      .map((c) => c.replace(/\n+/g, " "));
+    if (cells.some((c) => c.length > 0)) rows.push(cells.join("  |  "));
+  }
+  return rows.join("\n");
+}
+
+/** Collect the text blocks of a shape tree with their on-slide position. */
+function collectSlideBlocks(parent: Element, blocks: SlideBlock[]): void {
+  for (const child of Array.from(parent.children)) {
+    switch (child.localName) {
+      case "sp": {
+        const off = child.getElementsByTagNameNS(A_NS, "off")[0];
+        const y = off ? parseFloat(off.getAttribute("y") ?? "0") || 0 : 0;
+        const x = off ? parseFloat(off.getAttribute("x") ?? "0") || 0 : 0;
+        const lines = Array.from(child.getElementsByTagNameNS(A_NS, "p"))
+          .map((p) => pptxParagraphText(p))
+          .filter(Boolean);
+        if (lines.length > 0) {
+          blocks.push({ y, x, text: lines.join("\n") });
+        }
+        break;
+      }
+      case "graphicFrame": {
+        const off = child.getElementsByTagNameNS(A_NS, "off")[0];
+        const y = off ? parseFloat(off.getAttribute("y") ?? "0") || 0 : 0;
+        const tbl = child.getElementsByTagNameNS(A_NS, "tbl")[0];
+        const text = tbl ? pptxTableText(tbl) : "";
+        if (text) blocks.push({ y, x: 0, text });
+        break;
+      }
+      case "grpSp": {
+        // Grouped shapes carry their own offsets — recurse and sort them in
+        // with everything else so groups keep their visual position.
+        collectSlideBlocks(child, blocks);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+/**
+ * Extract the per-slide text of a .pptx. Blocks are ordered by their
+ * position on the slide (top → bottom, left → right) instead of the file's
+ * authoring order, so a converted deck reads in the same arrangement the
+ * lecturer projected.
+ */
 export function pptxToText(zip: Map<string, Uint8Array>): string | null {
   const slideKeys = [...zip.keys()]
     .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
@@ -221,19 +479,11 @@ export function pptxToText(zip: Map<string, Uint8Array>): string | null {
       decoder.decode(zip.get(key)!),
       "application/xml",
     );
-    // Each a:p is one paragraph on the slide (a bullet line, a caption…);
-    // keeping them as separate lines preserves the slide's arrangement
-    // instead of mushing everything into one run-on line.
-    const lines: string[] = [];
-    for (const p of Array.from(doc.getElementsByTagNameNS(A_NS, "p"))) {
-      const parts: string[] = [];
-      for (const t of Array.from(p.getElementsByTagNameNS(A_NS, "t"))) {
-        parts.push(t.textContent ?? "");
-      }
-      const line = parts.join("").replace(/\s+/g, " ").trim();
-      if (line) lines.push(line);
-    }
-    return `— Slide ${i + 1} —\n${lines.join("\n")}`;
+    const blocks: SlideBlock[] = [];
+    collectSlideBlocks(doc.documentElement, blocks);
+    blocks.sort((a, b) => a.y - b.y || a.x - b.x);
+    const body = blocks.map((b) => b.text).join("\n");
+    return `— Slide ${i + 1} —\n${body}`;
   });
   return slides.join("\n\n").trim();
 }
@@ -242,8 +492,8 @@ export function pptxToText(zip: Map<string, Uint8Array>): string | null {
 
 const BLOCK_TAGS = new Set([
   "p", "div", "section", "article", "header", "footer", "main", "aside",
-  "nav", "blockquote", "pre", "ul", "ol", "li", "table", "tr", "hgroup",
-  "figure", "figcaption", "form", "fieldset", "address", "dl", "dt", "dd",
+  "nav", "blockquote", "hgroup", "figure", "figcaption", "form", "fieldset",
+  "address", "dl", "dt", "dd",
 ]);
 const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 
@@ -265,6 +515,38 @@ export function htmlToText(html: string): string {
         }
         if (tag === "hr") {
           out += "\n\n";
+          continue;
+        }
+        // Preformatted blocks keep their exact line arrangement.
+        if (tag === "pre") {
+          const t = (el.textContent ?? "").replace(/\n+$/, "");
+          if (t.trim()) out += `\n${t}\n`;
+          continue;
+        }
+        // Lists keep their markers; ordered lists keep their numbers.
+        if (tag === "ul" || tag === "ol") {
+          let i = 0;
+          for (const li of Array.from(el.children)) {
+            if (li.tagName.toLowerCase() !== "li") continue;
+            const inner = walk(li).trim();
+            if (!inner) continue;
+            const marker = tag === "ol" ? `${++i}. ` : "• ";
+            out += `\n${marker}${inner.replace(/\n/g, "\n  ")}`;
+          }
+          out += "\n";
+          continue;
+        }
+        // Tables keep their rows and columns.
+        if (tag === "table") {
+          const rows: string[] = [];
+          for (const tr of Array.from(el.querySelectorAll("tr"))) {
+            const cells = Array.from(tr.children)
+              .filter((c) => ["td", "th"].includes(c.tagName.toLowerCase()))
+              .map((c) => walk(c).trim().replace(/\n+/g, " "))
+              .filter((c) => c.length > 0);
+            if (cells.length > 0) rows.push(cells.join("  |  "));
+          }
+          if (rows.length > 0) out += `\n${rows.join("\n")}\n`;
           continue;
         }
         const inner = walk(el);
