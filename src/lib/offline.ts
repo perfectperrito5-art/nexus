@@ -39,33 +39,6 @@ export async function cacheDocUrls(urls: string[]): Promise<boolean> {
   }
 }
 
-/** Fetch a document blob, preferring the member's offline cache (the
- *  "Save for offline" copies) so reads work with zero data. */
-export async function fetchDocBlob(storageUrl: string): Promise<Blob> {
-  if (typeof caches !== "undefined") {
-    try {
-      const cache = await caches.open(DOC_CACHE);
-      const cached = await cache.match(storageUrl);
-      if (cached) return await cached.blob();
-    } catch {
-      // fall through to the network
-    }
-  }
-  const res = await fetch(storageUrl);
-  if (!res.ok) throw new Error("Could not load the document");
-  return await res.blob();
-}
-
-/** Save every page of a document (photo documents have one URL per page). */
-export async function cacheDocsOffline(urls: string[]): Promise<boolean> {
-  for (const url of urls) {
-    if (!url) continue;
-    const ok = await cacheDocOffline(url);
-    if (!ok) return false;
-  }
-  return true;
-}
-
 export async function dropDocOffline(url: string): Promise<void> {
   if (!cacheAvailable()) return;
   try {

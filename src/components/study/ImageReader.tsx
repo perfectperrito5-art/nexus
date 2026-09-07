@@ -1,6 +1,5 @@
 import { useReaderGestures } from "./use-reader-gestures";
 import { Button } from "@/components/ui/button";
-import { fetchDocBlob } from "@/lib/offline";
 import {
   AlertCircle,
   ChevronLeft,
@@ -21,14 +20,18 @@ function clampZoom(z: number) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
 }
 
+/** One page of a photo document: its storage URL + the fetched bytes. */
+export interface ImagePage {
+  url: string;
+  blob: Blob | null;
+}
+
 interface ImageReaderProps {
-  /** One storage URL per page (photo documents store a file per page). */
-  pages: string[];
+  /** One entry per page — blobs are pre-fetched by the viewer (cache-first). */
+  pages: ImagePage[];
   /** Controlled current page (1-based). */
   page: number;
   onPageChange: (page: number) => void;
-  /** External requests to jump to a page (e.g. clicking an annotation). */
-  jumpSignal?: { page: number; nonce: number } | null;
 }
 
 /**
@@ -38,15 +41,13 @@ interface ImageReaderProps {
  * fingers, dragging pans when zoomed in, double-tap toggles zoom, and the
  * page number always stays in sync with the gesture.
  */
-export function ImageReader({ pages, page, onPageChange, jumpSignal }: ImageReaderProps) {
+export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [zoom, setZoom] = useState(1);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const blobUrlRef = useRef<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const [hostW, setHostW] = useState(0);
   const [pageInput, setPageInput] = useState(String(page));
@@ -56,7 +57,8 @@ export function ImageReader({ pages, page, onPageChange, jumpSignal }: ImageRead
   const lastPageRef = useRef(page);
 
   const numPages = pages.length;
-  const url = numPages > 0 ? pages[Math.min(Math.max(page, 1), numPages) - 1] : null;
+  const current = numPages > 0 ? pages[Math.min(Math.max(page, 1), numPages) - 1] : null;
+  const currentBlob = current?.blob ?? null;
 
   const goTo = useCallback(
     (n: number) => {
@@ -66,44 +68,30 @@ export function ImageReader({ pages, page, onPageChange, jumpSignal }: ImageRead
     [numPages, onPageChange],
   );
 
-  // Jump to a page when the annotations panel asks for it.
-  useEffect(() => {
-    if (jumpSignal && jumpSignal.page >= 1 && jumpSignal.page <= numPages) {
-      onPageChange(jumpSignal.page);
-    }
-  }, [jumpSignal, numPages, onPageChange]);
-
-  // Load the current page's bytes (cache-first so offline saves are read
-  // with zero data), and always drop the previous page's object URL.
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setFailed(false);
+  // The instant the page changes, drop the previous page's photo (guarded
+  // render-phase adjustment) so a flipping reader never shows stale content
+  // while the next page's blob is still arriving.
+  const [blobForPage, setBlobForPage] = useState<string | null>(current?.url ?? null);
+  const pageKey = current?.url ?? "";
+  if (blobForPage !== pageKey) {
+    setBlobForPage(pageKey);
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    blobUrlRef.current = null;
+    setBlobUrl(null);
     setNat(null);
-    if (!url) {
-      setLoading(false);
-      setFailed(true);
-      return;
-    }
-    (async () => {
-      try {
-        const blob = await fetchDocBlob(url);
-        if (alive) {
-          if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-          const next = URL.createObjectURL(blob);
-          blobUrlRef.current = next;
-          setBlobUrl(next);
-        }
-      } catch {
-        if (alive) setFailed(true);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [url]);
+  }
+
+  // Turn the current page's blob into an object URL the moment it's ready
+  // (the blob arrives async from the viewer).
+  useEffect(() => {
+    if (!currentBlob) return;
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    const next = URL.createObjectURL(currentBlob);
+    blobUrlRef.current = next;
+    setBlobUrl(next);
+    setNat(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.url, currentBlob]);
 
   // Free the last object URL when the reader unmounts.
   useEffect(
@@ -286,7 +274,7 @@ export function ImageReader({ pages, page, onPageChange, jumpSignal }: ImageRead
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
         <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="text-primary">In-app photo viewer</span>
-          {loading && <Loader2 className="size-3 animate-spin" />}
+          {!currentBlob && <Loader2 className="size-3 animate-spin" />}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -400,9 +388,17 @@ export function ImageReader({ pages, page, onPageChange, jumpSignal }: ImageRead
             alt={`Page ${page} of ${numPages}`}
           />
         )}
-        {failed && (
+        {!blobUrl && (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-            <AlertCircle className="mr-2 size-4" /> Could not load this page
+            {currentBlob === null ? (
+              <>
+                <Loader2 className="mr-2 size-4 animate-spin" /> Loading page…
+              </>
+            ) : (
+              <>
+                <AlertCircle className="mr-2 size-4" /> Could not load this page
+              </>
+            )}
           </div>
         )}
       </div>
