@@ -1,6 +1,7 @@
 import { renderHighlightedText, highlightRangesForText, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
+import { officeFileToText } from "@/lib/office";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,23 +10,34 @@ const MAX_RENDER_CHARS = 1_500_000;
 interface TextReaderProps {
   documentId: string;
   blob: Blob;
+  /** docx / pptx / html → parse the content in the browser first. */
+  office?: boolean;
 }
 
-export function TextReader({ documentId, blob }: TextReaderProps) {
+export function TextReader({ documentId, blob, office = false }: TextReaderProps) {
   const { annotations, loaded, online, addHighlight, addComment } = useAnnotations(documentId);
   const containerRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
   const [text, setText] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    blob.text().then((t) => {
-      if (alive) setText(t);
-    });
+    setText(null);
+    setFailed(false);
+    (async () => {
+      const t = office ? await officeFileToText(blob.type, blob) : await blob.text();
+      if (!alive) return;
+      if (t === null) {
+        setFailed(true);
+      } else {
+        setText(t);
+      }
+    })();
     return () => {
       alive = false;
     };
-  }, [blob]);
+  }, [blob, office]);
 
   const highlights = useMemo(
     () =>
@@ -45,6 +57,19 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     document.addEventListener("scroll", clear, true);
     return () => document.removeEventListener("scroll", clear, true);
   }, []);
+
+  if (failed) {
+    return (
+      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <AlertCircle className="size-10 text-muted-foreground" />
+        <h2 className="font-serif text-xl font-bold">Could not read this file in the browser</h2>
+        <p className="max-w-md text-sm leading-6 text-muted-foreground">
+          This Office document couldn&apos;t be converted inline. Uploading it as a PDF
+          (or photos of the pages) keeps every page readable in Nexus.
+        </p>
+      </div>
+    );
+  }
 
   if (text === null) {
     return (

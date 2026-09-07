@@ -1,0 +1,431 @@
+import { useReaderGestures } from "./use-reader-gestures";
+import { Button } from "@/components/ui/button";
+import { fetchDocBlob } from "@/lib/offline";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Maximize,
+  Minimize,
+  MoveHorizontal,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4;
+
+function clampZoom(z: number) {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
+}
+
+interface ImageReaderProps {
+  /** One storage URL per page (photo documents store a file per page). */
+  pages: string[];
+  /** Controlled current page (1-based). */
+  page: number;
+  onPageChange: (page: number) => void;
+  /** External requests to jump to a page (e.g. clicking an annotation). */
+  jumpSignal?: { page: number; nonce: number } | null;
+}
+
+/**
+ * Reader for photo documents (past papers photographed with a phone).
+ * Renders one image per page with the same direct-manipulation feel as the
+ * PDF reader: swipe in any direction flips pages, pinch zooms around the
+ * fingers, dragging pans when zoomed in, double-tap toggles zoom, and the
+ * page number always stays in sync with the gesture.
+ */
+export function ImageReader({ pages, page, onPageChange, jumpSignal }: ImageReaderProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  const [hostW, setHostW] = useState(0);
+  const [pageInput, setPageInput] = useState(String(page));
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const scrubTimer = useRef<number | undefined>(undefined);
+  const lastPageRef = useRef(page);
+
+  const numPages = pages.length;
+  const url = numPages > 0 ? pages[Math.min(Math.max(page, 1), numPages) - 1] : null;
+
+  const goTo = useCallback(
+    (n: number) => {
+      if (!numPages) return;
+      onPageChange(Math.min(Math.max(1, n), numPages));
+    },
+    [numPages, onPageChange],
+  );
+
+  // Jump to a page when the annotations panel asks for it.
+  useEffect(() => {
+    if (jumpSignal && jumpSignal.page >= 1 && jumpSignal.page <= numPages) {
+      onPageChange(jumpSignal.page);
+    }
+  }, [jumpSignal, numPages, onPageChange]);
+
+  // Load the current page's bytes (cache-first so offline saves are read
+  // with zero data), and always drop the previous page's object URL.
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setFailed(false);
+    setNat(null);
+    if (!url) {
+      setLoading(false);
+      setFailed(true);
+      return;
+    }
+    (async () => {
+      try {
+        const blob = await fetchDocBlob(url);
+        if (alive) {
+          if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+          const next = URL.createObjectURL(blob);
+          blobUrlRef.current = next;
+          setBlobUrl(next);
+        }
+      } catch {
+        if (alive) setFailed(true);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+
+  // Free the last object URL when the reader unmounts.
+  useEffect(
+    () => () => {
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    },
+    [],
+  );
+
+  // Track the host width so the page fits the column (re-measure on resize).
+  useEffect(() => {
+    const measure = () => {
+      if (hostRef.current) setHostW(hostRef.current.clientWidth);
+    };
+    measure();
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro && hostRef.current) ro.observe(hostRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // New page → land at the top.
+  useLayoutEffect(() => {
+    if (lastPageRef.current !== page) {
+      lastPageRef.current = page;
+      const host = hostRef.current;
+      if (host) {
+        host.scrollTop = 0;
+        host.scrollLeft = 0;
+      }
+    }
+  }, [page]);
+
+  // Display width: fit the column at zoom 1, never upscale past the photo's
+  // own pixels, scale from there.
+  const baseWidth = useMemo(() => {
+    const w = Math.max(hostW > 0 ? hostW - 32 : 320, 120);
+    return nat ? Math.min(nat.w || w, w) : w;
+  }, [hostW, nat]);
+  const displayW = Math.max(60, Math.round(baseWidth * zoom));
+
+  const toggleFullscreen = useCallback(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {
+        /* user may have exited already */
+      });
+    } else {
+      void el.requestFullscreen().catch(() => {
+        /* fullscreen not supported or denied */
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // Direct manipulation: swipe in any direction flips pages, pinch zooms
+  // around the fingers, drags pan when zoomed in, double-tap toggles zoom.
+  useReaderGestures({
+    hostRef,
+    page,
+    pageCount: numPages,
+    onFlip: (dir) => goTo(page + dir),
+    zoom,
+    onZoom: setZoom,
+    clampZoom,
+    isDrawMode: () => false,
+    onDoubleTap: () => setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1)),
+  });
+
+  // Keyboard navigation: arrows flip, Home/End jump, +/- zoom, 0 resets, F
+  // toggles fullscreen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      switch (e.key) {
+        case "ArrowRight":
+        case "ArrowDown":
+        case "PageDown":
+          e.preventDefault();
+          goTo(page + 1);
+          break;
+        case "ArrowLeft":
+        case "ArrowUp":
+        case "PageUp":
+          e.preventDefault();
+          goTo(page - 1);
+          break;
+        case "Home":
+          e.preventDefault();
+          goTo(1);
+          break;
+        case "End":
+          e.preventDefault();
+          goTo(numPages);
+          break;
+        case "+":
+        case "=":
+          e.preventDefault();
+          setZoom((z) => clampZoom(z + 0.15));
+          break;
+        case "-":
+        case "_":
+          e.preventDefault();
+          setZoom((z) => clampZoom(z - 0.15));
+          break;
+        case "0":
+          e.preventDefault();
+          setZoom(1);
+          break;
+        case "f":
+        case "F":
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [page, numPages, goTo, toggleFullscreen]);
+
+  const commitPage = (raw: string) => {
+    const n = parseInt(raw, 10);
+    if (!Number.isFinite(n) || !numPages) return;
+    const clamped = Math.min(Math.max(1, n), numPages);
+    setPageInput(String(clamped));
+    if (clamped !== page) onPageChange(clamped);
+  };
+
+  const scrubCommit = useCallback(
+    (n: number) => {
+      window.clearTimeout(scrubTimer.current);
+      scrubTimer.current = window.setTimeout(() => {
+        scrubTimer.current = undefined;
+        goTo(n);
+      }, 120);
+    },
+    [goTo],
+  );
+  useEffect(
+    () => () => {
+      window.clearTimeout(scrubTimer.current);
+    },
+    [],
+  );
+  if (scrub !== null && scrub === page) {
+    setScrub(null);
+  }
+
+  if (numPages === 0) {
+    return (
+      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <AlertCircle className="size-10 text-muted-foreground" />
+        <h2 className="font-serif text-xl font-bold">This photo document has no pages</h2>
+        <p className="max-w-md text-sm text-muted-foreground">
+          It may still be processing — try reloading the page.
+        </p>
+      </div>
+    );
+  }
+
+  const sliderValue = scrub ?? Math.min(page, numPages || 1);
+
+  return (
+    <div
+      ref={rootRef}
+      className="paper-card nexus-reader-root relative flex flex-col overflow-hidden rounded-2xl"
+    >
+      {/* Viewer toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
+        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <span className="text-primary">In-app photo viewer</span>
+          {loading && <Loader2 className="size-3 animate-spin" />}
+        </p>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={page <= 1}
+            onClick={() => goTo(page - 1)}
+            aria-label="Previous page"
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <div className="flex items-center gap-1.5">
+            <input
+              value={pageInput}
+              onChange={(e) => setPageInput(e.target.value.replace(/[^0-9]/g, "").slice(0, 5))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitPage(pageInput);
+              }}
+              onFocus={(e) => e.target.select()}
+              onBlur={() => commitPage(pageInput)}
+              inputMode="numeric"
+              aria-label="Go to page"
+              className="h-7 w-12 rounded-md border border-border bg-background text-center text-xs font-semibold outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+            />
+            <span className="text-xs font-medium text-muted-foreground">/ {numPages}</span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={page >= numPages}
+            onClick={() => goTo(page + 1)}
+            aria-label="Next page"
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "Exit fullscreen (F or Esc)" : "Fullscreen (F)"}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          >
+            {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+          </Button>
+        </div>
+      </div>
+
+      {/* Tools row: zoom */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-4 py-2">
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setZoom((z) => clampZoom(z - 0.15))}
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="size-4" />
+          </Button>
+          <span className="w-11 text-center text-xs font-semibold text-muted-foreground">
+            {Math.round(zoom * 100)}%
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setZoom((z) => clampZoom(z + 0.15))}
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={zoom === 1}
+            onClick={() => setZoom(1)}
+            title="Fit page width (double-tap the page toggles zoom)"
+            aria-label="Fit page width"
+          >
+            <MoveHorizontal className="size-4" />
+          </Button>
+        </div>
+        <span className="ml-auto hidden text-[11px] text-muted-foreground md:block">
+          Swipe & scroll flip pages · pinch to zoom · drag to pan when zoomed · double-tap toggles
+        </span>
+      </div>
+
+      {/* Page */}
+      <div
+        ref={hostRef}
+        className="nexus-pdf-host max-h-[75vh] min-h-0 overflow-auto bg-[#525659] p-4"
+        style={{ userSelect: "none", touchAction: "pan-y", overscrollBehaviorX: "none" }}
+      >
+        {blobUrl && (
+          <img
+            ref={imgRef}
+            src={blobUrl}
+            onLoad={() =>
+              setNat({
+                w: imgRef.current?.naturalWidth ?? 0,
+                h: imgRef.current?.naturalHeight ?? 0,
+              })
+            }
+            draggable={false}
+            className="nexus-img-page block"
+            style={{ width: `${displayW}px`, height: "auto" }}
+            alt={`Page ${page} of ${numPages}`}
+          />
+        )}
+        {failed && (
+          <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+            <AlertCircle className="mr-2 size-4" /> Could not load this page
+          </div>
+        )}
+      </div>
+
+      {/* Status bar: page scrubber + position */}
+      <div className="flex items-center gap-3 border-t border-border bg-muted/20 px-4 py-2">
+        <input
+          type="range"
+          min={1}
+          max={numPages || 1}
+          value={sliderValue}
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            setScrub(n);
+            scrubCommit(n);
+          }}
+          aria-label="Scrub through pages"
+          className="nexus-range h-1.5 min-w-0 flex-1 cursor-pointer"
+        />
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+          {page} / {numPages}
+        </span>
+      </div>
+    </div>
+  );
+}

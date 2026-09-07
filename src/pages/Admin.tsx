@@ -1216,6 +1216,7 @@ function FinanceTab() {
   const finance = useQuery(api.payments.financeSummary, {});
   const publicSettings = useQuery(api.settings.getPublicSettings);
   const adminSetPayment = useMutation(api.payments.adminSetPayment);
+  const storage = useQuery(api.storage.getStorageHealth, {});
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const summary = useQuery(api.payments.financeSummary, { month: month || undefined });
   const [busy, setBusy] = useState<string | null>(null);
@@ -1290,6 +1291,81 @@ function FinanceTab() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+
+          {/* Storage vs revenue — the quiet signal that it's time to move
+              document blobs to cheaper external storage (e.g. Cloudflare R2). */}
+          <div className="paper-card rounded-xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-serif text-base font-semibold">Library storage vs revenue</p>
+              {storage && (
+                <span
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    storage.verdict === "switch"
+                      ? "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300"
+                      : storage.verdict === "watch"
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                        : storage.verdict === "healthy"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {storage.verdict === "switch"
+                    ? "Move to external storage"
+                    : storage.verdict === "watch"
+                      ? "Watch this month"
+                      : storage.verdict === "healthy"
+                        ? "Healthy"
+                        : "No revenue yet"}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
+              Estimated cost of keeping the library in Convex storage vs this month&apos;s
+              collected fees. When storage eats more than ~10% of revenue, the files should
+              move to cheap object storage (e.g. Cloudflare R2) — students won&apos;t notice a
+              thing, the reader stays exactly the same.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <p className="text-lg font-bold leading-none">
+                  {storage ? formatBytes(storage.totalBytes) : "—"}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Stored · {storage?.documentCount ?? "…"} files
+                </p>
+              </div>
+              <div>
+                <p className="text-lg font-bold leading-none">
+                  {storage ? `$${storage.monthlyUsd.toFixed(2)}/mo` : "—"}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">Est. storage cost</p>
+              </div>
+              <div>
+                <p className="text-lg font-bold leading-none">{formatTsh(finance?.revenue ?? 0)}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">This month&apos;s fees</p>
+              </div>
+              <div>
+                <p className="text-lg font-bold leading-none">
+                  {storage?.ratio != null ? `${Math.round(storage.ratio * 100)}%` : "—"}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">Storage cost / revenue</p>
+              </div>
+            </div>
+            {storage && storage.ratio != null && (
+              <div className="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-muted">
+                <div
+                  className={`h-full rounded-full ${
+                    storage.ratio >= 0.1
+                      ? "bg-red-500"
+                      : storage.ratio >= 0.05
+                        ? "bg-amber-400"
+                        : "bg-emerald-500"
+                  }`}
+                  style={{ width: `${Math.min((storage.ratio / 0.2) * 100, 100)}%` }}
+                />
+              </div>
+            )}
           </div>
 
           <div className="paper-card overflow-x-auto rounded-xl">

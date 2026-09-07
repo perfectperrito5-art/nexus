@@ -108,6 +108,7 @@ const schema = defineSchema(
       fileType: v.string(), // mime type
       fileSize: v.number(), // bytes
       storageId: v.id("_storage"),
+      storageIds: v.optional(v.array(v.id("_storage"))), // extra pages for multi-photo documents
       uploadedBy: v.id("users"),
       status: docStatusValidator,
       rejectReason: v.optional(v.string()),

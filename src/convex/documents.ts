@@ -20,6 +20,15 @@ const ALLOWED_TYPES = [
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "text/plain",
   "text/markdown",
+  "text/html",
+  // Photos of past papers / notes — multi-photo uploads become pages.
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/bmp",
+  "image/heic",
+  "image/heif",
 ];
 
 /** All courses a document belongs to (courseIds, falling back to course). */
@@ -85,6 +94,7 @@ export const createDocument = mutation({
     fileType: v.string(),
     fileSize: v.number(),
     storageId: v.id("_storage"),
+    storageIds: v.optional(v.array(v.id("_storage"))),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -96,7 +106,11 @@ export const createDocument = mutation({
     if (args.fileSize <= 0) throw new Error("File looks empty");
     if (args.fileSize > MAX_FILE_SIZE) throw new Error("File exceeds the 30 MB limit");
     if (!ALLOWED_TYPES.includes(args.fileType)) {
-      throw new Error("Only PDF, Word, PowerPoint and text files are allowed");
+      throw new Error("Only PDF, Word, PowerPoint, text and photo files are allowed");
+    }
+    const extraIds = args.storageIds ?? [];
+    if (extraIds.length > 20) {
+      throw new Error("A photo document can have at most 20 pages");
     }
 
     // A file can serve several programmes — collect every course it's tagged
@@ -125,6 +139,12 @@ export const createDocument = mutation({
       fileType: args.fileType,
       fileSize: args.fileSize,
       storageId: args.storageId,
+      storageIds:
+        extraIds.length > 0
+          ? [args.storageId, ...extraIds].filter(
+              (id, i, arr) => arr.indexOf(id) === i,
+            )
+          : undefined,
       uploadedBy: user._id,
       status,
       views: 0,
@@ -180,6 +200,14 @@ export const getDocument = query({
 
     const uploader = await ctx.db.get(doc.uploadedBy);
     const storageUrl = await ctx.storage.getUrl(doc.storageId);
+    // Every page of a photo document (single-photo docs just have the one).
+    const pageIds =
+      Array.isArray(doc.storageIds) && doc.storageIds.length > 0
+        ? doc.storageIds
+        : [doc.storageId];
+    const pageUrls = (
+      await Promise.all(pageIds.map((s) => ctx.storage.getUrl(s)))
+    ).filter((u): u is string => !!u);
 
     let savedByMe = false;
     const me = await getCurrentUser(ctx);
@@ -195,6 +223,7 @@ export const getDocument = query({
     return {
       ...doc,
       storageUrl,
+      pageUrls,
       savedByMe,
       uploader: uploader
         ? {
@@ -535,6 +564,13 @@ export const deleteDocument = mutation({
       .withIndex("by_document", (q) => q.eq("documentId", id))
       .collect();
     await Promise.all(annotations.map((a) => ctx.db.delete(a._id)));
-    await ctx.storage.delete(doc.storageId);
+    // Remove every stored page (photo documents keep one storage id per page).
+    const allIds =
+      Array.isArray(doc.storageIds) && doc.storageIds.length > 0
+        ? [doc.storageId, ...doc.storageIds].filter(
+            (sid, i, arr) => arr.indexOf(sid) === i,
+          )
+        : [doc.storageId];
+    await Promise.all(allIds.map((sid) => ctx.storage.delete(sid)));
   },
 });

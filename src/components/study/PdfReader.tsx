@@ -1,6 +1,7 @@
 import { softBg, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
+import { useReaderGestures } from "./use-reader-gestures";
 import { Button } from "@/components/ui/button";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -103,8 +104,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const [strokes, setStrokes] = useState<PageStrokes>(() => loadStrokes(documentId));
   const strokesRef = useRef<PageStrokes>(strokes);
   const activeStroke = useRef<PenStroke | null>(null);
-  const lastFlip = useRef(0);
-  const lastTap = useRef(0);
   const buildSeq = useRef(0);
   const scrubTimer = useRef<number | undefined>(undefined);
   const pageRef = useRef(page);
@@ -468,142 +467,24 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     pageRef.current = page;
   }, [page]);
 
-  // Scrolling to the very top/bottom of a page flips to the previous/next
-  // one; Ctrl/Cmd + wheel zooms instead of scrolling.
-  useEffect(() => {
-    const host = containerRef.current;
-    if (!host) return;
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.15 : -0.15;
-        setZoom((z) => clampZoom(z + delta));
-        return;
+  // Direct manipulation: swipe in any direction flips pages, pinch zooms
+  // around the fingers, drags pan when zoomed in, double-tap toggles zoom,
+  // and Android gets a haptic tick per flip. Shared with the image reader.
+  useReaderGestures({
+    hostRef: containerRef,
+    page,
+    pageCount: numPages,
+    onFlip: (dir) => goTo(page + dir),
+    zoom,
+    onZoom: setZoom,
+    clampZoom,
+    isDrawMode: () => drawModeRef.current,
+    onDoubleTap: () => {
+      if (!drawModeRef.current) {
+        setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1));
       }
-      const atTop = host.scrollTop <= 0;
-      const atBottom = host.scrollTop + host.clientHeight >= host.scrollHeight - 2;
-      const goingUp = e.deltaY < 0;
-      if ((goingUp && atTop) || (!goingUp && atBottom)) {
-        const now = Date.now();
-        if (now - lastFlip.current > 350) {
-          lastFlip.current = now;
-          e.preventDefault();
-          goTo(page + (goingUp ? -1 : 1));
-        }
-      }
-    };
-    host.addEventListener("wheel", onWheel, { passive: false });
-    return () => host.removeEventListener("wheel", onWheel);
-  }, [page, goTo]);
-
-  // Touch: swipe left/right (or up/down at a page edge) flips pages with a
-  // quick slide; double-tap toggles between fit-width and a closer zoom.
-  useEffect(() => {
-    const host = containerRef.current;
-    if (!host) return;
-    let sx = 0;
-    let sy = 0;
-    let st = 0;
-    let tracking = false;
-    let moved = false;
-
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== "touch") return;
-      if (drawModeRef.current) return;
-      tracking = true;
-      moved = false;
-      sx = e.clientX;
-      sy = e.clientY;
-      st = Date.now();
-    };
-    const onMove = (e: PointerEvent) => {
-      if (!tracking || e.pointerType !== "touch") return;
-      if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) moved = true;
-    };
-    const finish = (dx: number, dy: number, dt: number) => {
-      if (!pdf) return;
-      const fitsV = host.scrollHeight <= host.clientHeight + 2;
-      const atTop = host.scrollTop <= 0;
-      const atBottom = host.scrollTop + host.clientHeight >= host.scrollHeight - 2;
-      const fitsH = host.scrollWidth <= host.clientWidth + 2;
-      const atLeft = host.scrollLeft <= 0;
-      const atRight = host.scrollLeft + host.clientWidth >= host.scrollWidth - 2;
-      const absX = Math.abs(dx);
-      const absY = Math.abs(dy);
-      const horiz = absX >= absY;
-      // Horizontal swipes always flip (except when panning a zoomed page);
-      // vertical swipes flip only at the top/bottom edge so normal reading
-      // scroll is never hijacked.
-      const canH = horiz && (fitsH || (dx < 0 ? atRight : atLeft));
-      const canV = !horiz && (fitsV || (dy < 0 ? atBottom : atTop));
-      const dist = horiz ? dx : dy;
-      const speed = absX + absY === 0 ? 0 : Math.max(absX, absY) / Math.max(dt, 1);
-      const flips = (canH || canV) && (Math.max(absX, absY) >= 70 || (Math.max(absX, absY) >= 28 && speed > 0.6));
-      if (!flips) return;
-      const pageEl = host.firstElementChild as HTMLElement | null;
-      if (!pageEl) return;
-      const goNext = dist < 0; // swipe left or up → next page
-      const target = page + (goNext ? 1 : -1);
-      if (target < 1 || target > (pdf?.numPages ?? 0)) {
-        // At the first/last page — bounce back instead of flipping.
-        const pull = goNext ? -26 : 26;
-        pageEl.animate(
-          [
-            { transform: `translate(${horiz ? pull : 0}px, ${horiz ? 0 : pull}px)` },
-            { transform: "translate(0px, 0px)" },
-          ],
-          { duration: 180, easing: "ease-out" },
-        );
-        return;
-      }
-      const travel = goNext ? -80 : 80;
-      const anim = pageEl.animate(
-        [
-          { transform: "translate(0px, 0px)", opacity: 1 },
-          {
-            transform: horiz ? `translate(${travel}px, 0px)` : `translate(0px, ${travel}px)`,
-            opacity: 0.3,
-          },
-        ],
-        { duration: 120, easing: "ease-in" },
-      );
-      anim.onfinish = () => goTo(target);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (!tracking) return;
-      tracking = false;
-      if (e.pointerType !== "touch") return;
-      const dx = e.clientX - sx;
-      const dy = e.clientY - sy;
-      const dt = Date.now() - st;
-      if (!moved && dt < 300) {
-        const now = Date.now();
-        if (now - lastTap.current < 320) {
-          lastTap.current = 0;
-          setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1));
-        } else {
-          lastTap.current = now;
-        }
-        return;
-      }
-      if (drawModeRef.current) return;
-      finish(dx, dy, dt);
-    };
-    const onCancel = () => {
-      tracking = false;
-    };
-
-    host.addEventListener("pointerdown", onDown);
-    host.addEventListener("pointermove", onMove);
-    host.addEventListener("pointerup", onUp);
-    host.addEventListener("pointercancel", onCancel);
-    return () => {
-      host.removeEventListener("pointerdown", onDown);
-      host.removeEventListener("pointermove", onMove);
-      host.removeEventListener("pointerup", onUp);
-      host.removeEventListener("pointercancel", onCancel);
-    };
-  }, [page, pdf, goTo]);
+    },
+  });
 
   const handleMouseUp = useCallback(() => {
     if (!onlineRef.current) {
@@ -925,17 +806,22 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         <span className="ml-auto hidden text-[11px] text-muted-foreground md:block">
           {drawMode
             ? "Draw with your finger or mouse · Esc to stop"
-            : "Select text to highlight · arrows, swipes & scroll flip pages · double-tap zooms"}
+            : "Swipe & scroll flip pages · pinch to zoom · drag to pan when zoomed · double-tap toggles"}
         </span>
       </div>
 
-      {/* Page */}
+      {/* Page — touch-action pan-y + overscroll none keep horizontal swipes
+          (and pinch) ours instead of the browser's back/zoom gestures. */}
       <div
         ref={containerRef}
         className="nexus-pdf-host max-h-[75vh] min-h-0 overflow-auto bg-[#525659] p-4"
         onMouseUp={drawMode ? undefined : handleMouseUp}
         onDoubleClick={handlePageAreaDoubleClick}
-        style={{ userSelect: drawMode ? "none" : "text" }}
+        style={{
+          userSelect: drawMode ? "none" : "text",
+          touchAction: "pan-y",
+          overscrollBehaviorX: "none",
+        }}
       />
 
       {/* Status bar: page scrubber + position */}

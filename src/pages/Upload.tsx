@@ -27,6 +27,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCategory } from "@/lib/constants";
+import { prepareImage } from "@/lib/image";
 import { useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
@@ -50,10 +51,45 @@ const ALLOWED = new Set([
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "text/plain",
   "text/markdown",
+  "text/html",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/bmp",
+  "image/heic",
+  "image/heif",
 ]);
 
+// Some phones report an empty type for HEIC — infer from the extension.
+const EXT_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  txt: "text/plain",
+  md: "text/markdown",
+  html: "text/html",
+  htm: "text/html",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  bmp: "image/bmp",
+  heic: "image/heic",
+  heif: "image/heif",
+};
+
+const effectiveType = (file: File) => {
+  if (file.type) return file.type;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return EXT_TYPES[ext] ?? "";
+};
+
 interface PickFile {
-  file: File;
+  files: File[];
   title: string;
   category: DocCategory;
   courses: string[];
@@ -91,21 +127,34 @@ export default function Upload() {
   }, [adminCourses]);
   const { labels: courseLabels } = useCourseCodes();
 
-  const acceptFile = useCallback((file: File | undefined | null) => {
-    if (!file) return;
-    if (!ALLOWED.has(file.type)) {
-      toast.error("Unsupported file type", {
-        description: "Please upload a PDF, Word, PowerPoint, or text file.",
+  const acceptFiles = useCallback((list: FileList | null | undefined) => {
+    if (!list || list.length === 0) return;
+    const files = Array.from(list);
+    const allImages = files.every((f) => effectiveType(f).startsWith("image/"));
+    if (files.length > 1 && !allImages) {
+      toast.error("Can&apos;t mix that", {
+        description:
+          "Upload one document at a time — or several photos, which become the pages of one document.",
       });
       return;
     }
-    if (file.size > MAX_SIZE) {
-      toast.error("File too large", { description: "Keep uploads under 30 MB." });
-      return;
+    for (const f of files) {
+      const type = effectiveType(f);
+      if (!ALLOWED.has(type)) {
+        toast.error("Unsupported file type", {
+          description: "Please upload a PDF, Word, PowerPoint, text or photo file.",
+        });
+        return;
+      }
+      if (f.size > MAX_SIZE) {
+        toast.error("File too large", { description: "Keep uploads under 30 MB." });
+        return;
+      }
     }
+    const first = files[0];
     setDraft({
-      file,
-      title: file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(),
+      files,
+      title: first.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(),
       category: "past-paper",
       courses: [],
       description: "",
@@ -127,24 +176,48 @@ export default function Upload() {
     }
     setDraft({ ...draft, uploading: true });
     try {
-      const uploadUrl = await generateUploadUrl();
-      const result = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "Content-Type": draft.file.type },
-        body: draft.file,
-      });
-      if (!result.ok) throw new Error("Storage upload failed");
-      const { storageId } = (await result.json()) as { storageId: string };
+      const storageIds: string[] = [];
+      let fileType = "";
+      let totalBytes = 0;
+      for (const f of draft.files) {
+        let payload: { blob: Blob; type: string } = { blob: f, type: effectiveType(f) };
+        if (payload.type.startsWith("image/")) {
+          // Downscale/re-encode photos before they hit storage — keeps
+          // uploads fast and the library storage bill lean.
+          const prepared = await prepareImage(f);
+          if (!prepared) {
+            toast.error("Couldn&apos;t read a photo", {
+              description:
+                "This device can't decode that photo (often HEIC) — convert it to JPG and try again.",
+            });
+            setDraft((d) => (d ? { ...d, uploading: false } : d));
+            return;
+          }
+          payload = prepared;
+        }
+        if (!fileType) fileType = payload.type;
+        const uploadUrl = await generateUploadUrl();
+        const result = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": payload.type },
+          body: payload.blob,
+        });
+        if (!result.ok) throw new Error("Storage upload failed");
+        const { storageId } = (await result.json()) as { storageId: string };
+        storageIds.push(storageId);
+        totalBytes += payload.blob.size;
+      }
 
       await createDocument({
         title: draft.title.trim(),
         description: draft.description.trim(),
         category: draft.category,
         courses: draft.courses,
-        fileName: draft.file.name,
-        fileType: draft.file.type,
-        fileSize: draft.file.size,
-        storageId: storageId as never,
+        fileName: draft.files[0].name,
+        fileType,
+        fileSize: totalBytes,
+        storageId: storageIds[0] as never,
+        storageIds: storageIds.slice(1) as never,
       });
 
       toast.success("Uploaded!", {
@@ -169,8 +242,8 @@ export default function Upload() {
         <h1 className="font-serif text-3xl font-bold tracking-tight">Upload a file</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           Past papers, lecture notes, reference books — if it helped you study,
-          share it so the whole hub learns. PDF, Word, PowerPoint or plain text,
-          up to 30 MB.
+          share it so the whole hub learns. PDF, Word, PowerPoint, plain text,
+          or photos of a paper (they become pages), up to 30 MB.
         </p>
       </header>
 
@@ -184,7 +257,7 @@ export default function Upload() {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          acceptFile(e.dataTransfer.files?.[0]);
+          acceptFiles(e.dataTransfer.files);
         }}
         onClick={() => inputRef.current?.click()}
         className="paper-card notebook-margin group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors hover:border-ring"
@@ -193,9 +266,10 @@ export default function Upload() {
         <input
           ref={inputRef}
           type="file"
-          accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md"
+          accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.html,.htm,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.heif"
+          multiple
           className="hidden"
-          onChange={(e) => acceptFile(e.target.files?.[0])}
+          onChange={(e) => acceptFiles(e.target.files)}
         />
         <motion.span
           animate={dragOver ? { scale: 1.08 } : { scale: 1 }}
@@ -212,7 +286,10 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          PDF · Word · PowerPoint · TXT/MD — max 30 MB
+          PDF · Word · PowerPoint · TXT/MD · HTML · Photos (JPG/PNG/HEIC) — max 30 MB
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          Pick several photos and they&apos;ll become pages of one document.
         </p>
       </div>
 
@@ -222,9 +299,11 @@ export default function Upload() {
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2 font-serif text-lg">
               <CheckCircle2 className="size-5 text-primary" />
-              {draft.file.name}
+              {draft.files.length > 1
+                ? `${draft.files.length} photos`
+                : draft.files[0].name}
               <span className="text-xs font-normal text-muted-foreground">
-                {formatBytes(draft.file.size)}
+                {formatBytes(draft.files.reduce((sum, f) => sum + f.size, 0))}
               </span>
             </CardTitle>
             <Button
@@ -240,6 +319,12 @@ export default function Upload() {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
+            {draft.files.length > 1 && (
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                📷 The photos will appear as {draft.files.length} pages in one document, in
+                the order you picked them.
+              </p>
+            )}
             <div className="sm:col-span-2">
               <Label htmlFor="up-title">Title</Label>
               <Input

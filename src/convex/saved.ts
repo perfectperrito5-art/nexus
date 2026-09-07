@@ -65,9 +65,19 @@ export const myLibrary = query({
         if (!doc || doc.status !== "approved") return null;
         const uploader = await ctx.db.get(doc.uploadedBy);
         const storageUrl = await ctx.storage.getUrl(doc.storageId);
+        // Every page of a photo document, so “save for offline” from the
+        // library caches the whole document, not just the first photo.
+        const pageIds =
+          Array.isArray(doc.storageIds) && doc.storageIds.length > 0
+            ? doc.storageIds
+            : [doc.storageId];
+        const pageUrls = (
+          await Promise.all(pageIds.map((s) => ctx.storage.getUrl(s)))
+        ).filter((u): u is string => !!u);
         return {
           ...doc,
           storageUrl,
+          pageUrls,
           savedAt: s.savedAt,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
