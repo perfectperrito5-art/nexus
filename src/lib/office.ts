@@ -284,12 +284,31 @@ function wTable(tbl: Element): string {
   for (const tr of Array.from(tbl.children).filter((c) => c.localName === "tr")) {
     const cells = Array.from(tr.children)
       .filter((c) => c.localName === "tc")
-      .map((tc) =>
-        Array.from(tc.getElementsByTagNameNS(W_NS, "p"))
-          .map((p) => wInline(p).trim().replace(/\n+/g, " "))
-          .filter(Boolean)
-          .join(" "),
-      );
+      .map((tc) => {
+        // Direct paragraphs and nested tables each keep their own line —
+        // a cell holding "Q3 (5 marks)\na) 12  b) 24" must not mush into
+        // one run-on line.
+        const blocks = Array.from(tc.children).flatMap((child) => {
+          if (child.localName === "p") {
+            const t = wInline(child).trim().replace(/\n+/g, "\n");
+            return t ? [t] : [];
+          }
+          if (child.localName === "tbl") {
+            const t = wTable(child).trim();
+            return t ? [t] : [];
+          }
+          return [];
+        });
+        // Content controls wrap their paragraphs — fall back to every
+        // paragraph in the cell when direct children yield nothing.
+        if (blocks.length === 0) {
+          for (const p of Array.from(tc.getElementsByTagNameNS(W_NS, "p"))) {
+            const t = wInline(p).trim().replace(/\n+/g, "\n");
+            if (t) blocks.push(t);
+          }
+        }
+        return blocks.join("\n");
+      });
     if (cells.some((c) => c.length > 0)) rows.push(cells.join("  |  "));
   }
   return rows.join("\n");
@@ -392,6 +411,54 @@ interface SlideBlock {
   text: string;
 }
 
+/** Maps a point from a shape's coordinate space onto the slide's. */
+type PointTransform = (x: number, y: number) => { x: number; y: number };
+
+const IDENTITY: PointTransform = (x, y) => ({ x, y });
+
+/**
+ * Compose a group's child→slide mapping with its parent's mapping.
+ *
+ * A `grpSp` places its children through its own `a:xfrm`: the group sits at
+ * `off`/`ext` on the slide, while its children live in the `chOff`/`chExt`
+ * child space. Without this mapping, a grouped title + bullets block is read
+ * at its *inner* coordinates and lands out of order in the converted deck —
+ * grouping is exactly how lecturers lay out slides, so this is what keeps a
+ * grouped deck reading in the same arrangement it was projected in.
+ */
+function groupTransform(grp: Element, parent: PointTransform): PointTransform {
+  const xfrm = Array.from(grp.children)
+    .find((c) => c.localName === "grpSpPr")
+    ?.getElementsByTagNameNS(A_NS, "xfrm")[0];
+  if (!xfrm) return parent;
+  const off = xfrm.getElementsByTagNameNS(A_NS, "off")[0];
+  const ext = xfrm.getElementsByTagNameNS(A_NS, "ext")[0];
+  const chOff = xfrm.getElementsByTagNameNS(A_NS, "chOff")[0];
+  const chExt = xfrm.getElementsByTagNameNS(A_NS, "chExt")[0];
+  if (!off || !ext || !chOff || !chExt) return parent;
+  const gx = parseFloat(off.getAttribute("x") ?? "0") || 0;
+  const gy = parseFloat(off.getAttribute("y") ?? "0") || 0;
+  const cx = parseFloat(ext.getAttribute("cx") ?? "0") || 0;
+  const cy = parseFloat(ext.getAttribute("cy") ?? "0") || 0;
+  const cox = parseFloat(chOff.getAttribute("x") ?? "0") || 0;
+  const coy = parseFloat(chOff.getAttribute("y") ?? "0") || 0;
+  const ccx = parseFloat(chExt.getAttribute("cx") ?? "0") || 0;
+  const ccy = parseFloat(chExt.getAttribute("cy") ?? "0") || 0;
+  const sx = ccx !== 0 ? cx / ccx : 1;
+  const sy = ccy !== 0 ? cy / ccy : 1;
+  return (x, y) => parent(gx + (x - cox) * sx, gy + (y - coy) * sy);
+}
+
+/** Read a shape's position from its `a:xfrm/a:off`, in its local space. */
+function shapeOffset(el: Element): { x: number; y: number } {
+  const off = el.getElementsByTagNameNS(A_NS, "off")[0];
+  if (!off) return { x: 0, y: 0 };
+  return {
+    x: parseFloat(off.getAttribute("x") ?? "0") || 0,
+    y: parseFloat(off.getAttribute("y") ?? "0") || 0,
+  };
+}
+
 /** Pull "a:r → a:t" text of one paragraph, skipping slide-number fields. */
 function pptxParagraphText(p: Element): string {
   const parts: string[] = [];
@@ -422,34 +489,40 @@ function pptxTableText(tbl: Element): string {
   return rows.join("\n");
 }
 
-/** Collect the text blocks of a shape tree with their on-slide position. */
-function collectSlideBlocks(parent: Element, blocks: SlideBlock[]): void {
+/**
+ * Collect the text blocks of a shape tree with their on-slide position.
+ * `toSlide` translates the current coordinate space (a group's child space)
+ * onto the slide, so nested shapes sort in with everything else exactly
+ * where they sit visually.
+ */
+function collectSlideBlocks(
+  parent: Element,
+  blocks: SlideBlock[],
+  toSlide: PointTransform = IDENTITY,
+): void {
   for (const child of Array.from(parent.children)) {
     switch (child.localName) {
       case "sp": {
-        const off = child.getElementsByTagNameNS(A_NS, "off")[0];
-        const y = off ? parseFloat(off.getAttribute("y") ?? "0") || 0 : 0;
-        const x = off ? parseFloat(off.getAttribute("x") ?? "0") || 0 : 0;
+        const pos = toSlide(shapeOffset(child).x, shapeOffset(child).y);
         const lines = Array.from(child.getElementsByTagNameNS(A_NS, "p"))
           .map((p) => pptxParagraphText(p))
           .filter(Boolean);
         if (lines.length > 0) {
-          blocks.push({ y, x, text: lines.join("\n") });
+          blocks.push({ y: pos.y, x: pos.x, text: lines.join("\n") });
         }
         break;
       }
       case "graphicFrame": {
-        const off = child.getElementsByTagNameNS(A_NS, "off")[0];
-        const y = off ? parseFloat(off.getAttribute("y") ?? "0") || 0 : 0;
+        const pos = toSlide(shapeOffset(child).x, shapeOffset(child).y);
         const tbl = child.getElementsByTagNameNS(A_NS, "tbl")[0];
         const text = tbl ? pptxTableText(tbl) : "";
-        if (text) blocks.push({ y, x: 0, text });
+        if (text) blocks.push({ y: pos.y, x: pos.x, text });
         break;
       }
       case "grpSp": {
-        // Grouped shapes carry their own offsets — recurse and sort them in
-        // with everything else so groups keep their visual position.
-        collectSlideBlocks(child, blocks);
+        // Grouped shapes live in the group's child coordinate space — map
+        // them onto the slide before sorting them in with the rest.
+        collectSlideBlocks(child, blocks, groupTransform(child, toSlide));
         break;
       }
       default:
@@ -461,8 +534,9 @@ function collectSlideBlocks(parent: Element, blocks: SlideBlock[]): void {
 /**
  * Extract the per-slide text of a .pptx. Blocks are ordered by their
  * position on the slide (top → bottom, left → right) instead of the file's
- * authoring order, so a converted deck reads in the same arrangement the
- * lecturer projected.
+ * authoring order, with grouped shapes mapped through their group's
+ * transform, so a converted deck reads in the same arrangement the lecturer
+ * projected.
  */
 export function pptxToText(zip: Map<string, Uint8Array>): string | null {
   const slideKeys = [...zip.keys()]

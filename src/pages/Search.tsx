@@ -21,6 +21,18 @@ import {
 } from "lucide-react";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
+
+/** Keep the search box in step with the URL (previous-search chips, back/forward). */
+function useSyncedSearchValue(value: string): [string, (v: string) => void] {
+  const [typed, setTyped] = useState(value);
+  if (value !== typed && value.trim() !== typed.trim()) {
+    // Guarded render-phase adjustment — the sanctioned pattern for state
+    // derived from props, so picking a previous search (or pressing Back)
+    // updates the box on the very render that changed the URL.
+    setTyped(value);
+  }
+  return [typed, setTyped];
+}
 import { useNavigate, useSearchParams } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -156,12 +168,7 @@ export default function Search() {
       >
         <div className="relative flex-1">
           <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            name="q"
-            defaultValue={q}
-            placeholder="Try “DBMS past paper” or “Calculus notes”…"
-            className="pl-9"
-          />
+          <SearchInput initial={q} />
         </div>
         <Button type="submit">Search</Button>
       </form>
@@ -315,6 +322,24 @@ export default function Search() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The search text box. `initial` is the live URL query: picking a chip from
+ * "Previous searches" (or navigating Back/Forward) rewrites the URL, and this
+ * mirrors the change into the box — it used to keep the stale typed text.
+ */
+function SearchInput({ initial }: { initial: string }) {
+  const [value, setValue] = useSyncedSearchValue(initial);
+  return (
+    <Input
+      name="q"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      placeholder="Try “DBMS past paper” or “Calculus notes”…"
+      className="pl-9"
+    />
   );
 }
 
