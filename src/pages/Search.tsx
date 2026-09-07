@@ -21,18 +21,6 @@ import {
 } from "lucide-react";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
-
-/** Keep the search box in step with the URL (previous-search chips, back/forward). */
-function useSyncedSearchValue(value: string): [string, (v: string) => void] {
-  const [typed, setTyped] = useState(value);
-  if (value !== typed && value.trim() !== typed.trim()) {
-    // Guarded render-phase adjustment — the sanctioned pattern for state
-    // derived from props, so picking a previous search (or pressing Back)
-    // updates the box on the very render that changed the URL.
-    setTyped(value);
-  }
-  return [typed, setTyped];
-}
 import { useNavigate, useSearchParams } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -327,16 +315,25 @@ export default function Search() {
 
 /**
  * The search text box. `initial` is the live URL query: picking a chip from
- * "Previous searches" (or navigating Back/Forward) rewrites the URL, and this
- * mirrors the change into the box — it used to keep the stale typed text.
+ * "Previous searches" (or navigating Back/Forward) rewrites the URL, and the
+ * box mirrors it. Tracking the last mirrored URL value keeps typing safe:
+ * the URL legitimately differs from the box while typing (results refresh
+ * on submit), so syncing on that difference would wipe every keystroke.
  */
 function SearchInput({ initial }: { initial: string }) {
-  const [value, setValue] = useSyncedSearchValue(initial);
+  const [typed, setTyped] = useState(initial);
+  const [mirrored, setMirrored] = useState(initial);
+  if (mirrored !== initial) {
+    // Guarded render-phase adjustment — the project's sanctioned pattern for
+    // state derived from props (same as syncedSearchKey in this file).
+    setMirrored(initial);
+    setTyped(initial);
+  }
   return (
     <Input
       name="q"
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
+      value={typed}
+      onChange={(e) => setTyped(e.target.value)}
       placeholder="Try “DBMS past paper” or “Calculus notes”…"
       className="pl-9"
     />
