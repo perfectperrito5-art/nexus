@@ -2,9 +2,14 @@
  * Reads Word / PowerPoint / HTML files directly in the browser — no external
  * conversion service, no downloads. docx and pptx are zip archives, so we
  * parse the central directory ourselves and inflate the XML we need (the
- * platform's native DecompressionStream). Layout fidelity is lost, but the
- * content — which is what a student studies — comes through cleanly.
+ * platform's native DecompressionStream). Layout fidelity isn't pixel-perfect,
+ * but the content — headings, lists, tables and slide lines included — comes
+ * through in reading order, so a converted file still *reads* like the
+ * original document.
  */
+
+const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
 async function inflateRaw(
   data: Uint8Array<ArrayBuffer>,
@@ -67,9 +72,124 @@ export async function readZipEntries(
   return entries;
 }
 
-const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+/* ============================== .docx ============================== */
 
-/** Extract the paragraph text of a .docx (word/document.xml). */
+/**
+ * Concatenate the readable text of a paragraph/run subtree in document
+ * order, honouring tabs and line breaks, and skipping property-only and
+ * field-instruction elements so invisible markup never leaks into the text.
+ */
+function wInline(el: Element): string {
+  let out = "";
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === 3) {
+      out += node.textContent ?? "";
+      continue;
+    }
+    if (node.nodeType !== 1) continue;
+    const child = node as Element;
+    switch (child.localName) {
+      case "t":
+        out += child.textContent ?? "";
+        break;
+      case "tab":
+        out += "\t";
+        break;
+      case "br":
+      case "cr":
+        out += "\n";
+        break;
+      // Property containers and field plumbing carry no visible text.
+      case "pPr":
+      case "rPr":
+      case "sectPr":
+      case "delText":
+      case "instrText":
+        break;
+      default:
+        // Runs, hyperlinks, smart tags, field results… keep walking.
+        out += wInline(child);
+    }
+  }
+  return out;
+}
+
+/** Classify a paragraph: its text, whether it's a heading / list item. */
+function wParagraph(p: Element): { text: string; heading: boolean; bullet: boolean } {
+  const pPr = Array.from(p.children).find((c) => c.localName === "pPr");
+  const style = pPr
+    ? Array.from(pPr.children).find((c) => c.localName === "pStyle")
+    : undefined;
+  const val = style?.getAttribute("w:val") ?? "";
+  const heading =
+    /^Heading\d$/i.test(val) || val === "Title" || val === "Subtitle";
+  const bullet =
+    !!pPr && Array.from(pPr.children).some((c) => c.localName === "numPr");
+  return { text: wInline(p), heading, bullet };
+}
+
+/** Render a table as aligned rows: cell | cell | cell (with a blank line). */
+function wTable(tbl: Element): string {
+  const rows: string[] = [];
+  for (const tr of Array.from(tbl.children).filter((c) => c.localName === "tr")) {
+    const cells = Array.from(tr.children)
+      .filter((c) => c.localName === "tc")
+      .map((tc) =>
+        Array.from(tc.getElementsByTagNameNS(W_NS, "p"))
+          .map((p) => wInline(p).trim())
+          .filter(Boolean)
+          .join(" "),
+      );
+    if (cells.some((c) => c.length > 0)) rows.push(cells.join("  |  "));
+  }
+  return rows.join("\n");
+}
+
+/** Walk the document body in order: paragraphs, tables, content controls. */
+function wBodyText(body: Element): string {
+  const out: string[] = [];
+  const walk = (parent: Element) => {
+    for (const child of Array.from(parent.children)) {
+      switch (child.localName) {
+        case "p": {
+          const { text, heading, bullet } = wParagraph(child);
+          const t = text.trim();
+          if (!t) {
+            out.push(""); // keep paragraph spacing
+          } else {
+            const line = bullet ? `• ${t}` : t;
+            // Headings get a trailing blank line so sections separate
+            // visually, exactly like the original document's spacing.
+            out.push(heading ? `${line}\n` : line);
+          }
+          break;
+        }
+        case "tbl": {
+          const t = wTable(child);
+          if (t) out.push(`${t}\n`);
+          break;
+        }
+        case "sdt": {
+          // Content controls (common in templates) wrap more paragraphs.
+          const content = Array.from(child.children).find(
+            (c) => c.localName === "sdtContent",
+          );
+          if (content) walk(content);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  };
+  walk(body);
+  return out
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Extract the body text of a .docx (word/document.xml). */
 export function docxToText(zip: Map<string, Uint8Array>): string | null {
   const entry = zip.get("word/document.xml");
   if (!entry) return null;
@@ -77,36 +197,15 @@ export function docxToText(zip: Map<string, Uint8Array>): string | null {
     new TextDecoder("utf-8").decode(entry),
     "application/xml",
   );
-  const paras = Array.from(doc.getElementsByTagNameNS(W_NS, "p"));
-  if (paras.length === 0) return null;
-  const lines = paras.map((p) => {
-    const parts: string[] = [];
-    for (const node of Array.from(p.childNodes)) {
-      if (node.nodeType !== 1) continue;
-      const el = node as Element;
-      const local = el.localName;
-      if (local === "t") parts.push(el.textContent ?? "");
-      else if (local === "tab") parts.push("\t");
-      else if (local === "br") parts.push("\n");
-      else if (local === "pPr") {
-        /* formatting — skip */
-      } else {
-        const t = Array.from(el.getElementsByTagNameNS(W_NS, "t"))
-          .map((x) => x.textContent ?? "")
-          .join("");
-        if (t) parts.push(t);
-      }
-    }
-    return parts.join("");
-  });
-  return lines
-    .join("\n")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  const body = doc.getElementsByTagNameNS(W_NS, "body")[0];
+  if (!body) return null;
+  const text = wBodyText(body);
+  return text.length > 0 ? text : null;
 }
 
-/** Extract per-slide text of a .pptx (ppt/slides/slideN.xml). */
+/* ============================== .pptx ============================== */
+
+/** Extract the per-slide text of a .pptx, one line per paragraph. */
 export function pptxToText(zip: Map<string, Uint8Array>): string | null {
   const slideKeys = [...zip.keys()]
     .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
@@ -122,24 +221,68 @@ export function pptxToText(zip: Map<string, Uint8Array>): string | null {
       decoder.decode(zip.get(key)!),
       "application/xml",
     );
-    const texts: string[] = [];
-    for (const el of Array.from(doc.getElementsByTagName("*"))) {
-      if (el.localName === "t") {
-        const t = el.textContent?.trim();
-        if (t) texts.push(t);
+    // Each a:p is one paragraph on the slide (a bullet line, a caption…);
+    // keeping them as separate lines preserves the slide's arrangement
+    // instead of mushing everything into one run-on line.
+    const lines: string[] = [];
+    for (const p of Array.from(doc.getElementsByTagNameNS(A_NS, "p"))) {
+      const parts: string[] = [];
+      for (const t of Array.from(p.getElementsByTagNameNS(A_NS, "t"))) {
+        parts.push(t.textContent ?? "");
       }
+      const line = parts.join("").replace(/\s+/g, " ").trim();
+      if (line) lines.push(line);
     }
-    return `— Slide ${i + 1} —\n${texts.join(" ")}`;
+    return `— Slide ${i + 1} —\n${lines.join("\n")}`;
   });
   return slides.join("\n\n").trim();
 }
 
-/** Strip an HTML file down to its readable text. */
+/* =============================== HTML =============================== */
+
+const BLOCK_TAGS = new Set([
+  "p", "div", "section", "article", "header", "footer", "main", "aside",
+  "nav", "blockquote", "pre", "ul", "ol", "li", "table", "tr", "hgroup",
+  "figure", "figcaption", "form", "fieldset", "address", "dl", "dt", "dd",
+]);
+const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+
+/** Strip an HTML file down to readable text, preserving block structure. */
 export function htmlToText(html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const body = doc.body;
-  if (!body) return "";
-  return (body.innerText ?? "")
+  doc.querySelectorAll("script,style,noscript,template,head").forEach((el) => el.remove());
+  const walk = (node: Node): string => {
+    let out = "";
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 3) {
+        out += (child.textContent ?? "").replace(/\s+/g, " ");
+      } else if (child.nodeType === 1) {
+        const el = child as Element;
+        const tag = el.tagName.toLowerCase();
+        if (tag === "br") {
+          out += "\n";
+          continue;
+        }
+        if (tag === "hr") {
+          out += "\n\n";
+          continue;
+        }
+        const inner = walk(el);
+        if (HEADING_TAGS.has(tag)) {
+          const t = inner.trim();
+          if (t) out += `\n${t}\n\n`;
+        } else if (BLOCK_TAGS.has(tag)) {
+          const t = inner.trim();
+          if (t) out += `\n${t}\n`;
+        } else {
+          out += inner;
+        }
+      }
+    }
+    return out;
+  };
+  const root = doc.body ?? doc.documentElement;
+  return (root ? walk(root) : "")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

@@ -12,9 +12,15 @@ import {
 import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
-import { FileSearch, Search as SearchIcon, SlidersHorizontal } from "lucide-react";
+import {
+  FileSearch,
+  History,
+  Search as SearchIcon,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useQuery } from "convex/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +32,39 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "most-saved", label: "Most saved" },
 ];
 
+/* ===================== Previous searches (history) ===================== */
+
+const HISTORY_KEY = "nexus:search-history:v1";
+const HISTORY_MAX = 12; // room to grow well past five
+
+interface SearchHistoryItem {
+  q: string;
+  category: string;
+  course: string;
+  at: number;
+}
+
+const historyKeyOf = (h: Pick<SearchHistoryItem, "q" | "category" | "course">) =>
+  `${h.q.toLowerCase()}|${h.category}|${h.course}`;
+
+function loadHistory(): SearchHistoryItem[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as SearchHistoryItem[]).slice(0, HISTORY_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(items: SearchHistoryItem[]) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+  } catch {
+    // storage unavailable — history is best-effort
+  }
+}
+
 export default function Search() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -34,15 +73,21 @@ export default function Search() {
   const course = params.get("course") ?? "";
   const sort = (params.get("sort") ?? "recent") as Sort;
 
+  // The listings below are the member's *search results* — they only load
+  // while an actual search/filter is active. With nothing typed, the page
+  // shows the previous-search history instead of stale documents.
+  const hasActiveSearch = !!(q.trim() || category || course);
   const docs = usePersistentQuery(
     api.documents.listDocuments,
-    {
-      q: q || undefined,
-      category: category || undefined,
-      course: course || undefined,
-      sort,
-      limit: 60,
-    },
+    hasActiveSearch
+      ? {
+          q: q || undefined,
+          category: category || undefined,
+          course: course || undefined,
+          sort,
+          limit: 60,
+        }
+      : "skip",
     "search-results",
   );
 
@@ -63,6 +108,32 @@ export default function Search() {
     }
     setParams(next, { replace: true });
   };
+
+  // Remember each search as it happens (most recent first, deduped).
+  const [history, setHistory] = useState<SearchHistoryItem[]>(loadHistory);
+  const searchKey = hasActiveSearch ? historyKeyOf({ q, category, course }) : null;
+  const [syncedSearchKey, setSyncedSearchKey] = useState<string | null>(searchKey);
+  if (searchKey && searchKey !== syncedSearchKey) {
+    // Guarded render-phase adjustment — the project's sanctioned pattern.
+    setSyncedSearchKey(searchKey);
+    setHistory((prev) => {
+      if (prev[0] && historyKeyOf(prev[0]) === searchKey) return prev;
+      const rest = prev.filter((h) => historyKeyOf(h) !== searchKey);
+      return [
+        { q: q.trim(), category, course, at: Date.now() },
+        ...rest,
+      ].slice(0, HISTORY_MAX);
+    });
+  }
+  // Persist to the device (external write only — no state churn).
+  useEffect(() => {
+    saveHistory(history);
+  }, [history]);
+
+  const removeHistoryItem = (item: SearchHistoryItem) => {
+    setHistory((prev) => prev.filter((h) => historyKeyOf(h) !== historyKeyOf(item)));
+  };
+  const clearHistory = () => setHistory([]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -148,8 +219,68 @@ export default function Search() {
         </div>
       </div>
 
-      {/* Results */}
-      {!docs ? (
+      {/* Previous searches — the member's own history, one tap to re-run */}
+      {history.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <History className="size-3.5" /> Previous searches
+            </p>
+            <button
+              type="button"
+              onClick={clearHistory}
+              className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Clear
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {history.map((h) => {
+              const cat = CATEGORIES.find((c) => c.value === h.category)?.label;
+              return (
+                <span
+                  key={historyKeyOf(h)}
+                  className="inline-flex items-center overflow-hidden rounded-full border border-border bg-card text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update({ q: h.q, category: h.category, course: h.course })
+                    }
+                    className="flex items-center gap-1.5 px-3 py-1.5 transition-colors hover:bg-muted"
+                  >
+                    <SearchIcon className="size-3 text-muted-foreground" />
+                    <span className="font-medium text-foreground">{h.q || "All documents"}</span>
+                    {cat && <span className="text-muted-foreground">· {cat}</span>}
+                    {h.course && <span className="text-muted-foreground">· {h.course}</span>}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove “${h.q || "All documents"}” from history`}
+                    onClick={() => removeHistoryItem(h)}
+                    className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-destructive"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Results — only the documents the member actually searched for */}
+      {!hasActiveSearch ? (
+        <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-14 text-center">
+          <FileSearch className="size-10 text-muted-foreground" />
+          <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
+          <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+            Type above — a course code, a topic, a lecturer&apos;s name — and every
+            matching past paper, note or book appears here. Your searches are kept
+            under “Previous searches” so you can return to them in one tap.
+          </p>
+        </div>
+      ) : !docs ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="paper-card rounded-xl p-4">
