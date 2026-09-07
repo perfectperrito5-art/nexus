@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { softBg, type StudyAnnotation } from "./annotations";
-import { MessageSquarePlus, MessageSquareText, Trash2 } from "lucide-react";
+import { ChatsCircle, ChatText, Trash } from "@phosphor-icons/react";
 import { useState } from "react";
 import { timeAgo } from "@/lib/constants";
 
@@ -69,7 +69,7 @@ export function AnnotationsPanel({
                       style={{ background: a.color ? softBg(a.color, 1) : "#fde047" }}
                     />
                   ) : (
-                    <MessageSquareText className="size-3" />
+                    <ChatText className="size-3" />
                   )}
                   <button
                     type="button"
@@ -92,7 +92,7 @@ export function AnnotationsPanel({
                     className="rounded-md p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
                     title={offline ? "Go online to delete" : "Delete note"}
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash className="size-3.5" />
                   </button>
                 )}
               </div>
@@ -139,7 +139,7 @@ export function AnnotationsPanel({
           </div>
         ) : (
           <Button variant="outline" size="sm" className="w-full" onClick={() => setOpen(true)}>
-            <MessageSquarePlus className="mr-1.5 size-3.5" /> Add a note
+            <ChatsCircle className="mr-1.5 size-3.5" /> Add a note
           </Button>
         )}
       </div>

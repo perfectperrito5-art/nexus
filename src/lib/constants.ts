@@ -1,19 +1,22 @@
 import {
   AlignLeft,
   BookOpen,
-  CheckCircle2,
+  CheckCircle,
   FileText,
   GraduationCap,
   ListChecks,
-  NotebookPen,
-  SquarePen,
+  Notebook,
+  PencilLine,
   Star,
   Users,
-  Sparkles,
+  Sparkle,
   ShieldCheck,
   Crown,
-  type LucideIcon,
-} from "lucide-react";
+  type IconProps,
+} from "@phosphor-icons/react";
+import type { ElementType } from "react";
+
+type NexusIcon = ElementType<IconProps>;
 
 export const APP_NAME = "Nexus";
 export const APP_TAGLINE = "One campus. One study hub.";
@@ -51,22 +54,22 @@ export const CATEGORIES: {
   value: DocCategory;
   label: string;
   hint: string;
-  icon: LucideIcon;
+  icon: NexusIcon;
   color: string;
 }[] = [
   {
     value: "past-paper",
     label: "Past Papers",
     hint: "Previous exams & tests",
-    icon: NotebookPen,
-    color: "#b45309",
+    icon: Notebook,
+    color: "#b08a3e",
   },
   {
     value: "reference-book",
     label: "Reference Books",
     hint: "Textbooks & handbooks",
     icon: BookOpen,
-    color: "#1c5d3d",
+    color: "#1a5240",
   },
   {
     value: "lecture-notes",
@@ -80,7 +83,7 @@ export const CATEGORIES: {
     label: "Other",
     hint: "Anything academic",
     icon: FileText,
-    color: "#7a3e6d",
+    color: "#7a5a8d",
   },
 ];
 
@@ -97,7 +100,7 @@ export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
 
 export const BADGE_META: Record<
   BadgeKind,
-  { label: string; icon: LucideIcon; chip: string; dot: string }
+  { label: string; icon: NexusIcon; chip: string; dot: string }
 > = {
   student: {
     label: "Student",
@@ -108,7 +111,7 @@ export const BADGE_META: Record<
   cr: {
     label: "CR",
     icon: Star,
-    chip: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    chip: "bg-[#f0e2c4]/40 text-[#b08a3e] dark:bg-[#b08a3e]/15 dark:text-[#d4c080]",
     dot: "#f59e0b",
   },
   lecturer: {
@@ -125,7 +128,7 @@ export const BADGE_META: Record<
   },
   custom: {
     label: "Custom",
-    icon: Sparkles,
+    icon: Sparkle,
     chip: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300",
     dot: "#f43f5e",
   },
@@ -134,11 +137,11 @@ export const BADGE_META: Record<
 export type ThemeId = "light" | "dark" | "golden" | "neon" | "kiut";
 
 export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }[] = [
-  { id: "light", label: "Paper", sub: "Bright notebook", swatch: "#f6f1e3" },
-  { id: "dark", label: "Midnight", sub: "Night study", swatch: "#16130c" },
-  { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#f2b705" },
-  { id: "neon", label: "Neon", sub: "Digital club", swatch: "#33ff88" },
-  { id: "kiut", label: "KIUT", sub: "Campus green & gold", swatch: "#14532d" },
+  { id: "light", label: "Paper", sub: "Bright notebook", swatch: "#f5f0e3" },
+  { id: "dark", label: "Midnight", sub: "Night study", swatch: "#111a15" },
+  { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#d4a83a" },
+  { id: "neon", label: "Neon", sub: "Digital club", swatch: "#a8ff3e" },
+  { id: "kiut", label: "KIUT", sub: "Campus green & gold", swatch: "#1a4d3c" },
 ];
 
 /* Question bank authoring. The author picks a font + paper background and
@@ -161,18 +164,18 @@ export const BANK_BACKGROUNDS: { id: string; label: string; sub: string }[] = [
 
 export const QUESTION_TYPE_META: Record<
   string,
-  { label: string; hint: string; icon: LucideIcon }
+  { label: string; hint: string; icon: NexusIcon }
 > = {
   mcq: { label: "Multiple choice", hint: "Pick one correct answer", icon: ListChecks },
-  "true-false": { label: "True / False", hint: "Is the statement correct?", icon: CheckCircle2 },
-  "fill-blank": { label: "Fill in the blank", hint: "Type the missing word(s)", icon: SquarePen },
+  "true-false": { label: "True / False", hint: "Is the statement correct?", icon: CheckCircle },
+  "fill-blank": { label: "Fill in the blank", hint: "Type the missing word(s)", icon: PencilLine },
   "short-answer": { label: "Short answer", hint: "Write a short response", icon: AlignLeft },
-  essay: { label: "Essay", hint: "Open-ended with guiding points", icon: NotebookPen },
+  essay: { label: "Essay", hint: "Open-ended with guiding points", icon: Notebook },
 };
 
 export const ROLE_META: Record<
   string,
-  { label: string; icon: LucideIcon; chip: string }
+  { label: string; icon: NexusIcon; chip: string }
 > = {
   superadmin: {
     label: "Super Admin",

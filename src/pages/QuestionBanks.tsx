@@ -6,15 +6,15 @@ import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { timeAgo } from "@/lib/constants";
 import {
-  BookMarked,
-  CheckCircle2,
+  BookmarkSimple,
+  CheckCircle,
   Eye,
   GraduationCap,
-  PenLine,
+  PencilSimple,
   Plus,
-  Search,
-  Sparkles,
-} from "lucide-react";
+  MagnifyingGlass,
+  Sparkle,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -48,14 +48,14 @@ export default function QuestionBanks() {
         </Button>
       </header>
 
-      {/* Search */}
+      {/* MagnifyingGlass */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-52 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
-          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search banks, courses, modules…"
+            placeholder="MagnifyingGlass banks, courses, modules…"
             className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
@@ -92,7 +92,7 @@ export default function QuestionBanks() {
             </EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => navigate("/bank/new")}>
-            <PenLine className="mr-2 size-4" /> Create the first one
+            <PencilSimple className="mr-2 size-4" /> Create the first one
           </Button>
         </Empty>
       ) : (
@@ -105,7 +105,7 @@ export default function QuestionBanks() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                  <Sparkles className="size-3" /> {bank.course}
+                  <Sparkle className="size-3" /> {bank.course}
                 </span>
                 {bank.module && (
                   <span className="truncate text-[11px] text-muted-foreground">{bank.module}</span>
@@ -123,10 +123,10 @@ export default function QuestionBanks() {
               </div>
               <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <CheckCircle2 className="size-3" /> {bank.questionCount} questions
+                  <CheckCircle className="size-3" /> {bank.questionCount} questions
                 </span>
                 <span className="flex items-center gap-1">
-                  <BookMarked className="size-3" /> {bank.saveCount}
+                  <BookmarkSimple className="size-3" /> {bank.saveCount}
                 </span>
                 <span className="flex items-center gap-1">
                   <Eye className="size-3" /> {bank.views}

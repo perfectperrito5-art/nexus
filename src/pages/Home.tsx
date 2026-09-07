@@ -11,17 +11,19 @@ import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  BookOpenCheck,
+  BookOpen,
+  Books,
+  Clock,
   Feather,
   Flame,
   GraduationCap,
   Hourglass,
-  LayoutDashboard,
-  Search,
-  Sparkles,
-  TrendingUp,
+  MagnifyingGlass,
+  Notebook,
+  Sparkle,
+  TrendUp,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -87,16 +89,11 @@ export default function Home() {
   const settings = useQuery(api.settings.getPublicSettings);
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
 
-  // Digest cadence: at most once every 3 days (~2x/week), decided once per
-  // session via a lazy state initializer (the sanctioned way to read
-  // device storage + the clock on first render).
   const [digestDue] = useState(() => {
     const seenAt = readDigestLastSeen();
     return seenAt === null || Date.now() - seenAt >= 3 * 86400000;
   });
 
-  // Weekly digest: shown at most once every 3 days (~2x/week), only when the
-  // admin has the digest switched on and there's fresh content to report.
   const [weekThreshold] = useState(() => Date.now() - 7 * 86400000);
   const newThisWeek = useMemo(
     () => (recent ?? []).filter((d) => d.createdAt >= weekThreshold),
@@ -128,9 +125,9 @@ export default function Home() {
   })();
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8">
       {/* ===== Welcome hero ===== */}
-      <section className="paper-card notebook-margin relative overflow-hidden rounded-2xl px-6 py-8 sm:px-8">
+      <section className="paper-card notebook-margin relative overflow-hidden px-6 py-8 sm:px-8">
         <div className="ruled pointer-events-none absolute inset-0 opacity-50" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
@@ -151,12 +148,12 @@ export default function Home() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
               {user?.course && (
-                <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <span className="pill border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                   {user.course}
                 </span>
               )}
               {user?.regNumber && (
-                <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <span className="pill border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                   {user.regNumber}
                 </span>
               )}
@@ -169,9 +166,9 @@ export default function Home() {
                 e.preventDefault();
                 navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
               }}
-              className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30"
+              className="flex items-center gap-2 rounded-[12px_12px_5px_5px] border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30"
             >
-              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -183,7 +180,7 @@ export default function Home() {
               </Button>
             </form>
             <Button variant="outline" onClick={() => navigate("/upload")}>
-              <Sparkles className="mr-2 size-4" />
+              <Sparkle className="mr-2 size-4" weight="duotone" />
               Upload a file
             </Button>
           </div>
@@ -195,7 +192,7 @@ export default function Home() {
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background p-5"
+          className="arch-card relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background p-5"
         >
           <button
             type="button"
@@ -205,17 +202,17 @@ export default function Home() {
           >
             <X className="size-4" />
           </button>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-            <Sparkles className="size-3.5" /> This week in your courses
-          </p>
-          <h2 className="mt-1.5 font-serif text-xl font-bold tracking-tight">
+          <div className="chapter-header mb-3">
+            <span className="chapter-kicker">This week in your courses</span>
+          </div>
+          <h2 className="font-serif text-xl font-bold tracking-tight">
             {myCourseNew.length > 0
               ? `${newThisWeek.length} new materials hit Academix — ${myCourseNew.length} for ${user?.course}.`
               : `${newThisWeek.length} new materials landed in Academix this week.`}
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
             {myCourseNew.length > 0
-              ? `Start with “${myCourseNew[0].title}” — fresh for your course, readable online, savable offline.`
+              ? `Start with "${myCourseNew[0].title}" — fresh for your course, readable online, savable offline.`
               : "Browse what's fresh below — past papers, notes and books uploaded by fellow members."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -237,102 +234,87 @@ export default function Home() {
         </motion.section>
       )}
 
-      {/* ===== Continue reading ===== */}
-      {myRecent && myRecent.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <BookOpenCheck className="size-6 text-primary" /> Continue reading
-              </h2>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {myRecent.map((row, i) => (
-              <motion.button
-                key={row.doc._id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-                onClick={() =>
-                  navigate(
-                    `/doc/${row.doc._id}${row.page > 1 ? `?page=${row.page}` : ""}`,
-                  )
-                }
-                className="paper-card group flex flex-col gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
-              >
-                <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
-                  {row.page > 0 ? `Page ${row.page}` : "Reading"}
-                </span>
-                <h3 className="line-clamp-2 font-serif text-sm font-semibold leading-snug group-hover:text-primary">
-                  {row.doc.title}
-                </h3>
-                <p className="mt-auto line-clamp-1 text-[11px] font-semibold text-primary">
-                  {courseLabels(
-                    (row.doc as { courseIds?: string[] }).courseIds?.length
-                      ? (row.doc as { courseIds: string[] }).courseIds
-                      : [row.doc.course],
-                  ).join(" · ")}
-                </p>
-                <span className="text-[10px] text-muted-foreground/70">
-                  {timeAgo(row.updatedAt)}
-                </span>
-              </motion.button>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* ===== Continue reading + Question banks — 2-col bento ===== */}
+      {(myRecent?.length ?? 0) > 0 || (banks && banks.length > 0) ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          {/* Continue reading — 3 cols */}
+          {myRecent && myRecent.length > 0 && (
+            <section className="lg:col-span-3">
+              <div className="chapter-header mb-4">
+                <span className="chapter-kicker">Pick up where you left off</span>
+                <h2 className="chapter-title">Continue reading</h2>
+                <div className="chapter-rule" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {myRecent.map((row, i) => (
+                  <motion.button
+                    key={row.doc._id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04 }}
+                    onClick={() =>
+                      navigate(
+                        `/doc/${row.doc._id}${row.page > 1 ? `?page=${row.page}` : ""}`,
+                      )
+                    }
+                    className="arch-card-sm group flex flex-col gap-2 p-4 text-left transition-all hover:-translate-y-0.5"
+                  >
+                    <span className="pill inline-flex w-fit items-center gap-1 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                      {row.page > 0 ? `Page ${row.page}` : "Reading"}
+                    </span>
+                    <h3 className="line-clamp-2 font-serif text-sm font-semibold leading-snug group-hover:text-primary">
+                      {row.doc.title}
+                    </h3>
+                    <p className="mt-auto line-clamp-1 text-[11px] font-semibold text-primary">
+                      {courseLabels(
+                        (row.doc as { courseIds?: string[] }).courseIds?.length
+                          ? (row.doc as { courseIds: string[] }).courseIds
+                          : [row.doc.course],
+                      ).join(" · ")}
+                    </p>
+                    <span className="text-[10px] text-muted-foreground/70">
+                      {timeAgo(row.updatedAt)}
+                    </span>
+                  </motion.button>
+                ))}
+              </div>
+            </section>
+          )}
 
-      {/* ===== Question banks ===== */}
-      <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent/10 via-background to-background p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent">
-            <GraduationCap className="size-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-xl font-bold tracking-tight">Question banks</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Revision papers written by students and lecturers for your courses.
-              Quiz yourself, or author one and become the lecturer your course needs.
-            </p>
-            {banks && banks.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
+          {/* Question banks — 2 cols */}
+          {banks && banks.length > 0 && (
+            <section className="lg:col-span-2">
+              <div className="chapter-header mb-4">
+                <span className="chapter-kicker">Test yourself</span>
+                <h2 className="chapter-title">Question banks</h2>
+                <div className="chapter-rule" />
+              </div>
+              <div className="arch-card flex flex-col gap-3 p-4">
                 {banks.map((b) => (
                   <button
                     key={b._id}
                     onClick={() => navigate(`/bank/${b._id}`)}
-                    className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-ring"
+                    className="flex items-center gap-3 rounded-[10px_10px_4px_4px] border border-border bg-background/50 px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-ring"
                   >
-                    {b.title.length > 28 ? `${b.title.slice(0, 28)}…` : b.title}
+                    <Notebook className="size-4 shrink-0 text-accent" weight="duotone" />
+                    <span className="line-clamp-1">{b.title.length > 28 ? `${b.title.slice(0, 28)}…` : b.title}</span>
                   </button>
                 ))}
+                <Button onClick={() => navigate("/banks")} variant="outline" size="sm" className="mt-1">
+                  Browse all banks
+                </Button>
               </div>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Button onClick={() => navigate("/banks")} variant="outline">
-              Browse banks
-            </Button>
-            <Button onClick={() => navigate("/bank/new")}>
-              <Sparkles className="mr-2 size-4" /> Create one
-            </Button>
-          </div>
+            </section>
+          )}
         </div>
-      </section>
+      ) : null}
 
-      {/* ===== Categories ===== */}
+      {/* ===== Browse Academix — categories ===== */}
       <section>
-        <div className="mb-4 flex items-end justify-between">
-          <div>
-            <h2 className="font-serif text-2xl font-bold tracking-tight">Browse Academix</h2>
-            <p className="text-sm text-muted-foreground">What are you studying today?</p>
-          </div>
-          <button
-            onClick={() => navigate("/search")}
-            className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          >
-            View all <ArrowRight className="size-4" />
-          </button>
+        <div className="chapter-header mb-4">
+          <span className="chapter-kicker">Study material types</span>
+          <h2 className="chapter-title">Browse Academix</h2>
+          <div className="chapter-rule" />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {CATEGORIES.map((c, i) => (
@@ -342,16 +324,16 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               onClick={() => navigate(`/search?category=${c.value}`)}
-              className="paper-card group flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
+              className="arch-card-sm group flex flex-col items-start gap-2 p-4 text-left transition-all hover:-translate-y-0.5"
             >
               <span
-                className="flex size-9 items-center justify-center rounded-lg"
+                className="flex size-9 items-center justify-center rounded-[10px_10px_4px_4px]"
                 style={{
                   backgroundColor: `color-mix(in srgb, ${c.color} 14%, transparent)`,
                   color: c.color,
                 }}
               >
-                <c.icon className="size-5" />
+                <c.icon className="size-5" weight="duotone" />
               </span>
               <span className="font-serif text-base font-semibold leading-tight">{c.label}</span>
               <span className="text-xs text-muted-foreground">{c.hint}</span>
@@ -360,76 +342,65 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== For you (most saved in your courses) ===== */}
-      {forYou && forYou.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <Sparkles className="size-5 text-primary" />
-                {user?.course ? `Most saved in ${user.course}` : "Most saved across campus"}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                What your classmates save the most — usually worth a look.
-              </p>
+      {/* ===== For you + Trending — side by side ===== */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* For you */}
+        {forYou && forYou.length > 0 && (
+          <section>
+            <div className="chapter-header mb-4">
+              <span className="chapter-kicker">
+                {user?.course ? `In ${user.course}` : "Across campus"}</span>
+              <h2 className="chapter-title">Most saved</h2>
+              <div className="chapter-rule" />
+            </div>
+            <div className="flex flex-col gap-3">
+              {forYou.map((doc) => (
+                <DocumentCard key={doc._id} doc={doc} />
+              ))}
             </div>
             <button
               onClick={() => navigate("/search?sort=most-saved")}
-              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+              className="mt-3 flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
               More <ArrowRight className="size-4" />
             </button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {forYou.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
-            ))}
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* ===== Trending this week ===== */}
-      {trending && trending.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div className="flex items-center gap-2">
-              <Flame className="size-5 text-primary" />
-              <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
+        {/* Trending */}
+        {trending && trending.length > 0 && (
+          <section>
+            <div className="chapter-header mb-4">
+              <span className="chapter-kicker">Hot this week</span>
+              <h2 className="chapter-title">Trending</h2>
+              <div className="chapter-rule" />
+            </div>
+            <div className="flex flex-col gap-3">
+              {trending.map((doc) => (
+                <DocumentCard key={doc._id} doc={doc} />
+              ))}
             </div>
             <button
               onClick={() => navigate("/search?sort=popular")}
-              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+              className="mt-3 flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
               More <ArrowRight className="size-4" />
             </button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {trending.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
-            ))}
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
 
-      {/* ===== New this week / Fresh from the hub ===== */}
+      {/* ===== New this week ===== */}
       <section>
-        <div className="mb-4 flex items-end justify-between">
-          <div>
-            <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-              <TrendingUp className="size-5 text-primary" /> New this week
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              The latest uploads from members — {newThisWeek.length} this week
-              {myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""}.
-            </p>
-          </div>
-          <button
-            onClick={() => navigate("/search?sort=recent")}
-            className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          >
-            More <ArrowRight className="size-4" />
-          </button>
+        <div className="chapter-header mb-4">
+          <span className="chapter-kicker">Fresh from the hub</span>
+          <h2 className="chapter-title">New this week</h2>
+          <div className="chapter-rule" />
         </div>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {newThisWeek.length} uploads this week
+          {myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""}.
+        </p>
         {!recent ? (
           <DocGridSkeleton />
         ) : recent.length === 0 ? (
@@ -440,7 +411,7 @@ export default function Home() {
             onAction={() => navigate("/upload")}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {newThisWeek.slice(0, 3).map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
@@ -451,44 +422,44 @@ export default function Home() {
       </section>
 
       {/* ===== Literature Hub teaser ===== */}
-      <section className="paper-card relative overflow-hidden rounded-2xl border-dashed p-6 sm:p-8">
+      <section className="arch-card relative overflow-hidden border-dashed p-6 sm:p-8">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Feather className="size-6" />
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px_14px_6px_6px] bg-primary/10 text-primary">
+            <Feather className="size-6" weight="duotone" />
           </span>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-serif text-xl font-bold tracking-tight">Literature Hub</h2>
-              <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-accent">
+              <span className="pill bg-accent/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-accent">
                 Coming in v2
               </span>
             </div>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Poetry, quotations, novels and stories — the creative wing of Nexus.
-              It&apos;s being designed right now, so for v1 all your study energy
+              It's being designed right now, so for v1 all your study energy
               lives in Academix.
             </p>
           </div>
           <Button variant="outline" onClick={() => navigate("/literature")}>
-            See the preview <ArrowRight className="ml-2 size-4" />
+            Preview <ArrowRight className="ml-2 size-4" />
           </Button>
         </div>
       </section>
 
       {/* ===== Admin shortcut ===== */}
       {isStaff && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="arch-card-sm flex flex-col gap-3 border-border bg-muted/50 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <Hourglass className="size-5 text-muted-foreground" />
+            <Hourglass className="size-5 text-muted-foreground" weight="duotone" />
             <div>
               <p className="text-sm font-semibold">Admin workspace</p>
               <p className="text-xs text-muted-foreground">
-                Approvals, growth charts, members, finance &amp; settings.
+                Approvals, growth charts, members, finance & settings.
               </p>
             </div>
           </div>
           <Button onClick={() => navigate("/admin")}>
-            <LayoutDashboard className="mr-2 size-4" /> Open admin panel
+            Open admin panel <ArrowRight className="ml-2 size-4" />
           </Button>
         </section>
       )}
@@ -498,9 +469,9 @@ export default function Home() {
 
 function DocGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="paper-card rounded-xl p-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="arch-card-sm p-4">
           <Skeleton className="h-5 w-24" />
           <Skeleton className="mt-3 h-4 w-full" />
           <Skeleton className="mt-2 h-4 w-3/4" />
@@ -523,8 +494,7 @@ function EmptyState({
   onAction: () => void;
 }) {
   return (
-    <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-12 text-center">
-      <Search className="size-8 text-muted-foreground" />
+    <div className="arch-card flex flex-col items-center gap-3 border-dashed px-6 py-12 text-center">
       <h3 className="font-serif text-lg font-semibold">{title}</h3>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       <Button onClick={onAction} className="mt-2">

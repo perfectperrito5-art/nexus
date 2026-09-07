@@ -54,32 +54,31 @@ import {
 } from "@/lib/constants";
 import { useMutation, useQuery } from "convex/react";
 import {
-  Award,
-  BadgeCheck,
-  Ban,
+  SealCheck,
+  XCircle,
   BookOpen,
   Check,
   Crown,
   Eye,
-  FileUp,
-  FileWarning,
+  UploadSimple,
+  Warning,
   Hourglass,
-  Layers,
-  LayoutDashboard,
-  Loader2,
+  Stack,
+  SquaresFour,
+  CircleNotch,
   Lock,
-  Mail,
+  EnvelopeSimple,
   Medal,
   Plus,
   ShieldCheck,
-  Tags,
-  Trash2,
-  TrendingUp,
+  Tag,
+  Trash,
+  TrendUp,
   UserCheck,
   Users,
   Wallet,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -117,7 +116,7 @@ export default function Admin() {
   if (isLoading) {
     return (
       <div className="flex min-h-64 items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        <CircleNotch className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -155,7 +154,7 @@ export default function Admin() {
         <div>
           <p className="annotation text-xl text-muted-foreground">Digital Club of KIUT</p>
           <h1 className="flex items-center gap-2 font-serif text-3xl font-bold tracking-tight">
-            <LayoutDashboard className="size-7 text-primary" /> Admin panel
+            <SquaresFour className="size-7 text-primary" /> Admin panel
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Oversee every progression in Nexus — accounts, content, finance &amp; growth.
@@ -169,7 +168,7 @@ export default function Admin() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="courses">Courses &amp; Tags</TabsTrigger>
+          <TabsTrigger value="courses">Courses &amp; Tag</TabsTrigger>
           <TabsTrigger value="badges">Badges</TabsTrigger>
           <TabsTrigger value="finance">Finance</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -262,7 +261,7 @@ function OverviewTab() {
       <Card className="paper-card shadow-none">
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2 font-serif text-lg">
-            <TrendingUp className="size-5 text-primary" /> 14-day progression
+            <TrendUp className="size-5 text-primary" /> 14-day progression
           </CardTitle>
           <span className="text-xs text-muted-foreground">{t.billingMonth}</span>
         </CardHeader>
@@ -467,7 +466,7 @@ function DocModeration() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionHeading
-          icon={<FileUp className="size-5" />}
+          icon={<UploadSimple className="size-5" />}
           title="Content review"
           sub="Approve or reject uploads. Rejected files come with a reason so the member can fix and re-upload."
         />
@@ -510,7 +509,7 @@ function DocModeration() {
                   </p>
                   {d.fileMissing && (
                     <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
-                      <FileWarning className="size-3" /> File data is missing — remove it and ask the uploader to upload again.
+                      <Warning className="size-3" /> File data is missing — remove it and ask the uploader to upload again.
                     </p>
                   )}
                   {d.status === "rejected" && d.rejectReason && (
@@ -540,7 +539,7 @@ function DocModeration() {
                       >
                         <DialogTrigger asChild>
                           <Button size="sm" variant="outline" className="text-destructive hover:text-destructive">
-                            <Ban className="mr-1.5 size-4" /> Reject
+                            <XCircle className="mr-1.5 size-4" /> Reject
                           </Button>
                         </DialogTrigger>
                         <DialogContent>
@@ -589,7 +588,7 @@ function DocModeration() {
                         }
                       }}
                     >
-                      <Trash2 className="size-4" /> {d.fileMissing ? "Remove" : "Delete"}
+                      <Trash className="size-4" /> {d.fileMissing ? "Remove" : "Delete"}
                     </Button>
                   ) : null}
                 </div>
@@ -669,7 +668,7 @@ function MembersTab() {
                             {isMe && <span className="text-[10px] text-muted-foreground">(you)</span>}
                           </p>
                           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                            <Mail className="size-3" /> {u.email ?? "no email"}
+                            <EnvelopeSimple className="size-3" /> {u.email ?? "no email"}
                           </p>
                         </div>
                       </div>
@@ -681,7 +680,7 @@ function MembersTab() {
                     <TableCell>
                       {u.isApproved ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          <BadgeCheck className="size-3" /> Approved
+                          <SealCheck className="size-3" /> Approved
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
@@ -696,7 +695,7 @@ function MembersTab() {
                     <TableCell>
                       <div className="flex items-center justify-end gap-1.5">
                         {busy === u._id ? (
-                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                          <CircleNotch className="size-4 animate-spin text-muted-foreground" />
                         ) : (
                           <>
                             {!isSuper && (
@@ -710,7 +709,7 @@ function MembersTab() {
                                 }
                               >
                                 {u.isApproved ? (
-                                  <><Ban className="mr-1 size-3.5" /> Unapprove</>
+                                  <><XCircle className="mr-1 size-3.5" /> Unapprove</>
                                 ) : (
                                   <><Check className="mr-1 size-3.5" /> Approve</>
                                 )}
@@ -751,7 +750,7 @@ function MembersTab() {
                                     className="text-muted-foreground hover:text-destructive"
                                     onClick={() => setDeleting({ id: u._id, name: u.name ?? "member", isSuper })}
                                   >
-                                    <Trash2 className="size-3.5" />
+                                    <Trash className="size-3.5" />
                                   </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
@@ -803,7 +802,7 @@ function MembersTab() {
   );
 }
 
-/* ========================== Courses & Tags ========================== */
+/* ========================== Courses & Tag ========================== */
 
 function CoursesTab() {
   const courses = useQuery(api.courses.adminListCourses);
@@ -836,9 +835,9 @@ function CoursesTab() {
   return (
     <div className="flex flex-col gap-6">
       <SectionHeading
-        icon={<Layers className="size-5" />}
+        icon={<Stack className="size-5" />}
         title="Courses & flexible tags"
-        sub="Courses are the official spine of Academix — add the programmes the campus actually runs. Tags (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
+        sub="Courses are the official spine of Academix — add the programmes the campus actually runs. Tag (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
       />
 
       <Card className="paper-card shadow-none">
@@ -878,7 +877,7 @@ function CoursesTab() {
           </div>
           <div className="sm:col-span-3">
             <Button onClick={handleCreate} disabled={busy || name.trim().length < 3}>
-              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {busy && <CircleNotch className="mr-2 size-4 animate-spin" />}
               <Plus className="mr-2 size-4" /> Add course
             </Button>
           </div>
@@ -956,12 +955,12 @@ function CoursesTab() {
             <EmptyNote text="No tags yet — they appear as members upload files and build question banks." />
           ) : (
             <div className="flex max-h-96 flex-col gap-1.5 overflow-y-auto pr-1">
-              {tags.map((t) => (
+              {tags.map((t: any) => (
                 <div
                   key={t._id}
                   className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2"
                 >
-                  <Tags className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Tag className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate text-sm">{t.label}</span>
                   <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                     {t.kind}
@@ -986,7 +985,7 @@ function CoursesTab() {
                     className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     aria-label={`Delete tag ${t.label}`}
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash className="size-3.5" />
                   </button>
                 </div>
               ))}
@@ -1117,7 +1116,7 @@ function BadgesTab() {
               disabled={busy || name.trim().length < 2}
               className="w-fit"
             >
-              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {busy && <CircleNotch className="mr-2 size-4 animate-spin" />}
               <Plus className="mr-2 size-4" /> Create badge
             </Button>
             {badges && badges.length > 0 && (
@@ -1145,7 +1144,7 @@ function BadgesTab() {
         <Card className="paper-card shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-serif text-lg">
-              <Award className="size-5 text-primary" /> Award a badge
+              <Medal className="size-5 text-primary" weight="duotone" /> Award a badge
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -1180,7 +1179,7 @@ function BadgesTab() {
               </Select>
             </div>
             <Button onClick={handleAward} disabled={!awardUser || !awardBadgeId} className="w-fit">
-              <Award className="mr-2 size-4" /> Award badge
+              <Medal className="mr-2 size-4" weight="duotone" /> Award badge
             </Button>
 
             <div className="border-t border-border/60 pt-4">
@@ -1188,7 +1187,7 @@ function BadgesTab() {
                 Recent awards
               </p>
               {!awards ? (
-                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                <CircleNotch className="size-4 animate-spin text-muted-foreground" />
               ) : awards.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No badges handed out yet.</p>
               ) : (
@@ -1408,7 +1407,7 @@ function FinanceTab() {
                     <TableCell>
                       <div className="flex items-center justify-end gap-2">
                         {busy === r.userId ? (
-                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                          <CircleNotch className="size-4 animate-spin text-muted-foreground" />
                         ) : (
                           <Select value={r.status} onValueChange={(v) => setStatus(r.userId, v as Status)}>
                             <SelectTrigger className="h-8 w-32">
@@ -1682,7 +1681,7 @@ function SettingsTab() {
 
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={!dirty || saving}>
-          {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
+          {saving && <CircleNotch className="mr-2 size-4 animate-spin" />}
           Save settings
         </Button>
         {!dirty && <span className="text-xs text-muted-foreground">No unsaved changes</span>}
@@ -1808,9 +1807,9 @@ function BrandingCard() {
       <label className="shrink-0">
         <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:border-ring">
           {uploading === target ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <CircleNotch className="size-3.5 animate-spin" />
           ) : (
-            <FileUp className="size-3.5" />
+            <UploadSimple className="size-3.5" />
           )}
           {uploading === target ? "Uploading…" : "Replace"}
         </span>
@@ -1883,7 +1882,7 @@ function BrandingCard() {
 
         <div className="flex items-center gap-3">
           <Button onClick={saveSlogans} disabled={!sloganDirty || saving}>
-            {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
+            {saving && <CircleNotch className="mr-2 size-4 animate-spin" />}
             Save slogans
           </Button>
           {!sloganDirty && (

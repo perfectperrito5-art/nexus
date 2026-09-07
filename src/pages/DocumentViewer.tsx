@@ -21,16 +21,16 @@ import {
 } from "@/lib/offline";
 import { useMutation } from "convex/react";
 import {
-  AlertCircle,
+  Warning,
   ArrowLeft,
-  BookMarked,
-  DownloadCloud,
+  BookmarkSimple,
+  CloudArrowDown,
   Eye,
   FileText,
-  Loader2,
-  Share2,
-  WifiOff,
-} from "lucide-react";
+  CircleNotch,
+  ShareNetwork,
+  WifiSlash,
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -281,7 +281,7 @@ export default function DocumentViewer() {
           </div>
         ) : (
           <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
-            <AlertCircle className="size-10 text-muted-foreground" />
+            <Warning className="size-10 text-muted-foreground" />
             <h1 className="font-serif text-2xl font-bold">
               {online ? "Document not available" : "Not saved for offline"}
             </h1>
@@ -326,7 +326,7 @@ export default function DocumentViewer() {
             </span>
             {isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                <WifiOff className="size-3" /> Reading from offline cache
+                <WifiSlash className="size-3" /> Reading from offline cache
               </span>
             )}
           </div>
@@ -370,21 +370,21 @@ export default function DocumentViewer() {
 
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant={doc.savedByMe ? "secondary" : "default"} onClick={handleSave}>
-            <BookMarked className="mr-2 size-4" />
+            <BookmarkSimple className="mr-2 size-4" />
             {doc.savedByMe ? "Saved" : "Save to library"}
           </Button>
           <Button variant="outline" onClick={handleShare}>
-            <Share2 className="mr-2 size-4" /> Share
+            <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
           {docUrls.length > 0 && (
             <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
               {isOffline ? (
                 <>
-                  <WifiOff className="mr-2 size-4" /> Offline saved
+                  <WifiSlash className="mr-2 size-4" /> Offline saved
                 </>
               ) : (
                 <>
-                  <DownloadCloud className="mr-2 size-4" /> Save for offline
+                  <CloudArrowDown className="mr-2 size-4" /> Save for offline
                 </>
               )}
             </Button>
@@ -430,12 +430,12 @@ export default function DocumentViewer() {
           </p>
           <div className="mt-1 flex gap-2">
             <Button onClick={handleSave}>
-              <BookMarked className="mr-2 size-4" />
+              <BookmarkSimple className="mr-2 size-4" />
               {doc.savedByMe ? "Saved to library" : "Save to library"}
             </Button>
             {doc.storageUrl && (
               <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
-                <DownloadCloud className="mr-2 size-4" />
+                <CloudArrowDown className="mr-2 size-4" />
                 {isOffline ? "Offline saved" : "Save for offline"}
               </Button>
             )}
@@ -522,14 +522,14 @@ function ReaderArea({
   } else if (loading) {
     reader = (
       <div className="paper-card flex h-72 items-center justify-center rounded-2xl">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        <CircleNotch className="size-5 animate-spin text-muted-foreground" />
         <span className="ml-2 text-sm text-muted-foreground">Preparing the document…</span>
       </div>
     );
   } else {
     reader = (
       <div className="paper-card flex h-72 items-center justify-center rounded-2xl text-sm text-muted-foreground">
-        <AlertCircle className="mr-2 size-4" /> Could not load the document
+        <Warning className="mr-2 size-4" /> Could not load the document
       </div>
     );
   }
