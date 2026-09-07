@@ -62,6 +62,7 @@ import {
   Crown,
   Eye,
   FileUp,
+  FileWarning,
   Hourglass,
   Layers,
   LayoutDashboard,
@@ -507,12 +508,17 @@ function DocModeration() {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     by {d.uploader?.name ?? "Former member"} · {d.uploader?.email ?? "—"}
                   </p>
+                  {d.fileMissing && (
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
+                      <FileWarning className="size-3" /> File data is missing — remove it and ask the uploader to upload again.
+                    </p>
+                  )}
                   {d.status === "rejected" && d.rejectReason && (
                     <p className="mt-1 text-xs font-medium text-destructive">Reason: {d.rejectReason}</p>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {d.status === "pending" && (
+                  {d.status === "pending" && !d.fileMissing && (
                     <>
                       <Button
                         size="sm"
@@ -567,19 +573,25 @@ function DocModeration() {
                       </Dialog>
                     </>
                   )}
-                  {d.status !== "pending" && (
+                  {d.status !== "pending" || d.fileMissing ? (
                     <Button
                       size="sm"
                       variant="ghost"
                       className="text-muted-foreground hover:text-destructive"
                       onClick={async () => {
-                        await deleteDocument({ id: d._id });
-                        toast.success("Document deleted");
+                        try {
+                          await deleteDocument({ id: d._id });
+                          toast.success(
+                            d.fileMissing ? "Missing file removed from Nexus" : "Document deleted",
+                          );
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "Could not delete document");
+                        }
                       }}
                     >
-                      <Trash2 className="size-4" /> Delete
+                      <Trash2 className="size-4" /> {d.fileMissing ? "Remove" : "Delete"}
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             );

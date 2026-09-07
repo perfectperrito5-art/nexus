@@ -34,6 +34,7 @@ import {
   CheckCircle2,
   CloudUpload,
   FileUp,
+  FileWarning,
   FileX2,
   Loader2,
   Trash2,
@@ -514,7 +515,13 @@ export default function Upload() {
                       · {formatBytes(doc.fileSize)} · {timeAgo(doc.createdAt)}
                     </p>
                   </div>
-                  <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
+                  {doc.fileMissing ? (
+                    <Badge className="flex items-center gap-1 bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">
+                      <FileWarning className="size-3" /> File data missing
+                    </Badge>
+                  ) : (
+                    <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
+                  )}
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button

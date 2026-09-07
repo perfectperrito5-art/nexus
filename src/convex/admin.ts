@@ -69,9 +69,12 @@ export const listAllDocuments = query({
       docs.map(async (d) => {
         const uploader = await ctx.db.get(d.uploadedBy);
         const storageUrl = await ctx.storage.getUrl(d.storageId);
+        // Bytes gone (e.g. file deleted directly in the Convex dashboard) →
+        // flagged so the panel never approves a document it cannot serve.
         return {
           ...d,
           storageUrl,
+          fileMissing: !storageUrl,
           uploader: uploader
             ? { name: uploader.name ?? "Member", email: uploader.email, badge: uploader.badge }
             : null,

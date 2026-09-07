@@ -459,7 +459,10 @@ export const listForYou = query({
   },
 });
 
-/** The member's own uploads, all statuses. */
+/** The member's own uploads, all statuses. Rows whose bytes are gone
+ * (file deleted directly in the Convex dashboard) are flagged with
+ * fileMissing so the uploader sees exactly what happened — and can
+ * remove the dead row — instead of hitting a broken reader. */
 export const myUploads = query({
   args: {},
   handler: async (ctx) => {
@@ -471,10 +474,14 @@ export const myUploads = query({
       .collect();
     docs.sort((a, b) => b.createdAt - a.createdAt);
     return Promise.all(
-      docs.map(async (d) => ({
-        ...d,
-        storageUrl: await ctx.storage.getUrl(d.storageId),
-      })),
+      docs.map(async (d) => {
+        const storageUrl = await ctx.storage.getUrl(d.storageId);
+        return {
+          ...d,
+          storageUrl,
+          fileMissing: !storageUrl,
+        };
+      }),
     );
   },
 });
@@ -495,6 +502,14 @@ export const reviewDocument = mutation({
     requireAdmin(admin);
     const doc = await ctx.db.get(args.id);
     if (!doc) throw new Error("Document not found");
+
+    // Never approve a file whose bytes are gone (e.g. the blob was deleted
+    // directly in the Convex dashboard) — it would go live unreadable.
+    if (args.status === "approved" && !(await ctx.storage.getUrl(doc.storageId))) {
+      throw new Error(
+        "The file's data is missing — it was likely deleted from the database directly. Remove it and ask the uploader to upload again.",
+      );
+    }
 
     await ctx.db.patch(args.id, {
       status: args.status,
