@@ -65,6 +65,9 @@ export const myLibrary = query({
         if (!doc || doc.status !== "approved") return null;
         const uploader = await ctx.db.get(doc.uploadedBy);
         const storageUrl = await ctx.storage.getUrl(doc.storageId);
+        // Bytes gone (e.g. file deleted directly in the Convex dashboard) →
+        // the document must not appear in the library.
+        if (!storageUrl) return null;
         // Every page of a photo document, so “save for offline” from the
         // library caches the whole document, not just the first photo.
         const pageIds =

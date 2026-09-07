@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { api } from "./_generated/api";
 import { docCategoryValidator } from "./schema";
+import type { Id } from "./_generated/dataModel";
 import { MutationCtx } from "./_generated/server";
 import {
   getCurrentUser,
@@ -200,6 +201,9 @@ export const getDocument = query({
 
     const uploader = await ctx.db.get(doc.uploadedBy);
     const storageUrl = await ctx.storage.getUrl(doc.storageId);
+    // If the bytes are gone (e.g. the file was deleted directly in the
+    // Convex dashboard), the document must not appear anywhere in Nexus.
+    if (!storageUrl) return null;
     // Every page of a photo document (single-photo docs just have the one).
     const pageIds =
       Array.isArray(doc.storageIds) && doc.storageIds.length > 0
@@ -313,6 +317,8 @@ export const listDocuments = query({
           .withIndex("by_document", (q) => q.eq("documentId", d._id))
           .collect();
         const storageUrl = await ctx.storage.getUrl(d.storageId);
+        // Skip documents whose bytes are gone (deleted via the dashboard).
+        if (!storageUrl) return null;
         return {
           ...d,
           storageUrl,
@@ -328,11 +334,14 @@ export const listDocuments = query({
         };
       }),
     );
+    const visible = rows.filter(
+      (r): r is NonNullable<(typeof rows)[number]> => r !== null,
+    );
 
     if (sort === "most-saved") {
-      rows.sort((a, b) => b.saveCount - a.saveCount);
+      visible.sort((a, b) => b.saveCount - a.saveCount);
     }
-    return rows;
+    return visible;
   },
 });
 
@@ -372,7 +381,7 @@ export const listTrending = query({
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
-    return Promise.all(
+    const rows = await Promise.all(
       scored.map(async ({ doc }) => {
         const uploader = await ctx.db.get(doc.uploadedBy);
         const saves = await ctx.db
@@ -380,6 +389,8 @@ export const listTrending = query({
           .withIndex("by_document", (q) => q.eq("documentId", doc._id))
           .collect();
         const storageUrl = await ctx.storage.getUrl(doc.storageId);
+        // Skip documents whose bytes are gone (deleted via the dashboard).
+        if (!storageUrl) return null;
         return {
           ...doc,
           storageUrl,
@@ -389,6 +400,9 @@ export const listTrending = query({
             : null,
         };
       }),
+    );
+    return rows.filter(
+      (r): r is NonNullable<(typeof rows)[number]> => r !== null,
     );
   },
 });
@@ -423,10 +437,12 @@ export const listForYou = query({
       }),
     );
     rows.sort((a, b) => b.saveCount - a.saveCount);
-    return Promise.all(
+    const picked = await Promise.all(
       rows.slice(0, limit).map(async ({ d, saveCount }) => {
         const uploader = await ctx.db.get(d.uploadedBy);
         const storageUrl = await ctx.storage.getUrl(d.storageId);
+        // Skip documents whose bytes are gone (deleted via the dashboard).
+        if (!storageUrl) return null;
         return {
           ...d,
           storageUrl,
@@ -436,6 +452,9 @@ export const listForYou = query({
             : null,
         };
       }),
+    );
+    return picked.filter(
+      (r): r is NonNullable<(typeof picked)[number]> => r !== null,
     );
   },
 });
@@ -535,9 +554,13 @@ export const reviewDocument = mutation({
 });
 
 /**
- * Permanently remove a document. Only the uploader or an admin may delete a
- * file — nobody else can. The uploader can always remove their own material,
- * even once it's live; admins can remove anything.
+ * Permanently remove a document and everything that points at it. Only the
+ * uploader or an admin may delete a file — the uploader can always remove
+ * their own material, even once it's live; admins can remove anything.
+ *
+ * Self-healing: if the row was already deleted elsewhere (e.g. directly in
+ * the Convex dashboard) this does NOT throw — it sweeps up any leftover
+ * references instead, so Nexus and the database can never disagree.
  */
 export const deleteDocument = mutation({
   args: { id: v.id("documents") },
@@ -545,7 +568,12 @@ export const deleteDocument = mutation({
     const me = await getCurrentUser(ctx);
     if (!me) throw new Error("Not signed in");
     const doc = await ctx.db.get(id);
-    if (!doc) throw new Error("Document not found");
+
+    if (!doc) {
+      // Row already gone — purge whatever still points at it and finish.
+      await purgeDocumentReferences(ctx, id, null);
+      return;
+    }
 
     const ownerOrAdmin = doc.uploadedBy === me._id || isAdmin(me);
     if (!ownerOrAdmin) {
@@ -553,24 +581,49 @@ export const deleteDocument = mutation({
     }
 
     await ctx.db.delete(id);
-    // Clean up saved references + study annotations.
-    const saved = await ctx.db
-      .query("savedDocs")
-      .withIndex("by_document", (q) => q.eq("documentId", id))
-      .collect();
-    await Promise.all(saved.map((s) => ctx.db.delete(s._id)));
-    const annotations = await ctx.db
-      .query("annotations")
-      .withIndex("by_document", (q) => q.eq("documentId", id))
-      .collect();
-    await Promise.all(annotations.map((a) => ctx.db.delete(a._id)));
-    // Remove every stored page (photo documents keep one storage id per page).
-    const allIds =
-      Array.isArray(doc.storageIds) && doc.storageIds.length > 0
-        ? [doc.storageId, ...doc.storageIds].filter(
-            (sid, i, arr) => arr.indexOf(sid) === i,
-          )
-        : [doc.storageId];
-    await Promise.all(allIds.map((sid) => ctx.storage.delete(sid)));
+    await purgeDocumentReferences(ctx, id, doc);
   },
 });
+
+/** Removes every reference to a document: library saves, study annotations,
+ * reading progress — and (best-effort) the stored bytes. A blob that was
+ * already deleted must never roll the cleanup back. */
+async function purgeDocumentReferences(
+  ctx: MutationCtx,
+  id: Id<"documents">,
+  doc: { storageId: Id<"_storage">; storageIds?: Id<"_storage">[] } | null,
+) {
+  const saved = await ctx.db
+    .query("savedDocs")
+    .withIndex("by_document", (q) => q.eq("documentId", id))
+    .collect();
+  await Promise.all(saved.map((s) => ctx.db.delete(s._id)));
+
+  const annotations = await ctx.db
+    .query("annotations")
+    .withIndex("by_document", (q) => q.eq("documentId", id))
+    .collect();
+  await Promise.all(annotations.map((a) => ctx.db.delete(a._id)));
+
+  const progress = await ctx.db
+    .query("readingProgress")
+    .withIndex("by_document", (q) => q.eq("documentId", id))
+    .collect();
+  await Promise.all(progress.map((p) => ctx.db.delete(p._id)));
+
+  if (!doc) return;
+  // Remove every stored page (photo documents keep one storage id per page).
+  const allIds =
+    Array.isArray(doc.storageIds) && doc.storageIds.length > 0
+      ? [doc.storageId, ...doc.storageIds].filter(
+          (sid, i, arr) => arr.indexOf(sid) === i,
+        )
+      : [doc.storageId];
+  for (const sid of allIds) {
+    try {
+      await ctx.storage.delete(sid);
+    } catch {
+      // Already gone (e.g. deleted via the dashboard) — keep cleaning up.
+    }
+  }
+}

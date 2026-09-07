@@ -54,6 +54,9 @@ export const myRecent = query({
         if (!doc || doc.status !== "approved") return null;
         const uploader = await ctx.db.get(doc.uploadedBy);
         const storageUrl = await ctx.storage.getUrl(doc.storageId);
+        // Bytes gone (e.g. file deleted directly in the Convex dashboard) →
+        // never offer “Continue reading” on an unreadable file.
+        if (!storageUrl) return null;
         return {
           doc: {
             ...doc,

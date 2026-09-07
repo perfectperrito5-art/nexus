@@ -250,7 +250,8 @@ const schema = defineSchema(
       updatedAt: v.number(),
     })
       .index("by_user_updated", ["userId", "updatedAt"])
-      .index("by_user_document", ["userId", "documentId"]),
+      .index("by_user_document", ["userId", "documentId"])
+      .index("by_document", ["documentId"]),
 
     /* Achievements the admin designs for the campus. Badges are created and
      * awarded by admins (and revocable), then displayed on member profiles. */
