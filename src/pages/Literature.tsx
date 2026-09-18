@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { ArrowLeft, Feather, PencilSimple, Quotes, Sparkle, Star } from "@phosphor-icons/react";
+import { ArrowLeft, Feather, PenLine, Quote, Sparkles, Star } from "lucide-react";
 import { useNavigate } from "react-router";
 
 export default function Literature() {
@@ -39,8 +39,8 @@ export default function Literature() {
           </p>
           <div className="mt-2 grid w-full max-w-md grid-cols-3 gap-3">
             {[
-              { icon: PencilSimple, label: "Poetry & prose" },
-              { icon: Quotes, label: "Quotations" },
+              { icon: PenLine, label: "Poetry & prose" },
+              { icon: Quote, label: "Quotations" },
               { icon: Star, label: "Stories & novels" },
             ].map((f) => (
               <div key={f.label} className="paper-card flex flex-col items-center gap-2 rounded-xl px-3 py-4">
@@ -50,7 +50,7 @@ export default function Literature() {
             ))}
           </div>
           <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-            <Sparkle className="size-3.5" />
+            <Sparkles className="size-3.5" />
             Its container is already reserved inside Nexus — same library, same
             offline reading, new world.
           </p>

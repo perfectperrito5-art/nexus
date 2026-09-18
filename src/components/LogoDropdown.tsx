@@ -11,7 +11,7 @@ import {
 import logo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/use-auth";
 import { clearAllSnapshots } from "@/lib/offline";
-import { House, SignOut } from "@phosphor-icons/react";
+import { Home, LogOut } from "lucide-react";
 import { useNavigate } from "react-router";
 
 export function LogoDropdown() {
@@ -45,7 +45,7 @@ export function LogoDropdown() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
         <DropdownMenuItem onClick={handleGoHome} className="cursor-pointer">
-          <House className="mr-2 h-4 w-4" />
+          <Home className="mr-2 h-4 w-4" />
           Landing Page
         </DropdownMenuItem>
         {isAuthenticated && (
@@ -55,7 +55,7 @@ export function LogoDropdown() {
               onClick={handleSignOut}
               className="cursor-pointer text-destructive focus:text-destructive"
             >
-              <SignOut className="mr-2 h-4 w-4" />
+              <LogOut className="mr-2 h-4 w-4" />
               Sign Out
             </DropdownMenuItem>
           </>

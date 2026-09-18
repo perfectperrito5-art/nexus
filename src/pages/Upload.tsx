@@ -31,15 +31,15 @@ import { prepareImage } from "@/lib/image";
 import { useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
-  CheckCircle,
-  CloudArrowUp,
-  UploadSimple,
-  Warning,
-  FileX,
-  CircleNotch,
-  Trash,
+  CheckCircle2,
+  CloudUpload,
+  FileUp,
+  FileWarning,
+  FileX2,
+  Loader2,
+  Trash2,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -276,7 +276,7 @@ export default function Upload() {
           animate={dragOver ? { scale: 1.08 } : { scale: 1 }}
           className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
         >
-          <CloudArrowUp className="size-7" />
+          <CloudUpload className="size-7" />
         </motion.span>
         <div>
           <p className="font-serif text-lg font-semibold">
@@ -299,7 +299,7 @@ export default function Upload() {
         <Card className="paper-card shadow-none">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2 font-serif text-lg">
-              <CheckCircle className="size-5 text-primary" />
+              <CheckCircle2 className="size-5 text-primary" />
               {draft.files.length > 1
                 ? `${draft.files.length} photos`
                 : draft.files[0].name}
@@ -463,11 +463,11 @@ export default function Upload() {
               <Button onClick={handleUpload} disabled={draft.uploading}>
                 {draft.uploading ? (
                   <>
-                    <CircleNotch className="mr-2 size-4 animate-spin" /> Uploading…
+                    <Loader2 className="mr-2 size-4 animate-spin" /> Uploading…
                   </>
                 ) : (
                   <>
-                    <UploadSimple className="mr-2 size-4" /> Publish to Academix
+                    <FileUp className="mr-2 size-4" /> Publish to Academix
                   </>
                 )}
               </Button>
@@ -517,7 +517,7 @@ export default function Upload() {
                   </div>
                   {doc.fileMissing ? (
                     <Badge className="flex items-center gap-1 bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">
-                      <Warning className="size-3" /> File data missing
+                      <FileWarning className="size-3" /> File data missing
                     </Badge>
                   ) : (
                     <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
@@ -529,7 +529,7 @@ export default function Upload() {
                         size="icon"
                         className="text-muted-foreground hover:text-destructive"
                       >
-                        <Trash className="size-4" />
+                        <Trash2 className="size-4" />
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
@@ -584,7 +584,7 @@ function StatusChip({ status, rejectReason }: { status: string; rejectReason?: s
   }
   return (
     <Badge className="flex items-center gap-1 bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">
-      <FileX className="size-3" />
+      <FileX2 className="size-3" />
       {rejectReason ? `Rejected: ${rejectReason}` : "Rejected"}
     </Badge>
   );

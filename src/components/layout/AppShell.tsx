@@ -17,20 +17,21 @@ import {
 import { api } from "@/convex/_generated/api";
 import { timeAgo } from "@/lib/constants";
 import {
-  BellSimple,
-  BookmarkSimple,
+  Bell,
+  BookMarked,
   Crown,
   Feather,
+  FileUp,
+  Home,
   Hourglass,
-  House,
-  CircleNotch,
-  MagnifyingGlass,
-  Notebook,
-  SignOut,
-  SquaresFour,
-  UploadSimple,
-  UserCircle,
-} from "@phosphor-icons/react";
+  LayoutDashboard,
+  Library,
+  Loader2,
+  LogOut,
+  NotebookPen,
+  Search,
+  User,
+} from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -42,11 +43,11 @@ import {
 } from "@/lib/sounds";
 
 const NAV = [
-  { to: "/home", label: "Home", icon: House },
-  { to: "/search", label: "Search", icon: MagnifyingGlass },
-  { to: "/upload", label: "Upload", icon: UploadSimple },
-  { to: "/library", label: "My Library", icon: BookmarkSimple },
-  { to: "/profile", label: "Profile", icon: UserCircle },
+  { to: "/home", label: "Home", icon: Home },
+  { to: "/search", label: "Search", icon: Search },
+  { to: "/upload", label: "Upload", icon: FileUp },
+  { to: "/library", label: "My Library", icon: Library },
+  { to: "/profile", label: "Profile", icon: User },
 ];
 
 // Desktop + mobile each render their own bell; this set keeps a single
@@ -96,7 +97,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   if (isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background">
-        <CircleNotch className="size-6 animate-spin text-muted-foreground" />
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </main>
     );
   }
@@ -110,8 +111,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <main className="min-h-screen bg-background px-6 py-16 text-foreground">
         <div className="paper-card notebook-margin mx-auto max-w-lg rounded-2xl p-8 pl-10">
           <div className="flex items-center gap-3">
-            <span className="flex size-11 items-center justify-center rounded-[14px_14px_6px_6px] bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-              <Hourglass className="size-6" weight="duotone" />
+            <span className="flex size-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+              <Hourglass className="size-6" />
             </span>
             <h1 className="font-serif text-2xl font-bold">Account pending approval</h1>
           </div>
@@ -125,7 +126,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               — the {APP_NAME} team
             </span>
             <Button variant="outline" onClick={handleSignOut}>
-              <SignOut className="mr-2 size-4" weight="duotone" /> Sign out
+              <LogOut className="mr-2 size-4" /> Sign out
             </Button>
           </div>
         </div>
@@ -160,7 +161,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
                     : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                 )
               }
-            >                <item.icon className="size-4 text-sidebar-foreground/60" weight="regular" />
+            >
+              <item.icon className="size-4 text-sidebar-foreground/60" />
               {item.label}
             </NavLink>
           ))}
@@ -175,7 +177,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               )
             }
           >
-            <Notebook className="size-4 text-sidebar-foreground/60" weight="regular" />
+            <NotebookPen className="size-4 text-sidebar-foreground/60" />
             Question Banks
           </NavLink>
 
@@ -193,7 +195,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               )
             }
           >
-            <Feather className="size-4 text-sidebar-foreground/60" weight="regular" />
+            <Feather className="size-4 text-sidebar-foreground/60" />
             Literature Hub
             <span className="ml-auto rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">
               v2
@@ -216,7 +218,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                   )
                 }
               >
-                <SquaresFour className="size-4 text-sidebar-foreground/60" weight="regular" />
+                <LayoutDashboard className="size-4 text-sidebar-foreground/60" />
                 Admin Panel
               </NavLink>
             </>
@@ -250,7 +252,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                   <AvatarFallback className="text-xs">{initialsText}</AvatarFallback>
                 </Avatar>
                 {isStaff && (
-                  <Crown className="absolute -right-0.5 -top-0.5 size-3.5 text-amber-500" weight="fill" />
+                  <Crown className="absolute -right-0.5 -top-0.5 size-3.5 text-amber-500" />
                 )}
               </Button>
             </DropdownMenuTrigger>
@@ -297,7 +299,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                <item.icon className={cn("size-5")} weight={active ? "fill" : "regular"} />
+                <item.icon className={cn("size-5", active && "stroke-[2.5]")} />
                 {item.label.replace("My ", "")}
               </NavLink>
             );
@@ -376,7 +378,7 @@ function NotificationBell() {
           className="relative text-muted-foreground hover:text-foreground"
           aria-label="Notifications"
         >
-          <BellSimple className="size-5" weight="regular" />
+          <Bell className="size-5" />
           {(unread ?? 0) > 0 && (
             <span className="nexus-bell-dot absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
               {Math.min(unread ?? 0, 99)}
@@ -511,26 +513,27 @@ function UserMenuContent({
           <BadgeChip badge={badge} customBadge={customBadge} role={role} />
         </span>
       </DropdownMenuLabel>
-      <DropdownMenuSeparator />        <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/profile")}>
-        <UserCircle className="mr-2 size-4" weight="duotone" /> My profile
+      <DropdownMenuSeparator />
+      <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/profile")}>
+        <User className="mr-2 size-4" /> My profile
       </DropdownMenuItem>
       <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/library")}>
-        <BookmarkSimple className="mr-2 size-4" weight="duotone" /> My library
+        <BookMarked className="mr-2 size-4" /> My library
       </DropdownMenuItem>
       {isStaff && (
         <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/admin")}>
-          <SquaresFour className="mr-2 size-4" weight="duotone" /> Admin panel
+          <LayoutDashboard className="mr-2 size-4" /> Admin panel
         </DropdownMenuItem>
       )}
       <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/literature")}>
-        <Feather className="mr-2 size-4" weight="duotone" /> Literature Hub (v2)
+        <Feather className="mr-2 size-4" /> Literature Hub (v2)
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
         className="cursor-pointer text-destructive focus:text-destructive"
         onClick={onSignOut}
       >
-        <SignOut className="mr-2 size-4" weight="duotone" /> Sign out
+        <LogOut className="mr-2 size-4" /> Sign out
       </DropdownMenuItem>
     </DropdownMenuContent>
   );

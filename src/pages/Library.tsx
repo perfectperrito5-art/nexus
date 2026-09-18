@@ -12,14 +12,15 @@ import { cacheDocOffline, dropDocOffline, isCachedOffline } from "@/lib/offline"
 import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
 import {
-  BookmarkSimple,
-  Books,
-  CloudArrowDown,
-  ArrowSquareOut,
-  CircleNotch,
-  Trash,
-  WifiSlash,
-} from "@phosphor-icons/react";
+  BookMarked,
+  CloudDownload,
+  DownloadCloud,
+  ExternalLink,
+  Library as LibraryIcon,
+  Loader2,
+  Trash2,
+  WifiOff,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -117,7 +118,7 @@ export default function Library() {
       ) : library.length === 0 ? (
         <Empty className="paper-card rounded-2xl">
           <EmptyMedia variant="icon" className="!size-12 rounded-xl">
-            <Books className="!size-6" weight="duotone" />
+            <LibraryIcon className="!size-6" />
           </EmptyMedia>
           <EmptyHeader>
             <EmptyTitle>Your shelf is empty</EmptyTitle>
@@ -128,7 +129,7 @@ export default function Library() {
             </EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => navigate("/search")}>
-            <BookmarkSimple className="mr-2 size-4" weight="duotone" /> Find something to study
+            <BookMarked className="mr-2 size-4" /> Find something to study
           </Button>
         </Empty>
       ) : (
@@ -174,11 +175,11 @@ export default function Library() {
                     {doc.uploader && <BadgeChip badge={doc.uploader.badge} />}
                     {isOffline ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                        <WifiSlash className="size-3" weight="duotone" /> Available offline
+                        <WifiOff className="size-3" /> Available offline
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        <CloudArrowDown className="size-3" weight="duotone" /> Online only
+                        <CloudDownload className="size-3" /> Online only
                       </span>
                     )}
                   </div>
@@ -188,7 +189,7 @@ export default function Library() {
                   {doc.storageUrl &&
                     (isOffline ? (
                       <Button variant="outline" size="sm" disabled={checking}>
-                        <WifiSlash className="mr-1.5 size-3.5" weight="duotone" /> Offline saved
+                        <WifiOff className="mr-1.5 size-3.5" /> Offline saved
                       </Button>
                     ) : (
                       <Button
@@ -196,11 +197,11 @@ export default function Library() {
                         size="sm"
                         onClick={() => saveOffline(doc.storageUrl!, doc.title)}
                       >
-                        <CloudArrowDown className="mr-1.5 size-3.5" weight="duotone" /> Save offline
+                        <DownloadCloud className="mr-1.5 size-3.5" /> Save offline
                       </Button>
                     ))}
                   <Button size="sm" onClick={() => navigate(`/doc/${doc._id}`)}>
-                    <ArrowSquareOut className="mr-1.5 size-3.5" weight="duotone" /> Open
+                    <ExternalLink className="mr-1.5 size-3.5" /> Open
                   </Button>
                   <Button
                     variant="ghost"
@@ -208,7 +209,7 @@ export default function Library() {
                     className="text-muted-foreground hover:text-destructive"
                     onClick={() => handleUnsave(doc._id, doc.storageUrl)}
                   >
-                    <Trash className="size-4" weight="duotone" />
+                    <Trash2 className="size-4" />
                   </Button>
                 </div>
               </motion.div>
@@ -219,7 +220,7 @@ export default function Library() {
 
       {checking && library && library.length > 0 && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CircleNotch className="size-3 animate-spin" /> Checking offline availability…
+          <Loader2 className="size-3 animate-spin" /> Checking offline availability…
         </p>
       )}
     </div>

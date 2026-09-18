@@ -6,18 +6,18 @@ import { Button } from "@/components/ui/button";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
-  Warning,
-  CaretLeft,
-  CaretRight,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   Eraser,
-  CircleNotch,
-  ArrowsOut,
-  ArrowsIn,
-  ArrowsLeftRight,
-  PencilSimple,
-  MagnifyingGlassPlus,
-  MagnifyingGlassMinus,
-} from "@phosphor-icons/react";
+  Loader2,
+  Maximize,
+  Minimize,
+  MoveHorizontal,
+  Pencil,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -646,7 +646,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   if (error) {
     return (
       <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
-        <Warning className="size-10 text-muted-foreground" />
+        <AlertCircle className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">Could not open this PDF</h2>
         <p className="max-w-md text-sm text-muted-foreground">{error}</p>
       </div>
@@ -664,7 +664,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
         <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="text-primary">In-app PDF viewer</span>
-          {rendering && <CircleNotch className="size-3 animate-spin" />}
+          {rendering && <Loader2 className="size-3 animate-spin" />}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -675,7 +675,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             onClick={() => goTo(page - 1)}
             aria-label="Previous page"
           >
-            <CaretLeft className="size-4" />
+            <ChevronLeft className="size-4" />
           </Button>
           <div className="flex items-center gap-1.5">
             <input
@@ -702,7 +702,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             onClick={() => goTo(page + 1)}
             aria-label="Next page"
           >
-            <CaretRight className="size-4" />
+            <ChevronRight className="size-4" />
           </Button>
           <Button
             type="button"
@@ -713,7 +713,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             title={isFullscreen ? "Exit fullscreen (F or Esc)" : "Fullscreen (F or double-click the page)"}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
-            {isFullscreen ? <ArrowsIn className="size-4" /> : <ArrowsOut className="size-4" />}
+            {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
           </Button>
         </div>
       </div>
@@ -729,7 +729,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             onClick={() => setZoom((z) => clampZoom(z - 0.15))}
             aria-label="Zoom out"
           >
-            <MagnifyingGlassMinus className="size-4" />
+            <ZoomOut className="size-4" />
           </Button>
           <span className="w-11 text-center text-xs font-semibold text-muted-foreground">
             {Math.round(zoom * 100)}%
@@ -742,7 +742,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             onClick={() => setZoom((z) => clampZoom(z + 0.15))}
             aria-label="Zoom in"
           >
-            <MagnifyingGlassPlus className="size-4" />
+            <ZoomIn className="size-4" />
           </Button>
           <Button
             type="button"
@@ -753,7 +753,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             title="Fit page width (double-tap the page toggles zoom)"
             aria-label="Fit page width"
           >
-            <ArrowsLeftRight className="size-4" />
+            <MoveHorizontal className="size-4" />
           </Button>
         </div>
 
@@ -769,7 +769,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             title="Draw on the page (Esc to stop)"
             aria-label="Toggle pen"
           >
-            <PencilSimple className="size-4" />
+            <Pencil className="size-4" />
           </Button>
           {drawMode && (
             <>

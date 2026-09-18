@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { HIGHLIGHT_COLORS } from "./annotations";
-import { CircleNotch, ChatsCircle, X } from "@phosphor-icons/react";
+import { Loader2, MessageSquarePlus, X } from "lucide-react";
 import { useState } from "react";
 
 interface SelectionToolbarProps {
@@ -78,7 +78,7 @@ export function SelectionToolbar({
             onClick={() => setMode("note")}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <ChatsCircle className="size-3.5" /> Note
+            <MessageSquarePlus className="size-3.5" /> Note
           </button>
           <button
             type="button"
@@ -104,7 +104,7 @@ export function SelectionToolbar({
               Back
             </Button>
             <Button size="sm" className="h-7 px-3 text-xs" onClick={submitNote} disabled={!note.trim() || busy}>
-              {busy && <CircleNotch className="size-3 animate-spin" />}
+              {busy && <Loader2 className="size-3 animate-spin" />}
               Save note
             </Button>
           </div>

@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { THEMES } from "@/lib/constants";
-import { Check, Palette } from "@phosphor-icons/react";
+import { Check, Palette } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { cn } from "@/lib/utils";
 

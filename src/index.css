@@ -42,245 +42,255 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Fonts: Fraunces for headings, DM Sans for UI, Caveat for annotations */
+/* Fonts: Fraunces (academic serif) for headings, Inter for UI, Caveat for annotations */
 @theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Fraunces", ui-serif, Georgia, serif;
   --font-hand: "Caveat", "Segoe Script", cursive;
 }
 
 /* ==========================================================================
-   NEXUS DESIGN SYSTEM — Forest & Champagne
-   Paper · Midnight · Golden · Neon · KIUT
+   NEXUS THEMES — a notebook that travels with you.
+   Paper (light) · Midnight (dark) · Golden · Neon · KIUT
    ========================================================================== */
 
 :root,
 :root[data-theme="light"] {
   --radius: 0.625rem;
 
-  /* Paper — warm champagne */
-  --background: #f5f0e3;
-  --foreground: #1c2e23;
-  --card: #faf7ee;
-  --card-foreground: #1c2e23;
-  --popover: #faf7ee;
-  --popover-foreground: #1c2e23;
-  --primary: #1a5240;
-  --primary-foreground: #f5f0e3;
-  --secondary: #e8dfc8;
-  --secondary-foreground: #2d3a2f;
-  --muted: #ede5d4;
-  --muted-foreground: #6b6050;
-  --accent: #b8933a;
-  --accent-foreground: #2d2308;
-  --destructive: #9e3530;
-  --border: #d8ccb2;
-  --input: #d0c4a8;
-  --ring: #1a5240;
-  --chart-1: #1a5240;
-  --chart-2: #b8933a;
-  --chart-3: #7a5a2b;
+  /* Paper notebook */
+  --background: #f6f1e3;
+  --foreground: #2b2416;
+  --card: #fdfaf0;
+  --card-foreground: #2b2416;
+  --popover: #fdfaf0;
+  --popover-foreground: #2b2416;
+  --primary: #1c5d3d;
+  --primary-foreground: #f7f3e6;
+  --secondary: #ece3cb;
+  --secondary-foreground: #33291a;
+  --muted: #f0e9d6;
+  --muted-foreground: #6d6249;
+  --accent: #d9a92c;
+  --accent-foreground: #33260a;
+  --destructive: #b3261e;
+  --border: #e2d7bb;
+  --input: #d9cdae;
+  --ring: #c9a227;
+  --chart-1: #1c5d3d;
+  --chart-2: #c9a227;
+  --chart-3: #8a5a2b;
   --chart-4: #3f6f8f;
   --chart-5: #7a3e6d;
-  --sidebar: #ece5d2;
-  --sidebar-foreground: #1c2e23;
-  --sidebar-primary: #1a5240;
-  --sidebar-primary-foreground: #f5f0e3;
-  --sidebar-accent: #e2d9c0;
-  --sidebar-accent-foreground: #1c2e23;
-  --sidebar-border: #d6cab0;
-  --sidebar-ring: #b8933a;
+  --sidebar: #efe7d0;
+  --sidebar-foreground: #2b2416;
+  --sidebar-primary: #1c5d3d;
+  --sidebar-primary-foreground: #f7f3e6;
+  --sidebar-accent: #e6dcbe;
+  --sidebar-accent-foreground: #2b2416;
+  --sidebar-border: #dcd2b4;
+  --sidebar-ring: #c9a227;
 
+  /* Notebook details */
   --ruled-color: rgba(84, 66, 30, 0.1);
-  --margin-color: rgba(158, 53, 48, 0.5);
-  --grain-opacity: 0.04;
+  --margin-color: rgba(179, 38, 30, 0.55);
+  --grain-opacity: 0.05;
 }
 
 :root[data-theme="dark"] {
-  /* Midnight — deep forest dark */
-  --background: #111a15;
-  --foreground: #e5ddcd;
-  --card: #1a2620;
-  --card-foreground: #e5ddcd;
-  --popover: #1a2620;
-  --popover-foreground: #e5ddcd;
-  --primary: #c9a23c;
-  --primary-foreground: #141e18;
-  --secondary: #243028;
-  --secondary-foreground: #e5ddcd;
-  --muted: #1e2a22;
-  --muted-foreground: #90a08e;
-  --accent: #4fa87a;
-  --accent-foreground: #0a1a12;
-  --destructive: #d45a50;
-  --border: rgba(229, 221, 205, 0.12);
-  --input: rgba(229, 221, 205, 0.16);
-  --ring: #c9a23c;
-  --chart-1: #c9a23c;
-  --chart-2: #4fa87a;
+  /* Midnight study */
+  --background: #16130c;
+  --foreground: #ece5d0;
+  --card: #211d12;
+  --card-foreground: #ece5d0;
+  --popover: #211d12;
+  --popover-foreground: #ece5d0;
+  --primary: #e3ae3c;
+  --primary-foreground: #1c1608;
+  --secondary: #2b2617;
+  --secondary-foreground: #ece5d0;
+  --muted: #272114;
+  --muted-foreground: #a89d80;
+  --accent: #3fae7a;
+  --accent-foreground: #0c1f15;
+  --destructive: #e05a4e;
+  --border: rgba(236, 229, 208, 0.12);
+  --input: rgba(236, 229, 208, 0.16);
+  --ring: #e3ae3c;
+  --chart-1: #e3ae3c;
+  --chart-2: #3fae7a;
   --chart-3: #c46b3c;
   --chart-4: #5b8fc7;
   --chart-5: #a97cc4;
-  --sidebar: #151f19;
-  --sidebar-foreground: #e5ddcd;
-  --sidebar-primary: #c9a23c;
-  --sidebar-primary-foreground: #141e18;
-  --sidebar-accent: #243028;
-  --sidebar-accent-foreground: #e5ddcd;
-  --sidebar-border: rgba(229, 221, 205, 0.1);
-  --sidebar-ring: #c9a23c;
+  --sidebar: #1c1810;
+  --sidebar-foreground: #ece5d0;
+  --sidebar-primary: #e3ae3c;
+  --sidebar-primary-foreground: #1c1608;
+  --sidebar-accent: #2b2617;
+  --sidebar-accent-foreground: #ece5d0;
+  --sidebar-border: rgba(236, 229, 208, 0.1);
+  --sidebar-ring: #e3ae3c;
 
-  --ruled-color: rgba(229, 221, 205, 0.06);
-  --margin-color: rgba(212, 90, 80, 0.5);
-  --grain-opacity: 0.06;
-}
-
-:root[data-theme="golden"] {
-  /* Golden — warm amber library */
-  --background: #1e1808;
-  --foreground: #f0e2c4;
-  --card: #2a2110;
-  --card-foreground: #f0e2c4;
-  --popover: #2a2110;
-  --popover-foreground: #f0e2c4;
-  --primary: #d4a83a;
-  --primary-foreground: #1e1808;
-  --secondary: #352a12;
-  --secondary-foreground: #f0e2c4;
-  --muted: #302510;
-  --muted-foreground: #bfa564;
-  --accent: #f0d06a;
-  --accent-foreground: #302204;
-  --destructive: #d45a50;
-  --border: rgba(240, 226, 196, 0.14);
-  --input: rgba(240, 226, 196, 0.18);
-  --ring: #d4a83a;
-  --chart-1: #d4a83a;
-  --chart-2: #f0d06a;
-  --chart-3: #c46b3c;
-  --chart-4: #e2a76f;
-  --chart-5: #d4b463;
-  --sidebar: #251e0a;
-  --sidebar-foreground: #f0e2c4;
-  --sidebar-primary: #d4a83a;
-  --sidebar-primary-foreground: #1e1808;
-  --sidebar-accent: #352a12;
-  --sidebar-accent-foreground: #f0e2c4;
-  --sidebar-border: rgba(240, 226, 196, 0.12);
-  --sidebar-ring: #d4a83a;
-
-  --ruled-color: rgba(240, 208, 106, 0.07);
-  --margin-color: rgba(212, 90, 80, 0.45);
-  --grain-opacity: 0.06;
-}
-
-:root[data-theme="neon"] {
-  /* Digital Club — chartreuse pulse */
-  --background: #080e14;
-  --foreground: #e4f2ff;
-  --card: #0e1a22;
-  --card-foreground: #e4f2ff;
-  --popover: #0e1a22;
-  --popover-foreground: #e4f2ff;
-  --primary: #a8ff3e;
-  --primary-foreground: #0a1a02;
-  --secondary: #15222e;
-  --secondary-foreground: #e4f2ff;
-  --muted: #121e28;
-  --muted-foreground: #7eaac4;
-  --accent: #22d0ec;
-  --accent-foreground: #041e28;
-  --destructive: #ff4d6d;
-  --border: rgba(140, 210, 255, 0.12);
-  --input: rgba(140, 210, 255, 0.16);
-  --ring: #a8ff3e;
-  --chart-1: #a8ff3e;
-  --chart-2: #22d0ec;
-  --chart-3: #e879f9;
-  --chart-4: #ffe066;
-  --chart-5: #ff9d5c;
-  --sidebar: #0a1520;
-  --sidebar-foreground: #e4f2ff;
-  --sidebar-primary: #a8ff3e;
-  --sidebar-primary-foreground: #0a1a02;
-  --sidebar-accent: #15222e;
-  --sidebar-accent-foreground: #e4f2ff;
-  --sidebar-border: rgba(140, 210, 255, 0.12);
-  --sidebar-ring: #a8ff3e;
-
-  --ruled-color: rgba(168, 255, 62, 0.06);
-  --margin-color: rgba(255, 77, 109, 0.45);
+  --ruled-color: rgba(236, 229, 208, 0.07);
+  --margin-color: rgba(224, 90, 78, 0.55);
   --grain-opacity: 0.07;
 }
 
+:root[data-theme="golden"] {
+  /* Golden hour library */
+  --background: #231a08;
+  --foreground: #f6e7bd;
+  --card: #2f240c;
+  --card-foreground: #f6e7bd;
+  --popover: #2f240c;
+  --popover-foreground: #f6e7bd;
+  --primary: #f2b705;
+  --primary-foreground: #241703;
+  --secondary: #3a2c10;
+  --secondary-foreground: #f6e7bd;
+  --muted: #33270f;
+  --muted-foreground: #c6ac6e;
+  --accent: #f9d56e;
+  --accent-foreground: #3a2a05;
+  --destructive: #e05a4e;
+  --border: rgba(246, 231, 189, 0.14);
+  --input: rgba(246, 231, 189, 0.18);
+  --ring: #f2b705;
+  --chart-1: #f2b705;
+  --chart-2: #f9d56e;
+  --chart-3: #c46b3c;
+  --chart-4: #e2a76f;
+  --chart-5: #d4b463;
+  --sidebar: #2a2009;
+  --sidebar-foreground: #f6e7bd;
+  --sidebar-primary: #f2b705;
+  --sidebar-primary-foreground: #241703;
+  --sidebar-accent: #3a2c10;
+  --sidebar-accent-foreground: #f6e7bd;
+  --sidebar-border: rgba(246, 231, 189, 0.12);
+  --sidebar-ring: #f2b705;
+
+  --ruled-color: rgba(249, 213, 110, 0.08);
+  --margin-color: rgba(224, 90, 78, 0.5);
+  --grain-opacity: 0.07;
+}
+
+:root[data-theme="neon"] {
+  /* Digital club neon */
+  --background: #070d13;
+  --foreground: #e8f6ff;
+  --card: #0d1720;
+  --card-foreground: #e8f6ff;
+  --popover: #0d1720;
+  --popover-foreground: #e8f6ff;
+  --primary: #33ff88;
+  --primary-foreground: #052012;
+  --secondary: #122231;
+  --secondary-foreground: #e8f6ff;
+  --muted: #101c28;
+  --muted-foreground: #8fb0c4;
+  --accent: #22d3ee;
+  --accent-foreground: #06262e;
+  --destructive: #ff4d6d;
+  --border: rgba(148, 219, 255, 0.14);
+  --input: rgba(148, 219, 255, 0.16);
+  --ring: #33ff88;
+  --chart-1: #33ff88;
+  --chart-2: #22d3ee;
+  --chart-3: #e879f9;
+  --chart-4: #ffe066;
+  --chart-5: #ff9d5c;
+  --sidebar: #0a141d;
+  --sidebar-foreground: #e8f6ff;
+  --sidebar-primary: #33ff88;
+  --sidebar-primary-foreground: #052012;
+  --sidebar-accent: #122231;
+  --sidebar-accent-foreground: #e8f6ff;
+  --sidebar-border: rgba(148, 219, 255, 0.12);
+  --sidebar-ring: #33ff88;
+
+  --ruled-color: rgba(51, 255, 136, 0.08);
+  --margin-color: rgba(255, 77, 109, 0.5);
+  --grain-opacity: 0.08;
+}
+
 :root[data-theme="kiut"] {
-  /* KIUT — university forest & gold */
-  --background: #f0f4ef;
-  --foreground: #142a1e;
+  /* KIUT campus — the university's green & gold web identity */
+  --background: #f2f6f2;
+  --foreground: #14281c;
   --card: #ffffff;
-  --card-foreground: #142a1e;
+  --card-foreground: #14281c;
   --popover: #ffffff;
-  --popover-foreground: #142a1e;
-  --primary: #1a4d3c;
+  --popover-foreground: #14281c;
+  --primary: #14532d;
   --primary-foreground: #ffffff;
-  --secondary: #dfe9dd;
-  --secondary-foreground: #1a3528;
-  --muted: #e5ede4;
-  --muted-foreground: #5a6e5c;
-  --accent: #b8933a;
-  --accent-foreground: #2d2308;
-  --destructive: #9e3530;
-  --border: #d0dccf;
-  --input: #c2d3c0;
-  --ring: #1a4d3c;
-  --chart-1: #1a4d3c;
-  --chart-2: #b8933a;
+  --secondary: #e2ebe4;
+  --secondary-foreground: #1a3b26;
+  --muted: #e8f0ea;
+  --muted-foreground: #5b6e61;
+  --accent: #d9a92c;
+  --accent-foreground: #33260a;
+  --destructive: #b3261e;
+  --border: #d7e2d9;
+  --input: #c7d5ca;
+  --ring: #14532d;
+  --chart-1: #14532d;
+  --chart-2: #d9a92c;
   --chart-3: #2e8b57;
   --chart-4: #3f7d5c;
   --chart-5: #a8761e;
-  --sidebar: #e3ebe2;
-  --sidebar-foreground: #142a1e;
-  --sidebar-primary: #1a4d3c;
+  --sidebar: #e6eee7;
+  --sidebar-foreground: #14281c;
+  --sidebar-primary: #14532d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #d8e4d6;
-  --sidebar-accent-foreground: #142a1e;
-  --sidebar-border: #c8d6c5;
-  --sidebar-ring: #1a4d3c;
+  --sidebar-accent: #dbe7dd;
+  --sidebar-accent-foreground: #14281c;
+  --sidebar-border: #ced9d0;
+  --sidebar-ring: #14532d;
 
-  --ruled-color: rgba(26, 77, 60, 0.07);
-  --margin-color: rgba(184, 147, 58, 0.55);
-  --grain-opacity: 0.04;
+  --ruled-color: rgba(20, 83, 45, 0.08);
+  --margin-color: rgba(217, 169, 44, 0.6);
+  --grain-opacity: 0.05;
 }
 
 /* Dark-mode utilities (used by shadcn internals) follow the Midnight theme */
 .dark {
-  --background: #111a15;
-  --foreground: #e5ddcd;
-  --card: #1a2620;
-  --card-foreground: #e5ddcd;
-  --popover: #1a2620;
-  --popover-foreground: #e5ddcd;
-  --primary: #c9a23c;
-  --primary-foreground: #141e18;
-  --secondary: #243028;
-  --secondary-foreground: #e5ddcd;
-  --muted: #1e2a22;
-  --muted-foreground: #90a08e;
-  --accent: #4fa87a;
-  --accent-foreground: #0a1a12;
-  --destructive: #d45a50;
-  --border: rgba(229, 221, 205, 0.12);
-  --input: rgba(229, 221, 205, 0.16);
-  --ring: #c9a23c;
+  --background: #16130c;
+  --foreground: #ece5d0;
+  --card: #211d12;
+  --card-foreground: #ece5d0;
+  --popover: #211d12;
+  --popover-foreground: #ece5d0;
+  --primary: #e3ae3c;
+  --primary-foreground: #1c1608;
+  --secondary: #2b2617;
+  --secondary-foreground: #ece5d0;
+  --muted: #272114;
+  --muted-foreground: #a89d80;
+  --accent: #3fae7a;
+  --accent-foreground: #0c1f15;
+  --destructive: #e05a4e;
+  --border: rgba(236, 229, 208, 0.12);
+  --input: rgba(236, 229, 208, 0.16);
+  --ring: #e3ae3c;
+  --chart-1: #e3ae3c;
+  --chart-2: #3fae7a;
+  --chart-3: #c46b3c;
+  --chart-4: #5b8fc7;
+  --chart-5: #a97cc4;
+  --sidebar: #1c1810;
+  --sidebar-foreground: #ece5d0;
+  --sidebar-primary: #e3ae3c;
+  --sidebar-primary-foreground: #1c1608;
+  --sidebar-accent: #2b2617;
+  --sidebar-accent-foreground: #ece5d0;
+  --sidebar-border: rgba(236, 229, 208, 0.1);
+  --sidebar-ring: #e3ae3c;
 
-  --ruled-color: rgba(229, 221, 205, 0.06);
-  --margin-color: rgba(212, 90, 80, 0.5);
-  --grain-opacity: 0.06;
+  --ruled-color: rgba(236, 229, 208, 0.07);
+  --margin-color: rgba(224, 90, 78, 0.55);
+  --grain-opacity: 0.07;
 }
-
-/* ==========================================================================
-   ARCH RADIUS SYSTEM — signature Nexus shape
-   ========================================================================== */
 
 @layer base {
   * {
@@ -308,7 +318,7 @@
    NOTEBOOK TEXTURE & DETAILS
    ========================================================================== */
 
-/* Subtle paper grain over everything */
+/* Subtle paper grain over everything, like film over a page */
 body::before {
   content: "";
   position: fixed;
@@ -331,7 +341,7 @@ body::before {
   );
 }
 
-/* Red margin line */
+/* Red margin line (classic notebook margin) */
 .notebook-margin {
   position: relative;
 }
@@ -353,7 +363,7 @@ body::before {
   letter-spacing: 0.01em;
 }
 
-/* Dotted tab (sticky notes / index tabs) */
+/* Dotted tab (like sticky notes / index tabs) */
 .tab-note {
   position: relative;
   overflow: hidden;
@@ -370,178 +380,27 @@ body::before {
   background: var(--accent);
 }
 
-/* ==========================================================================
-   ARCH CARD SYSTEM — signature Nexus shape
-   ========================================================================== */
-
-.arch-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 18px 18px 7px 7px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.arch-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 8px 24px -12px color-mix(in srgb, var(--accent) 16%, transparent);
-}
-
-.arch-card-sm {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px 12px 5px 5px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.arch-card-sm:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-  box-shadow: 0 4px 16px -8px color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-/* Paper card — kept for backward compatibility, now themed */
+/* Subtle paper card elevation */
 .paper-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px 14px 6px 6px;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 6px 20px -10px rgba(0, 0, 0, 0.08);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    0 1px 2px rgba(60, 48, 20, 0.06),
+    0 8px 24px -12px rgba(60, 48, 20, 0.12);
 }
-
 .paper-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 8px 24px -10px color-mix(in srgb, var(--accent) 16%, transparent);
-}
-
-/* Arch button — signature Nexus shape */
-.arch-btn {
-  border-radius: 10px 10px 5px 5px;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.arch-btn:hover {
-  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--primary) 30%, transparent);
-}
-
-/* Pill shape for chips, badges */
-.pill {
-  border-radius: 9999px;
-}
-
-/* Arch input */
-.arch-input {
-  border-radius: 8px 8px 4px 4px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.arch-input:focus {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
-}
-
-/* ==========================================================================
-   CHAPTER HEADER — academic section title
-   ========================================================================== */
-
-.chapter-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.chapter-kicker {
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.chapter-title {
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--foreground);
-  line-height: 1.3;
-}
-
-.chapter-rule {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.125rem;
-}
-
-.chapter-rule::before {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-.chapter-rule::after {
-  content: "";
-  width: 18px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-}
-
-/* ==========================================================================
-   THMED HOVER STATES
-   ========================================================================== */
-
-/* Primary button: hover warms toward accent gold */
-.btn-arch-primary {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: 10px 10px 5px 5px;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-.btn-arch-primary:hover {
-  background: color-mix(in srgb, var(--primary) 88%, var(--accent));
-  box-shadow: 0 2px 12px -3px color-mix(in srgb, var(--primary) 35%, transparent);
-}
-
-/* Secondary button: hover brightens */
-.btn-arch-secondary {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  border-radius: 10px 10px 5px 5px;
-  transition: background-color 0.15s ease;
-}
-.btn-arch-secondary:hover {
-  background: color-mix(in srgb, var(--secondary) 80%, var(--foreground));
-}
-
-/* Ghost button: hover shows subtle accent */
-.btn-arch-ghost {
-  background: transparent;
-  color: var(--foreground);
-  border-radius: 10px 10px 5px 5px;
-  transition: background-color 0.15s ease;
-}
-.btn-arch-ghost:hover {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--ring) 45%, var(--border));
 }
 
 /* Thin scrollbars that match the theme */
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--foreground) 20%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 25%, transparent) transparent;
 }
 
-/* ==========================================================================
-   IN-APP STUDY READER
-   ========================================================================== */
+/* ===== In-app study reader ===== */
 
-/* Highlight marks */
+/* Highlight marks (text docs + PDF text layer) */
 .nexus-mark {
   border-radius: 2px;
   padding: 0 1px;
@@ -550,11 +409,12 @@ body::before {
   cursor: pointer;
 }
 
-/* PDF viewer */
+/* PDF viewer: page canvas + invisible selectable text layer on top */
 .nexus-pdf-host {
   position: relative;
 }
 
+/* Wrapper that anchors the text + pen overlays exactly over the canvas */
 .nexus-pdf-page {
   position: relative;
   margin-inline: auto;
@@ -582,11 +442,12 @@ body::before {
   color: transparent;
 }
 
+/* Keep marks invisible-text on the PDF layer: the canvas draws the glyphs */
 .nexus-pdf-textlayer mark.nexus-mark {
   color: transparent;
 }
 
-/* Pen overlay */
+/* Pen overlay: sits above the text layer; captures input only in draw mode */
 .nexus-draw-canvas {
   position: absolute;
   top: 0;
@@ -595,7 +456,7 @@ body::before {
   cursor: crosshair;
 }
 
-/* Fullscreen reader */
+/* ===== Fullscreen reader ===== */
 .nexus-reader-root:fullscreen {
   border-radius: 0;
   border: 0;
@@ -607,7 +468,7 @@ body::before {
   min-height: 0;
 }
 
-/* Page scrubber */
+/* Page scrubber uses the theme accent for its filled track */
 .nexus-range {
   accent-color: var(--primary);
 }
@@ -616,10 +477,10 @@ body::before {
   outline-offset: 2px;
 }
 
-/* ==========================================================================
-   QUESTION BANK STATIONERY
-   ========================================================================== */
-
+/* ===== Question bank stationery =====
+ * Peer-authored question banks are styled like stationery: the author picks
+ * a font + a paper background, and the bank renders with that personality.
+ */
 .qb-font-modern {
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
 }

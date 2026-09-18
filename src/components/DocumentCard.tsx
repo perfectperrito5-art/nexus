@@ -3,12 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  BookmarkSimple,
-  CalendarBlank,
+  BookMarked,
+  CalendarDays,
   Eye,
   FileText,
-  ShareNetwork,
-} from "@phosphor-icons/react";
+  Share2,
+} from "lucide-react";
 import { useNavigate } from "react-router";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { useCourseCodes } from "@/hooks/use-course-codes";
@@ -55,7 +55,7 @@ export function DocumentCard({
 
   return (
     <Card
-      className="paper-card group cursor-pointer overflow-hidden transition-all duration-200 hover:-translate-y-0.5"
+      className="paper-card group cursor-pointer overflow-hidden transition-transform duration-200 hover:-translate-y-0.5"
       onClick={() => navigate(`/doc/${doc._id}`)}
     >
       <CardContent className="p-0">
@@ -68,7 +68,7 @@ export function DocumentCard({
               color: meta.color,
             }}
           >
-            <Icon className="size-3 shrink-0" weight="duotone" />
+            <Icon className="size-3" />
             {meta.label}
           </span>
           {showStatus && <StatusBadge status={doc.status} />}
@@ -77,11 +77,11 @@ export function DocumentCard({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 text-muted-foreground opacity-60 transition-all hover:text-primary group-hover:opacity-100"
+              className="size-7 text-muted-foreground opacity-60 transition-opacity hover:text-primary group-hover:opacity-100"
               onClick={handleShare}
               aria-label={`Share ${doc.title}`}
             >
-              <ShareNetwork className="size-3.5" weight="duotone" />
+              <Share2 className="size-3.5" />
             </Button>
           )}
         </div>
@@ -119,21 +119,21 @@ export function DocumentCard({
               </span>
             )}
             <span className="flex items-center gap-1">
-              <CalendarBlank className="size-3" weight="duotone" />
+              <CalendarDays className="size-3" />
               {timeAgo(doc.createdAt)}
             </span>
             <span className="flex items-center gap-1">
-              <Eye className="size-3" weight="duotone" />
+              <Eye className="size-3" />
               {doc.views ?? 0}
             </span>
             {doc.saveCount !== undefined && (
               <span className="flex items-center gap-1">
-                <BookmarkSimple className="size-3" weight="duotone" />
+                <BookMarked className="size-3" />
                 {doc.saveCount}
               </span>
             )}
             <span className="ml-auto flex items-center gap-1 text-[11px]">
-              <FileText className="size-3" weight="duotone" />
+              <FileText className="size-3" />
               {formatBytes(doc.fileSize)}
             </span>
           </div>

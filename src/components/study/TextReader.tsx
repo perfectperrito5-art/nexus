@@ -1,7 +1,7 @@
 import { renderHighlightedText, highlightRangesForText, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
-import { Warning, CircleNotch } from "@phosphor-icons/react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_RENDER_CHARS = 1_500_000;
@@ -49,7 +49,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
   if (text === null) {
     return (
       <div className="paper-card flex h-64 items-center justify-center rounded-2xl">
-        <CircleNotch className="size-5 animate-spin text-muted-foreground" />
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -57,7 +57,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
   if (text.length > MAX_RENDER_CHARS) {
     return (
       <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
-        <Warning className="size-10 text-muted-foreground" />
+        <AlertCircle className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">File too large to preview inline</h2>
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
           This text file is very long. Save it for offline and open it in your
@@ -127,7 +127,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
       )}
       {!loaded && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
-          <CircleNotch className="size-5 animate-spin text-muted-foreground" />
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
         </div>
       )}
     </div>

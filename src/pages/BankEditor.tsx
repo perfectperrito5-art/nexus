@@ -34,13 +34,13 @@ import {
   ArrowUp,
   BookOpen,
   Eye,
-  CircleNotch,
+  Loader2,
   Plus,
-  FloppyDisk,
-  Sparkle,
-  Trash,
+  Save,
+  Sparkles,
+  Trash2,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -334,14 +334,14 @@ export default function BankEditor() {
           </p>
         </div>
         <Button onClick={handleSave} disabled={saving}>
-          {saving ? <CircleNotch className="mr-2 size-4 animate-spin" /> : <FloppyDisk className="mr-2 size-4" />}
+          {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
           Save &amp; preview
         </Button>
       </header>
 
       {editing && existing === undefined ? (
         <div className="paper-card flex h-48 items-center justify-center rounded-2xl">
-          <CircleNotch className="size-5 animate-spin text-muted-foreground" />
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
         </div>
       ) : (
         <>
@@ -349,7 +349,7 @@ export default function BankEditor() {
           <Card className="paper-card shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-lg">
-                <Sparkle className="size-5 text-primary" /> About this question bank
+                <Sparkles className="size-5 text-primary" /> About this question bank
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -518,7 +518,7 @@ export default function BankEditor() {
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="ghost" className="text-destructive hover:text-destructive">
-                      <Trash className="mr-2 size-4" /> Delete bank
+                      <Trash2 className="mr-2 size-4" /> Delete bank
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
@@ -539,7 +539,7 @@ export default function BankEditor() {
                 </AlertDialog>
               )}
               <Button onClick={handleSave} disabled={saving}>
-                {saving ? <CircleNotch className="mr-2 size-4 animate-spin" /> : <FloppyDisk className="mr-2 size-4" />}
+                {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
                 Save &amp; preview
               </Button>
             </div>

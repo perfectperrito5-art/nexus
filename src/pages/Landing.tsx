@@ -7,16 +7,16 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   BookOpen,
-  CloudArrowDown,
+  CloudDownload,
   Feather,
-  UploadSimple,
+  FileUp,
   GraduationCap,
-  Books,
-  MagnifyingGlass,
+  Library,
+  Search,
   ShieldCheck,
-  Sparkle,
-  WifiSlash,
-} from "@phosphor-icons/react";
+  Sparkles,
+  WifiOff,
+} from "lucide-react";
 import { useNavigate } from "react-router";
 
 const fadeUp = {
@@ -115,9 +115,9 @@ export default function Landing() {
             className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
           >
             <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-primary" /> Students & lecturers</span>
-            <span className="flex items-center gap-1.5"><WifiSlash className="size-3.5 text-primary" /> Read offline</span>
-            <span className="flex items-center gap-1.5"><Books className="size-3.5 text-primary" /> Personal library</span>
-            <span className="flex items-center gap-1.5"><Sparkle className="size-3.5 text-primary" /> Cool member badges</span>
+            <span className="flex items-center gap-1.5"><WifiOff className="size-3.5 text-primary" /> Read offline</span>
+            <span className="flex items-center gap-1.5"><Library className="size-3.5 text-primary" /> Personal library</span>
+            <span className="flex items-center gap-1.5"><Sparkles className="size-3.5 text-primary" /> Cool member badges</span>
           </motion.div>
         </div>
       </section>
@@ -217,19 +217,19 @@ export default function Landing() {
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {[
             {
-              icon: UploadSimple,
+              icon: FileUp,
               step: "01",
               title: "Upload",
               body: "Lecturers and students drop past papers, notes and books into Academix. Admins review and approve.",
             },
             {
-              icon: MagnifyingGlass,
+              icon: Search,
               step: "02",
               title: "Discover",
               body: "Search by course, filter by category, and open any approved document straight in your browser — no downloads.",
             },
             {
-              icon: CloudArrowDown,
+              icon: CloudDownload,
               step: "03",
               title: "Save offline",
               body: "Tap “Save for offline” once on campus or Wi-Fi. Read it later on the bus, in the hostel — with zero megabytes.",

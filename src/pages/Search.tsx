@@ -13,11 +13,12 @@ import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
 import {
-  Clock,
-  Funnel,
-  MagnifyingGlass,
+  FileSearch,
+  History,
+  Search as SearchIcon,
+  SlidersHorizontal,
   X,
-} from "@phosphor-icons/react";
+} from "lucide-react";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -154,7 +155,7 @@ export default function Search() {
         className="flex items-center gap-2"
       >
         <div className="relative flex-1">
-          <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <SearchInput initial={q} />
         </div>
         <Button type="submit">Search</Button>
@@ -164,7 +165,7 @@ export default function Search() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            <Funnel className="size-3.5" weight="duotone" /> Type
+            <SlidersHorizontal className="size-3.5" /> Type
           </span>
           <FilterChip active={!category} label="All" onClick={() => update({ category: "" })} />
           {CATEGORIES.map((c) => (
@@ -218,7 +219,7 @@ export default function Search() {
         <section>
           <div className="mb-2 flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              <Clock className="size-3.5" weight="duotone" /> Previous searches
+              <History className="size-3.5" /> Previous searches
             </p>
             <button
               type="button"
@@ -243,7 +244,7 @@ export default function Search() {
                     }
                     className="flex items-center gap-1.5 px-3 py-1.5 transition-colors hover:bg-muted"
                   >
-                    <MagnifyingGlass className="size-3 text-muted-foreground" />
+                    <SearchIcon className="size-3 text-muted-foreground" />
                     <span className="font-medium text-foreground">{h.q || "All documents"}</span>
                     {cat && <span className="text-muted-foreground">· {cat}</span>}
                     {h.course && <span className="text-muted-foreground">· {h.course}</span>}
@@ -266,7 +267,7 @@ export default function Search() {
       {/* Results — only the documents the member actually searched for */}
       {!hasActiveSearch ? (
         <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-14 text-center">
-          <MagnifyingGlass className="size-10 text-muted-foreground" weight="light" />
+          <FileSearch className="size-10 text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
             Type above — a course code, a topic, a lecturer&apos;s name — and every
@@ -286,7 +287,7 @@ export default function Search() {
         </div>
       ) : docs.length === 0 ? (
         <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-16 text-center">
-          <MagnifyingGlass className="size-10 text-muted-foreground" weight="light" />
+          <FileSearch className="size-10 text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Nothing found</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
             No approved documents match your search yet. Try different keywords,
