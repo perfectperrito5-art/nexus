@@ -329,20 +329,90 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===== Footer ===== */}
-      <footer className="border-t border-border bg-card/40">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <BrandMark size="sm" />
-            <span className="font-serif text-lg font-bold">{APP_NAME}</span>
+      {/* ===== Colophon (footer) ===== */}
+      <footer className="mt-20 border-t border-border bg-card/40">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          {/* Masthead — like a university-press imprint line */}
+          <div className="flex flex-col items-start justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-center">
+            <div className="flex items-center gap-3">
+              <BrandMark size="md" />
+              <div className="flex flex-col leading-tight">
+                <span className="font-serif text-xl font-bold tracking-tight">{APP_NAME}</span>
+                <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  KIUT Study Hub · Est. {new Date().getFullYear()}
+                </span>
+              </div>
+            </div>
+            <p className="max-w-sm text-xs leading-5 text-muted-foreground">
+              A project of the Digital Club of Kampala International University,
+              Tanzania — built by students, for students.
+            </p>
           </div>
-          <p className="max-w-md text-xs leading-5 text-muted-foreground">
-            {APP_NAME} is a project of the Digital Club of Kampala International
-            University, Tanzania — built by students, for students.
-          </p>
-          <p className="text-[11px] text-muted-foreground/70">
-            Academix v1 · Literature Hub v2 · Past papers · Notes · Reference books
-          </p>
+
+          {/* Three columns: Academix · Coming in v2 · The club */}
+          <div className="grid gap-8 py-10 sm:grid-cols-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                Academix — study
+              </p>
+              <ul className="mt-4 space-y-2.5">
+                {[
+                  { label: "Past papers", note: "previous exams & tests" },
+                  { label: "Lecture notes", note: "from lecturers & CRs" },
+                  { label: "Reference books", note: "textbooks & handouts" },
+                  { label: "Question banks", note: "peer-authored practice" },
+                ].map((l) => (
+                  <li key={l.label} className="flex items-baseline gap-2 text-sm">
+                    <span className="font-medium text-foreground">{l.label}</span>
+                    <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">
+                      — {l.note}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Literature Hub — v2
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                <li>Poetry &amp; quotations</li>
+                <li>Novels &amp; short stories</li>
+                <li className="flex items-center gap-2">
+                  Opening in a future version
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground/80">
+                    soon
+                  </span>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                The club
+              </p>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                <span className="font-medium text-foreground">Digital Club of KIUT</span>
+                <br />
+                <span className="annotation text-base">“Twende Kidigitali”</span>
+              </p>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                <span className="font-medium text-foreground">Kampala International University in Tanzania</span>
+                <br />
+                <span className="annotation text-base">“Explore the heights”</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Imprint line */}
+          <div className="flex flex-col items-start justify-between gap-2 border-t border-border pt-6 text-[11px] text-muted-foreground/80 sm:flex-row sm:items-center">
+            <p>
+              © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
+              materials remain the property of their respective owners.
+            </p>
+            <p className="uppercase tracking-[0.14em]">
+              Read online · Save offline · No downloads
+            </p>
+          </div>
         </div>
       </footer>
     </div>
