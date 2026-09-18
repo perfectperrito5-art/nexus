@@ -450,7 +450,7 @@ function CheckMini() {
     </svg>
   );
 }
-/** Partner logo tile for the footer — real logo if uploaded, initials otherwise. */
+/** Partner logo for the footer — free-standing image (no container), initials when no logo is uploaded. */
 function PartnerFooterBadge({
   src,
   fallback,
@@ -462,22 +462,20 @@ function PartnerFooterBadge({
   label: string;
   accent: string;
 }) {
-  return (
+  return src ? (
+    <img
+      src={src}
+      alt={label}
+      title={label}
+      className="size-11 shrink-0 object-contain"
+    />
+  ) : (
     <span
       title={label}
-      className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px_12px_7px_7px]"
-      style={{
-        background: "color-mix(in srgb, var(--card) 92%, transparent)",
-        border: `1px solid color-mix(in srgb, ${accent} 35%, var(--border))`,
-      }}
+      className="font-serif text-sm font-bold"
+      style={{ color: accent }}
     >
-      {src ? (
-        <img src={src} alt={label} className="size-full object-contain p-1" />
-      ) : (
-        <span className="font-serif text-sm font-bold" style={{ color: accent }}>
-          {fallback}
-        </span>
-      )}
+      {fallback}
     </span>
   );
 }
