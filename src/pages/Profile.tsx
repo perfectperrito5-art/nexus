@@ -357,7 +357,7 @@ export default function Profile() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
-              <p>Your Nexus travels with you — pick Paper, Midnight, Golden or Neon. Saved on this device.</p>
+              <p>Your Nexus travels with you — pick Paper, Midnight, Golden or Digital Club-Neon or KIUT.</p>
               <ThemeSwitcher compact />
             </CardContent>
           </Card>
@@ -373,10 +373,6 @@ export default function Profile() {
                 <div>
                   <p className="text-sm font-medium text-foreground">
                     Play a sound on new notifications
-                  </p>
-                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                    Fresh course content, approvals and payments chirp when they
-                    land — or stay silent, your call.
                   </p>
                 </div>
                 <Switch
@@ -415,9 +411,6 @@ export default function Profile() {
                   </Button>
                 </div>
               )}
-              <p className="text-[11px] text-muted-foreground">
-                Saved with “Save changes” in your details.
-              </p>
             </CardContent>
           </Card>
 
@@ -446,9 +439,8 @@ export default function Profile() {
               <SpinnerIcon className="size-4 animate-spin text-muted-foreground" />
             ) : myBadges.length === 0 ? (
               <p className="text-sm leading-6 text-muted-foreground">
-                No achievement badges yet. Contribute to the hub and the Digital
-                Club may recognise you — admins hand out badges for uploads,
-                question banks and campus impact.
+                No achievement badges yet. Contribute to the Nexus and the Digital
+                Club community.
               </p>
             ) : (
               <div className="flex flex-wrap gap-3">
@@ -532,7 +524,7 @@ export default function Profile() {
           <p className="max-w-xl text-sm leading-6 text-muted-foreground">
             This permanently removes your account, saved library, notes and payment
             history. Your uploaded files stay in the hub as “Former member” so the
-            campus keeps the knowledge. There is no undo.
+            campus keeps the knowledge.
           </p>
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -545,8 +537,7 @@ export default function Profile() {
                 <AlertDialogTitle>Delete your Nexus account?</AlertDialogTitle>
                 <AlertDialogDescription>
                   This removes your profile, saved library, study notes and payment
-                  records forever. Files you uploaded stay in the hub under “Former
-                  member”. This cannot be undone.
+                  records forever. This cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

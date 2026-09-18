@@ -274,9 +274,7 @@ export default function SearchPage() {
           <FileMagnifyingGlass className="size-10 text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
-            Type above — a course code, a topic, a lecturer&apos;s name — and every
-            matching past paper, note or book appears here. Your searches are kept
-            under “Previous searches” so you can return to them in one tap.
+            Type above — a course code, a book description, a lecturer&apos;s name —  Your searches are kept under “Previous searches” so you can return to them in one tap.
           </p>
         </div>
       ) : !docs ? (

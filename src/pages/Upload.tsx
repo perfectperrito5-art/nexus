@@ -242,9 +242,7 @@ export default function Upload() {
         <p className="annotation text-xl text-muted-foreground">Give back to campus</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Upload a file</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Past papers, lecture notes, reference books — if it helped you study,
-          share it so the whole hub learns. PDF, Word, PowerPoint, plain text,
-          or photos of a paper (they become pages), up to 30 MB.
+          Past papers, lecture notes, reference books — PDF, Word, PowerPoint, plain text, or photos of a paper (they become pages), up to 30 MB.
         </p>
       </header>
 
@@ -322,8 +320,7 @@ export default function Upload() {
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {draft.files.length > 1 && (
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                📷 The photos will appear as {draft.files.length} pages in one document, in
-                the order you picked them.
+                📷 Your {draft.files.length} images/pages are in one document.
               </p>
             )}
             <div className="sm:col-span-2">
@@ -355,7 +352,7 @@ export default function Upload() {
               </Select>
             </div>
             <div className="sm:col-span-2">
-              <Label>Programme(s) — one file can serve several courses</Label>
+              <Label>Programme(s)</Label>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {draft.courses.map((c) => (
                   <span
@@ -424,7 +421,7 @@ export default function Upload() {
                   <Input
                     value={customCourse}
                     onChange={(e) => setCustomCourse(e.target.value)}
-                    placeholder="Type the course name, e.g. BSc Petroleum Engineering"
+                    placeholder="Type the course name, e.g. BSc in Pharmacy"
                     autoFocus
                   />
                   <Button type="submit" size="sm" variant="outline" className="shrink-0">
@@ -444,10 +441,6 @@ export default function Upload() {
                   </Button>
                 </form>
               )}
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                A past paper often helps several programmes — tag them all and
-                every class finds it.
-              </p>
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="up-desc">Description (optional)</Label>
@@ -455,7 +448,7 @@ export default function Upload() {
                 id="up-desc"
                 value={draft.description}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                placeholder="Year, semester, lecturer, exam type… anything that helps a fellow student."
+                placeholder="Year, semester, lecturer, exam type… any info that helps your fellow student."
                 className="mt-1.5 min-h-24"
               />
             </div>
@@ -532,9 +525,7 @@ export default function Upload() {
                       <AlertDialogHeader>
                         <AlertDialogTitle>Remove “{doc.title}”?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          Only you (the uploader) or an admin can delete this file. Once
-                          removed it disappears from the hub, everyone&apos;s library and
-                          the offline caches. This cannot be undone.
+                          Only you (the uploader) or an admin can delete this file. This cannot be undone.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>

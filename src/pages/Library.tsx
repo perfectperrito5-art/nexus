@@ -99,8 +99,7 @@ export default function LibraryPage() {
         <p className="annotation text-xl text-muted-foreground">Saved for later</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">My Books</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Your personal study shelf. Save a file offline once — on campus, on
-          Wi-Fi — and read it anytime, even with zero megabytes left.
+          Your personal study shelf — When Online, Save a file offline once — and read it anytime, even with zero megabytes left.
         </p>
       </header>
 
@@ -123,9 +122,7 @@ export default function LibraryPage() {
           <EmptyHeader>
             <EmptyTitle>Your shelf is empty</EmptyTitle>
             <EmptyDescription>
-              When you find a past paper or notes you like, hit “Save to my
-              library” and it will live here — ready to be saved offline for
-              those no-data days.
+              All your Academix live here — ready to be learnt.
             </EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => navigate("/search")}>

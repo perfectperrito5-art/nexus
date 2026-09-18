@@ -150,7 +150,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               The KIUT study hub by the Digital Club — past papers, lecture notes
-              and reference books, all readable online and savable offline.
+              ,reference books.. Academix 
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
@@ -283,8 +283,7 @@ export default function HomePage() {
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-xl font-bold tracking-tight">Question banks</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Revision papers written by students and lecturers for your courses.
-              Quiz yourself, or author one and become the lecturer your course needs.
+              Quiz yourself, and become the lecturer your course needs.
             </p>
             {banks && banks.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">

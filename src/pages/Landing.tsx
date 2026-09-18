@@ -255,7 +255,7 @@ export default function Landing() {
               icon: CloudArrowDown,
               step: "03",
               title: "Save offline",
-              body: "One tap on Wi-Fi, read anywhere — zero megabytes.",
+              body: "Save when Online, read anywhere — zero megabytes.",
             },
           ].map((s, i) => (
             <motion.div
@@ -313,7 +313,7 @@ export default function Landing() {
                 { name: "Paper", swatch: "#f6f1e3" },
                 { name: "Midnight", swatch: "#16130c" },
                 { name: "Golden", swatch: "#231a08" },
-                { name: "Neon", swatch: "#070d13" },
+                { name: "Digital Club", swatch: "#070d13" },
                 { name: "KIUT", swatch: "#175247" },
               ].map((t, i) => (
                 <motion.div
