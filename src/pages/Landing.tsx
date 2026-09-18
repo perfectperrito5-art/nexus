@@ -431,7 +431,7 @@ export default function Landing() {
           </div>
 
           {/* Imprint line */}
-          <div className="border-t border-border pt-6 text-[11px] text-muted-foreground/80">
+          <div className="border-t border-border pt-6 text-center text-[11px] text-muted-foreground/80">
             <p>
               © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
               materials remain the property of their respective owners.
