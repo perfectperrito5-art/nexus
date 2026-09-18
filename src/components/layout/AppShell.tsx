@@ -1,7 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { clearAllSnapshots } from "@/lib/offline";
-import { FloatingDockMobile } from "@/components/ui/floating-dock";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { BrandLockup } from "@/components/Brand";
 import { BadgeChip } from "@/components/BadgeChip";
@@ -211,12 +210,32 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </main>
       </div>
 
-      {/* ===== Mobile floating dock ===== */}
-      <div className="fixed inset-x-0 bottom-4 z-40 flex justify-end px-4 lg:hidden">
-        <FloatingDockMobile
-          items={NAV.map((n) => ({ title: n.label, icon: n.icon, to: n.to }))}
-        />
-      </div>
+      {/* ===== Mobile bottom nav ===== */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-md items-stretch justify-around">
+          {NAV.map((item) => {
+            const active =
+              item.to === "/home"
+                ? location.pathname === "/home"
+                : location.pathname.startsWith(item.to);
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    "flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                    isActive ? "text-primary" : "text-muted-foreground",
+                  )
+                }
+              >
+                <item.icon className="size-5" weight={active ? "fill" : "regular"} />
+                {item.label.replace("My ", "")}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
