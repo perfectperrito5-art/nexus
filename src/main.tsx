@@ -146,7 +146,19 @@ function RouteSyncer() {
       }
     }
     window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+
+    // Web Push: tapping an OS notification focuses Nexus and opens its link.
+    function handleSwMessage(event: MessageEvent) {
+      if (event.data?.type === "nexus:navigate" && typeof event.data.link === "string") {
+        window.history.pushState({}, "", event.data.link);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
+    }
+    navigator.serviceWorker?.addEventListener("message", handleSwMessage);
+    return () => {
+      window.removeEventListener("message", handleMessage);
+      navigator.serviceWorker?.removeEventListener("message", handleSwMessage);
+    };
   }, []);
 
   return null;

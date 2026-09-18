@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/convex/_generated/api";
+import { disablePush, enablePush, isSubscribed, pushSupport } from "@/lib/push";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { clearAllSnapshots } from "@/lib/offline";
@@ -32,7 +33,7 @@ import { BADGE_META, COURSES, YEARS_OF_STUDY, type BadgeKind } from "@/lib/const
 import { playNotificationSound, type SoundChoice } from "@/lib/sounds";
 import { Switch } from "@/components/ui/switch";
 import { useMutation, useQuery } from "convex/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   SealCheck,
   BellRinging,
@@ -50,9 +51,8 @@ import {
   Trash,
   UserMinus,
 } from "@phosphor-icons/react";
-import { useState } from "react";
-import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { useNavigate } from "react-router";
 
 export default function Profile() {
   const { user, isLoading, signOut } = useAuth();
@@ -420,6 +420,8 @@ export default function Profile() {
             </Button>
           )}
 
+          <DevicePushCard />
+
           <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleSignOut}>
             <SignOut className="mr-2 size-4" /> Sign out
           </Button>
@@ -550,9 +552,113 @@ export default function Profile() {
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
-          </AlertDialog>
-        </CardContent>
+          </AlertDialog>        </CardContent>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Device notifications (Web Push): a quiet, one-tap switch. When enabled,
+ * Nexus notifications appear as real OS banners on this phone/PC — even when
+ * Nexus is closed. Permission is never begged; it lives here only.
+ */
+function DevicePushCard() {
+  const vapidKey = useQuery(api.pushSubscriptions.vapidPublicKeyForBrowser);
+  const register = useMutation(api.pushSubscriptions.subscribe);
+  const unregister = useMutation(api.pushSubscriptions.unsubscribe);
+
+  const support = pushSupport();
+  const [state, setState] = useState<"checking" | "on" | "off">("checking");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    isSubscribed().then((on) => alive && setState(on ? "on" : "off"));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const iOSHint =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+    !window.matchMedia("(display-mode: standalone)").matches;
+
+  const handleToggle = async (next: boolean) => {
+    setBusy(true);
+    try {
+      if (next) {
+        const result = await enablePush(vapidKey ?? "", register);
+        if (result === "denied") {
+          toast.error("Notifications blocked", {
+            description: "Allow notifications for Nexus in your browser settings, then try again.",
+          });
+          return;
+        }
+        setState("on");
+        toast.success("Device notifications on", {
+          description: "You'll hear from Nexus even when it's closed.",
+        });
+      } else {
+        await disablePush(unregister);
+        setState("off");
+        toast.success("Device notifications off");
+      }
+    } catch (err) {
+      toast.error("Couldn't update notifications", {
+        description: err instanceof Error ? err.message : "Try again in a moment.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const supported = support === "supported" && !!vapidKey;
+  const unsupportedCopy: Record<string, string> = {
+    "no-push-manager": "This browser can't show push notifications.",
+    "no-service-worker": "This browser can't show push notifications.",
+    "insecure-context": "Notifications need a secure (https) connection.",
+  };
+
+  return (
+    <Card className="paper-card shadow-none">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-serif text-lg">
+          <BellRinging className="size-5 text-primary" /> Device notifications
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {iOSHint && state !== "on" && (
+          <p className="text-xs leading-5 text-muted-foreground">
+            On iPhone: install Nexus to your Home Screen first (Share → Add to
+            Home Screen), then return here to switch notifications on.
+          </p>
+        )}
+        {supported ? (
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                {state === "on" ? "On for this device" : "Off for this device"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {state === "on"
+                  ? "Banners appear even when Nexus is closed."
+                  : "Show Nexus alerts outside the app, like other apps do."}
+              </p>
+            </div>
+            <Switch
+              checked={state === "on"}
+              disabled={busy || state === "checking"}
+              onCheckedChange={handleToggle}
+            />
+          </div>
+        ) : (
+          <p className="text-xs leading-5 text-muted-foreground">
+            {unsupportedCopy[support] ??
+              "Push is being set up — check back soon."}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

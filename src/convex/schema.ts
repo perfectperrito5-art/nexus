@@ -339,6 +339,20 @@ const schema = defineSchema(
     })
       .index("by_user_created", ["userId", "createdAt"])
       .index("by_user_read", ["userId", "read"]),
+
+    /* Web Push subscriptions — one row per device that allowed OS-level
+     * notifications. Endpoint is the browser's push service URL; keys hold
+     * the per-device p256dh/auth secrets for payload encryption. */
+    pushSubscriptions: defineTable({
+      userId: v.id("users"),
+      endpoint: v.string(),
+      p256dh: v.string(),
+      auth: v.string(),
+      userAgent: v.optional(v.string()),
+      createdAt: v.number(),
+    })
+      .index("by_user", ["userId"])
+      .index("by_endpoint", ["endpoint"]),
   },
   {
     schemaValidation: false,

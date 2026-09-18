@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
 import { MutationCtx, QueryCtx } from "./_generated/server";
+import { api } from "./_generated/api";
 
 export type NotifyKind =
   | "new-content"
@@ -9,7 +10,7 @@ export type NotifyKind =
   | "badge"
   | "system";
 
-/** Push an in-app notification to a member (bell + PWA badge). */
+/** Push an in-app notification to a member (bell + PWA badge + OS banner). */
 export const notifyUser = async (
   ctx: MutationCtx,
   args: {
@@ -28,6 +29,15 @@ export const notifyUser = async (
     link: args.link,
     read: false,
     createdAt: Date.now(),
+  });
+  // Web Push fan-out: deliver to the member's devices as an OS banner.
+  // Scheduled (not awaited inline) so push failures never block the caller;
+  // silently no-ops when the member has no devices or push isn't configured.
+  await ctx.scheduler.runAfter(0, api.push.deliverToUser, {
+    userId: args.userId,
+    title: args.title.slice(0, 120),
+    body: args.body?.slice(0, 220),
+    link: args.link,
   });
 };
 
