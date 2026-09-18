@@ -40,21 +40,22 @@ export const adminStats = query({
       const d = new Date(now - i * 86400000);
       const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
       const end = start + 86400000;
-      days.push({
+      const bucket = {
         day: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
         signups: 0,
         logins: 0,
         uploads: 0,
         views: 0,
-      });
+      };
       for (const e of log) {
         if (e.createdAt >= start && e.createdAt < end) {
-          if (e.type === "signup") days[i].signups += 1;
-          else if (e.type === "login") days[i].logins += 1;
-          else if (e.type === "upload") days[i].uploads += 1;
-          else if (e.type === "view") days[i].views += 1;
+          if (e.type === "signup") bucket.signups += 1;
+          else if (e.type === "login") bucket.logins += 1;
+          else if (e.type === "upload") bucket.uploads += 1;
+          else if (e.type === "view") bucket.views += 1;
         }
       }
+      days.push(bucket);
     }
 
     // Course contribution (docs + views per course).
