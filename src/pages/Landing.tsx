@@ -112,8 +112,10 @@ export default function Landing() {
             transition={{ duration: 0.55, delay: 0.24 }}
             className="mt-5 max-w-lg text-sm leading-7 text-muted-foreground sm:text-base"
           >
-            Past papers, notes and books — read in your browser, saved offline.
-            No downloads.
+            Every past paper, lecture note and reference book on campus —
+            gathered by students and lecturers, readable in your browser, and
+            saved offline for the nights the data bundles run dry. Nothing to
+            download, nothing to lose.
           </motion.p>
 
           <motion.div
@@ -168,8 +170,10 @@ export default function Landing() {
             </div>
             <h3 className="mt-5 font-serif text-2xl font-bold">Academix</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Past papers, lecture notes and reference books — readable online,
-              savable offline.
+              The study side of campus. Search past papers by programme, work
+              through lecture notes, and open a reference book the night before
+              the exam — everything readable here, and savable offline so exam
+              season never depends on your bundle.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {CATEGORIES.map((c) => (
@@ -207,8 +211,9 @@ export default function Landing() {
             </div>
             <h3 className="mt-5 font-serif text-2xl font-bold">Literature Hub</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Poetry, quotations, stories and novels — written by KIUT students.
-              Coming soon.
+              The creative wing of the hub — poetry, quotations, short stories
+              and novels written and shared by KIUT students. Its home inside
+              Nexus is already reserved; the words are on their way.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {["Poetry", "Quotations", "Stories", "Novels"].map((t) => (
