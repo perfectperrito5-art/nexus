@@ -1,17 +1,9 @@
 import { BrandLockup, BrandMark } from "@/components/Brand";
+import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Books,
   CaretLeft,
-  Feather,
-  FileArrowUp,
-  House,
-  MagnifyingGlass,
-  Notebook,
-  SquaresFour,
-  User,
-  type Icon,
 } from "@phosphor-icons/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
@@ -21,19 +13,19 @@ const COLLAPSED = 72;
 const EXPANDED = 252;
 const PIN_KEY = "nexus:sidebar:pinned";
 
-type Item = { to: string; label: string; icon: Icon; badge?: string };
+type Item = { to: string; label: string; icon: NexusIconName; badge?: string };
 
 const STUDY: Item[] = [
-  { to: "/home", label: "Home", icon: House },
-  { to: "/search", label: "Search", icon: MagnifyingGlass },
-  { to: "/upload", label: "Upload", icon: FileArrowUp },
-  { to: "/library", label: "My Library", icon: Books },
-  { to: "/banks", label: "Question Banks", icon: Notebook },
-  { to: "/profile", label: "Profile", icon: User },
+  { to: "/home", label: "Home", icon: "home" },
+  { to: "/search", label: "Search", icon: "search" },
+  { to: "/upload", label: "Upload", icon: "upload" },
+  { to: "/library", label: "My Library", icon: "library" },
+  { to: "/banks", label: "Question Banks", icon: "question-bank" },
+  { to: "/profile", label: "Profile", icon: "profile" },
 ];
 
 const V2: Item[] = [
-  { to: "/literature", label: "Literature Hub", icon: Feather, badge: "v2" },
+  { to: "/literature", label: "Literature Hub", icon: "literature", badge: "v2" },
 ];
 
 /**
@@ -194,7 +186,7 @@ export function AppSidebar({
           <>
             <GroupLabel expanded={expanded}>Administration</GroupLabel>
             <RailLink
-              item={{ to: "/admin", label: "Admin Panel", icon: SquaresFour }}
+              item={{ to: "/admin", label: "Admin Panel", icon: "shield" }}
               expanded={expanded}
               active={isActive("/admin")}
             />
@@ -296,8 +288,8 @@ function RailLink({
           className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-sidebar-ring"
         />
       )}
-      <span className="flex size-8 shrink-0 items-center justify-center">
-        <item.icon className="size-5" weight={active ? "fill" : "regular"} />
+      <span className="nexus-ico-host flex size-8 shrink-0 items-center justify-center">
+        <NexusIcon name={item.icon} size={20} active={active} />
       </span>
       <AnimatePresence initial={false}>
         {expanded && (

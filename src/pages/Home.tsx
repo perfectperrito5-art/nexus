@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
@@ -339,13 +340,13 @@ export default function HomePage() {
               className="paper-card group flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
             >
               <span
-                className="flex size-9 items-center justify-center rounded-lg"
+                className="nexus-ico-host flex size-9 items-center justify-center rounded-lg"
                 style={{
                   backgroundColor: `color-mix(in srgb, ${c.color} 14%, transparent)`,
                   color: c.color,
                 }}
               >
-                <c.icon className="size-5" />
+                <NexusIcon name={c.nexusIcon} size={20} />
               </span>
               <span className="font-serif text-base font-semibold leading-tight">{c.label}</span>
               <span className="text-xs text-muted-foreground">{c.hint}</span>

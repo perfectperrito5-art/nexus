@@ -1,4 +1,5 @@
 import { BadgeChip } from "@/components/BadgeChip";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,7 +38,6 @@ export function DocumentCard({
 }) {
   const navigate = useNavigate();
   const meta = categoryMeta(doc.category);
-  const Icon = meta.icon;
   const { labels } = useCourseCodes();
   const courseCodes = labels(doc.courseIds?.length ? doc.courseIds : [doc.course]);
 
@@ -68,7 +68,7 @@ export function DocumentCard({
               color: meta.color,
             }}
           >
-            <Icon className="size-3" />
+            <NexusIcon name={meta.nexusIcon} size={14} />
             {meta.label}
           </span>
           {showStatus && <StatusBadge status={doc.status} />}

@@ -1,4 +1,5 @@
 import { BadgeChip } from "@/components/BadgeChip";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -135,7 +136,6 @@ export default function LibraryPage() {
         <div className="flex flex-col gap-3">
           {library.map((doc, i) => {
             const meta = categoryMeta(doc.category);
-            const Icon = meta.icon;
             const isOffline = doc.storageUrl ? offline.has(doc.storageUrl) : false;
             return (
               <motion.div
@@ -146,13 +146,13 @@ export default function LibraryPage() {
                 className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center"
               >
                 <span
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                  className="nexus-ico-host flex size-11 shrink-0 items-center justify-center rounded-xl"
                   style={{
                     backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`,
                     color: meta.color,
                   }}
                 >
-                  <Icon className="size-5" />
+                  <NexusIcon name={meta.nexusIcon} size={20} />
                 </span>
 
                 <div className="min-w-0 flex-1">

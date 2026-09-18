@@ -1,4 +1,5 @@
 import { BadgeChip } from "@/components/BadgeChip";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerSkeleton } from "@/components/skeletons";
@@ -300,7 +301,6 @@ export default function DocumentViewer() {
   }
 
   const meta = categoryMeta(doc.category);
-  const Icon = meta.icon;
   const courseCodes = courseLabels(
     (doc as { courseIds?: string[] }).courseIds?.length
       ? (doc as { courseIds: string[] }).courseIds
@@ -322,7 +322,7 @@ export default function DocumentViewer() {
                 color: meta.color,
               }}
             >
-              <Icon className="size-3" /> {meta.label}
+              <NexusIcon name={meta.nexusIcon} size={14} /> {meta.label}
             </span>
             {isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">

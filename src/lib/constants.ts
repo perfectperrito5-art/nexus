@@ -14,6 +14,7 @@ import {
   Crown,
   type LucideIcon,
 } from "lucide-react";
+import type { NexusIconName } from "@/components/icons/NexusIcon";
 
 export const APP_NAME = "Nexus";
 export const APP_TAGLINE = "One campus. One study hub.";
@@ -52,6 +53,8 @@ export const CATEGORIES: {
   label: string;
   hint: string;
   icon: LucideIcon;
+  /** Custom Nexus glyph — preferred wherever <NexusIcon> can render. */
+  nexusIcon: NexusIconName;
   color: string;
 }[] = [
   {
@@ -59,6 +62,7 @@ export const CATEGORIES: {
     label: "Past Papers",
     hint: "Previous exams & tests",
     icon: NotebookPen,
+    nexusIcon: "past-paper",
     color: "#b45309",
   },
   {
@@ -66,6 +70,7 @@ export const CATEGORIES: {
     label: "Reference Books",
     hint: "Textbooks & handbooks",
     icon: BookOpen,
+    nexusIcon: "book",
     color: "#1c5d3d",
   },
   {
@@ -73,6 +78,7 @@ export const CATEGORIES: {
     label: "Lecture Notes",
     hint: "Notes from lecturers",
     icon: GraduationCap,
+    nexusIcon: "notes",
     color: "#3f6f8f",
   },
   {
@@ -80,6 +86,7 @@ export const CATEGORIES: {
     label: "Other",
     hint: "Anything academic",
     icon: FileText,
+    nexusIcon: "file",
     color: "#7a3e6d",
   },
 ];

@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -491,7 +492,6 @@ export default function Upload() {
           <div className="flex flex-col gap-3">
             {myUploads.map((doc) => {
               const meta = categoryMeta(doc.category);
-              const Icon = meta.icon;
               return (
                 <div key={doc._id} className="paper-card flex items-center gap-4 rounded-xl p-4">
                   <span
@@ -501,7 +501,7 @@ export default function Upload() {
                       color: meta.color,
                     }}
                   >
-                    <Icon className="size-5" />
+                    <NexusIcon name={meta.nexusIcon} size={20} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-serif font-semibold">{doc.title}</p>

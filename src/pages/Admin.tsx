@@ -1,5 +1,6 @@
 import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react";
 import { BadgeChip } from "@/components/BadgeChip";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { AdminSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -487,14 +488,13 @@ function DocModeration() {
         <div className="flex flex-col gap-3">
           {docs.map((d) => {
             const meta = categoryMeta(d.category);
-            const Icon = meta.icon;
             return (
               <div key={d._id} className="paper-card flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center">
                 <span
                   className="flex size-10 shrink-0 items-center justify-center rounded-lg"
                   style={{ backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`, color: meta.color }}
                 >
-                  <Icon className="size-5" />
+                  <NexusIcon name={meta.nexusIcon} size={20} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 font-serif font-semibold">{d.title}</p>

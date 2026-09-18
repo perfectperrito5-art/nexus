@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/convex/_generated/api";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { timeAgo } from "@/lib/constants";
 import {
   BellSimple,
@@ -44,11 +45,11 @@ import {
 } from "@/lib/sounds";
 
 const NAV = [
-  { to: "/home", label: "Home", icon: House },
-  { to: "/search", label: "Search", icon: MagnifyingGlass },
-  { to: "/upload", label: "Upload", icon: FileArrowUp },
-  { to: "/library", label: "My Library", icon: Books },
-  { to: "/profile", label: "Profile", icon: User },
+  { to: "/home", label: "Home", icon: "home" as const },
+  { to: "/search", label: "Search", icon: "search" as const },
+  { to: "/upload", label: "Upload", icon: "upload" as const },
+  { to: "/library", label: "My Library", icon: "library" as const },
+  { to: "/profile", label: "Profile", icon: "profile" as const },
 ];
 
 // Desktop + mobile each render their own bell; this set keeps a single
@@ -229,7 +230,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
                   )
                 }
               >
-                <item.icon className="size-5" weight={active ? "fill" : "regular"} />
+                <span className="nexus-ico-host flex items-center justify-center">
+                  <NexusIcon name={item.icon} size={21} active={active} />
+                </span>
                 {item.label.replace("My ", "")}
               </NavLink>
             );
@@ -308,7 +311,9 @@ function NotificationBell() {
           className="relative text-muted-foreground hover:text-foreground"
           aria-label="Notifications"
         >
-          <BellSimple className="size-5" />
+          <span className="nexus-ico-host flex items-center">
+            <NexusIcon name="bell" size={19} />
+          </span>
           {(unread ?? 0) > 0 && (
             <span className="nexus-bell-dot absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
               {Math.min(unread ?? 0, 99)}
