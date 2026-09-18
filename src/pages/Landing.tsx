@@ -3,6 +3,8 @@ import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { APP_NAME, CATEGORIES } from "@/lib/constants";
+import { api } from "@/convex/_generated/api";
+import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -18,6 +20,8 @@ import {
   WifiSlash,
 } from "@phosphor-icons/react";
 import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 const fadeUp = {
   initial: { opacity: 0, y: 22 },
@@ -27,12 +31,30 @@ const fadeUp = {
 export default function Landing() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading } = useAuth();
+  const settings = useQuery(api.settings.getPublicSettings);
+  const kiutLogoUrl = settings?.kiutLogoUrl ?? null;
+  const clubLogoUrl = settings?.clubLogoUrl ?? null;
   const primaryCta = () => navigate(isAuthenticated ? "/home" : "/auth");
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
-      {/* ===== Nav ===== */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+      {/* ===== Nav — translucent, stays put while you scroll ===== */}
+      <header
+        className={cn(
+          "sticky top-0 z-50 border-b backdrop-blur transition-colors duration-300",
+          scrolled
+            ? "border-border bg-background/90 shadow-[0_1px_16px_-8px_rgba(0,0,0,0.25)]"
+            : "border-transparent bg-background/55",
+        )}
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <BrandMark size="sm" />
@@ -88,12 +110,10 @@ export default function Landing() {
           <motion.p
             {...fadeUp}
             transition={{ duration: 0.55, delay: 0.24 }}
-            className="mt-5 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base"
+            className="mt-5 max-w-lg text-sm leading-7 text-muted-foreground sm:text-base"
           >
-            Past papers, lecture notes and reference books — uploaded by KIUT
-            students and lecturers, read straight in your browser and saved
-            offline for the days when megabytes are precious. No downloads,
-            no data worries.
+            Past papers, notes and books — read in your browser, saved offline.
+            No downloads.
           </motion.p>
 
           <motion.div
@@ -148,9 +168,8 @@ export default function Landing() {
             </div>
             <h3 className="mt-5 font-serif text-2xl font-bold">Academix</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The study side. MagnifyingGlass past papers by programme, dig through
-              lecture notes, open reference books — everything readable online
-              and savable offline for exam season.
+              Past papers, lecture notes and reference books — readable online,
+              savable offline.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {CATEGORIES.map((c) => (
@@ -188,9 +207,8 @@ export default function Landing() {
             </div>
             <h3 className="mt-5 font-serif text-2xl font-bold">Literature Hub</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The creative wing — poetry, quotations, short stories and novels
-              written and shared by KIUT students. Its container is already
-              reserved inside Nexus; the words are on their way.
+              Poetry, quotations, stories and novels — written by KIUT students.
+              Coming soon.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {["Poetry", "Quotations", "Stories", "Novels"].map((t) => (
@@ -220,19 +238,19 @@ export default function Landing() {
               icon: FileArrowUp,
               step: "01",
               title: "Upload",
-              body: "Lecturers and students drop past papers, notes and books into Academix. Admins review and approve.",
+              body: "Lecturers and students upload; admins approve.",
             },
             {
               icon: MagnifyingGlass,
               step: "02",
               title: "Discover",
-              body: "MagnifyingGlass by course, filter by category, and open any approved document straight in your browser — no downloads.",
+              body: "Search by course, open in your browser.",
             },
             {
               icon: CloudArrowDown,
               step: "03",
               title: "Save offline",
-              body: "Tap “Save for offline” once on campus or Wi-Fi. Read it later on the bus, in the hostel — with zero megabytes.",
+              body: "One tap on Wi-Fi, read anywhere — zero megabytes.",
             },
           ].map((s, i) => (
             <motion.div
@@ -267,16 +285,13 @@ export default function Landing() {
                 The study hub that moves with you
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">
-                Nexus is a PWA — install it on your phone like an app. Pick your
-                notebook: Paper, Midnight, Golden or Neon. Carry a badge that says
-                who you are — student, CR, lecturer, or a custom name only you
-                could come up with.
+                Install Nexus like an app. Pick your notebook. Wear your badge.
               </p>
               <ul className="mt-6 space-y-3 text-sm">
                 {[
-                  "Installable app · works without the browser chrome",
-                  "4 notebook themes, saved on your device",
-                  "Cool badges: Student, CR, Lecturer, Alumni — or custom",
+                  "Installable app",
+                  "5 notebook themes — including KIUT",
+                  "Badges: Student, CR, Lecturer — or custom",
                   "Approved by the Digital Club of KIUT",
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
@@ -288,10 +303,16 @@ export default function Landing() {
                 ))}
               </ul>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {["Paper", "Midnight", "Golden", "Neon"].map((t, i) => (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {[
+                { name: "Paper", swatch: "#f6f1e3" },
+                { name: "Midnight", swatch: "#16130c" },
+                { name: "Golden", swatch: "#231a08" },
+                { name: "Neon", swatch: "#070d13" },
+                { name: "KIUT", swatch: "#175247" },
+              ].map((t, i) => (
                 <motion.div
-                  key={t}
+                  key={t.name}
                   initial={{ opacity: 0, scale: 0.94 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
@@ -300,12 +321,9 @@ export default function Landing() {
                 >
                   <span
                     className="h-14 w-14 rounded-xl border border-border shadow-inner"
-                    style={{
-                      background:
-                        i === 0 ? "#f6f1e3" : i === 1 ? "#16130c" : i === 2 ? "#231a08" : "#070d13",
-                    }}
+                    style={{ background: t.swatch }}
                   />
-                  <span className="font-serif font-semibold">{t}</span>
+                  <span className="font-serif font-semibold">{t.name}</span>
                 </motion.div>
               ))}
             </div>
@@ -320,8 +338,7 @@ export default function Landing() {
             Your campus knowledge, in one hub.
           </h2>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            Join the Digital Club of KIUT on {APP_NAME} and start studying
-            smarter — today&apos;s upload becomes tomorrow&apos;s offline library.
+            Join the Digital Club of KIUT on {APP_NAME} — start studying today.
           </p>
           <Button size="lg" onClick={primaryCta} className="text-base">
             {isAuthenticated ? "Open my hub" : "Get started free"} <ArrowRight className="ml-2 size-4" />
@@ -355,20 +372,11 @@ export default function Landing() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                 Academix — study
               </p>
-              <ul className="mt-4 space-y-2.5">
-                {[
-                  { label: "Past papers", note: "previous exams & tests" },
-                  { label: "Lecture notes", note: "from lecturers & CRs" },
-                  { label: "Reference books", note: "textbooks & handouts" },
-                  { label: "Question banks", note: "peer-authored practice" },
-                ].map((l) => (
-                  <li key={l.label} className="flex items-baseline gap-2 text-sm">
-                    <span className="font-medium text-foreground">{l.label}</span>
-                    <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">
-                      — {l.note}
-                    </span>
-                  </li>
-                ))}
+              <ul className="mt-4 space-y-2.5 text-sm font-medium text-foreground">
+                <li>Past papers</li>
+                <li>Lecture notes</li>
+                <li>Reference books</li>
+                <li>Question banks</li>
               </ul>
             </div>
             <div>
@@ -390,27 +398,38 @@ export default function Landing() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                 The club
               </p>
-              <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                <span className="font-medium text-foreground">Digital Club of KIUT</span>
-                <br />
-                <span className="annotation text-base">“Twende Kidigitali”</span>
-              </p>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                <span className="font-medium text-foreground">Kampala International University in Tanzania</span>
-                <br />
-                <span className="annotation text-base">“Explore the heights”</span>
-              </p>
+              <div className="mt-4 flex items-center gap-4">
+                <PartnerFooterBadge
+                  src={kiutLogoUrl}
+                  fallback="KIUT"
+                  label="Kampala International University in Tanzania"
+                  accent="#175247"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">KIUT</p>
+                  <p className="annotation text-sm text-muted-foreground">“Explore the heights”</p>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center gap-4">
+                <PartnerFooterBadge
+                  src={clubLogoUrl}
+                  fallback="DC"
+                  label="Digital Club of KIUT"
+                  accent="#b08a3e"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">Digital Club</p>
+                  <p className="annotation text-sm text-muted-foreground">“Twende Kidigitali”</p>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Imprint line */}
-          <div className="flex flex-col items-start justify-between gap-2 border-t border-border pt-6 text-[11px] text-muted-foreground/80 sm:flex-row sm:items-center">
+          <div className="border-t border-border pt-6 text-[11px] text-muted-foreground/80">
             <p>
               © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
               materials remain the property of their respective owners.
-            </p>
-            <p className="uppercase tracking-[0.14em]">
-              Read online · Save offline · No downloads
             </p>
           </div>
         </div>
@@ -424,5 +443,36 @@ function CheckMini() {
     <svg viewBox="0 0 16 16" fill="none" className="size-3" aria-hidden>
       <path d="M3 8.5 6.5 12 13 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+/** Partner logo tile for the footer — real logo if uploaded, initials otherwise. */
+function PartnerFooterBadge({
+  src,
+  fallback,
+  label,
+  accent,
+}: {
+  src: string | null | undefined;
+  fallback: string;
+  label: string;
+  accent: string;
+}) {
+  return (
+    <span
+      title={label}
+      className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px_12px_7px_7px]"
+      style={{
+        background: "color-mix(in srgb, var(--card) 92%, transparent)",
+        border: `1px solid color-mix(in srgb, ${accent} 35%, var(--border))`,
+      }}
+    >
+      {src ? (
+        <img src={src} alt={label} className="size-full object-contain p-1" />
+      ) : (
+        <span className="font-serif text-sm font-bold" style={{ color: accent }}>
+          {fallback}
+        </span>
+      )}
+    </span>
   );
 }
