@@ -2,6 +2,7 @@ import { BadgeChip } from "@/components/BadgeChip";
 import { DocumentCard } from "@/components/DocumentCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
@@ -55,7 +56,7 @@ function markDigestSeen() {
 export default function HomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+
   const [digestDismissed, setDigestDismissed] = useState(false);
 
   const recent = usePersistentQuery(
@@ -163,25 +164,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
-              }}
-              className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30"
-            >
-              <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="MagnifyingGlass past papers, notes, books…"
-                className="w-44 bg-transparent text-sm outline-none placeholder:text-muted-foreground sm:w-56"
-              />
-              <Button type="submit" size="sm" className="shrink-0">
-                Find
-              </Button>
-            </form>
+          <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto lg:flex-col">
+            <PlaceholdersAndVanishInput
+              placeholders={[
+                "Search past papers, notes, books…",
+                "CS 2201 Data Structures past paper",
+                "Lecture notes for Financial Accounting",
+                "Reference book on Operating Systems",
+                "Find materials for your course code",
+              ]}
+              onSubmit={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)}
+              className="w-full lg:w-80"
+            />
             <Button variant="outline" onClick={() => navigate("/upload")}>
               <Sparkle className="mr-2 size-4" />
               Upload a file

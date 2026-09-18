@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { clearAllSnapshots } from "@/lib/offline";
+import { FloatingDockMobile } from "@/components/ui/floating-dock";
 import { BrandLockup } from "@/components/Brand";
 import { BadgeChip } from "@/components/BadgeChip";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -43,10 +44,10 @@ import {
 } from "@/lib/sounds";
 
 const NAV = [
-  { to: "/home", label: "House", icon: House },
-  { to: "/search", label: "MagnifyingGlass", icon: MagnifyingGlass },
+  { to: "/home", label: "Home", icon: House },
+  { to: "/search", label: "Search", icon: MagnifyingGlass },
   { to: "/upload", label: "Upload", icon: FileArrowUp },
-  { to: "/library", label: "My Books", icon: Books },
+  { to: "/library", label: "My Library", icon: Books },
   { to: "/profile", label: "Profile", icon: User },
 ];
 
@@ -282,30 +283,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </main>
       </div>
 
-      {/* ===== Mobile bottom nav ===== */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-around">
-          {NAV.map((item) => {
-            const active =
-              item.to === "/home"
-                ? location.pathname === "/home"
-                : location.pathname.startsWith(item.to);
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <item.icon className={cn("size-5", active && "stroke-[2.5]")} />
-                {item.label.replace("My ", "")}
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+      {/* ===== Mobile floating dock ===== */}
+      <div className="fixed inset-x-0 bottom-4 z-40 flex justify-end px-4 lg:hidden">
+        <FloatingDockMobile
+          items={NAV.map((n) => ({ title: n.label, icon: n.icon, to: n.to }))}
+        />
+      </div>
     </div>
   );
 }
