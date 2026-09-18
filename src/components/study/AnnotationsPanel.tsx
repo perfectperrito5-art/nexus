@@ -101,12 +101,12 @@ export function AnnotationsPanel({
                 )}
               </div>
               {a.quote && (
-                <p className="mt-1.5 border-l-2 border-border pl-2 text-xs italic leading-5 text-muted-foreground">
+                <p className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-2 text-xs italic leading-5 text-muted-foreground">
                   “{a.quote.slice(0, 180)}{a.quote.length > 180 ? "…" : ""}”
                 </p>
               )}
               {a.note && (
-                <p className="mt-1.5 text-[13px] leading-5 text-foreground">{a.note}</p>
+                <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-5 text-foreground">{a.note}</p>
               )}
             </div>
           ))
