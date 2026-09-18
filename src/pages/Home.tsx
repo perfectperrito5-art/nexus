@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
+import { useSearchPlaceholders } from "@/hooks/use-search-placeholders";
 import { NexusIcon } from "@/components/icons/NexusIcon";
 import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
@@ -87,6 +88,7 @@ export default function HomePage() {
     "home-banks",
   );
   const settings = useQuery(api.settings.getPublicSettings);
+  const placeholders = useSearchPlaceholders();
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
 
   // Digest cadence: at most once every 3 days (~2x/week), decided once per
@@ -167,13 +169,7 @@ export default function HomePage() {
 
           <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto lg:flex-col">
             <PlaceholdersAndVanishInput
-              placeholders={[
-                "Search past papers, notes, books…",
-                "CS 2201 Data Structures past paper",
-                "Lecture notes for Financial Accounting",
-                "Reference book on Operating Systems",
-                "Find materials for your course code",
-              ]}
+              placeholders={placeholders}
               onSubmit={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)}
               className="w-full lg:w-80"
             />
@@ -281,8 +277,8 @@ export default function HomePage() {
       {/* ===== Question banks ===== */}
       <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent/10 via-background to-background p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent">
-            <GraduationCap className="size-6" />
+          <span className="text-accent">
+            <GraduationCap className="size-9" weight="duotone" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-xl font-bold tracking-tight">Question banks</h2>
@@ -340,13 +336,10 @@ export default function HomePage() {
               className="paper-card group flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
             >
               <span
-                className="nexus-ico-host flex size-9 items-center justify-center rounded-lg"
-                style={{
-                  backgroundColor: `color-mix(in srgb, ${c.color} 14%, transparent)`,
-                  color: c.color,
-                }}
+                className="nexus-ico-host inline-block"
+                style={{ color: c.color }}
               >
-                <NexusIcon name={c.nexusIcon} size={20} />
+                <NexusIcon name={c.nexusIcon} size={28} />
               </span>
               <span className="font-serif text-base font-semibold leading-tight">{c.label}</span>
               <span className="text-xs text-muted-foreground">{c.hint}</span>
@@ -448,8 +441,8 @@ export default function HomePage() {
       {/* ===== Literature Hub teaser ===== */}
       <section className="paper-card relative overflow-hidden rounded-2xl border-dashed p-6 sm:p-8">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Feather className="size-6" />
+          <span className="text-primary">
+            <Feather className="size-10" weight="duotone" />
           </span>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2">

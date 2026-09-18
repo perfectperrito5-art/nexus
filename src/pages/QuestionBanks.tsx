@@ -81,8 +81,8 @@ export default function QuestionBanks() {
         </div>
       ) : banks.length === 0 ? (
         <Empty className="paper-card rounded-2xl">
-          <EmptyMedia variant="icon" className="!size-12 rounded-xl">
-            <GraduationCap className="!size-6" />
+          <EmptyMedia variant="icon" className="!size-auto rounded-none bg-transparent">
+            <GraduationCap className="!size-10 text-primary" weight="duotone" />
           </EmptyMedia>
           <EmptyHeader>
             <EmptyTitle>No question banks yet</EmptyTitle>

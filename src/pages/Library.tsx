@@ -117,8 +117,8 @@ export default function LibraryPage() {
         </div>
       ) : library.length === 0 ? (
         <Empty className="paper-card rounded-2xl">
-          <EmptyMedia variant="icon" className="!size-12 rounded-xl">
-            <Books className="!size-6" />
+          <EmptyMedia variant="icon" className="!size-auto rounded-none bg-transparent">
+            <Books className="!size-10 text-primary" weight="duotone" />
           </EmptyMedia>
           <EmptyHeader>
             <EmptyTitle>Your shelf is empty</EmptyTitle>
@@ -146,13 +146,10 @@ export default function LibraryPage() {
                 className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center"
               >
                 <span
-                  className="nexus-ico-host flex size-11 shrink-0 items-center justify-center rounded-xl"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`,
-                    color: meta.color,
-                  }}
+                  className="nexus-ico-host inline-block shrink-0"
+                  style={{ color: meta.color }}
                 >
-                  <NexusIcon name={meta.nexusIcon} size={20} />
+                  <NexusIcon name={meta.nexusIcon} size={28} />
                 </span>
 
                 <div className="min-w-0 flex-1">

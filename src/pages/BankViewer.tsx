@@ -633,8 +633,8 @@ function QuizSummary({
 
   return (
     <div className="paper-card flex flex-col items-center gap-4 rounded-2xl px-6 py-12 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <Trophy className="size-7" />
+      <span className="text-primary">
+        <Trophy className="size-14" weight="duotone" />
       </span>
       <h2 className="font-serif text-2xl font-bold">Quiz complete</h2>
       <p className="text-sm text-muted-foreground">{message}</p>

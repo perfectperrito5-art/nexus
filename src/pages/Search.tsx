@@ -18,10 +18,13 @@ import {
   MagnifyingGlass,
   FadersHorizontal,
   X,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react"; // MagnifyingGlass still used in history chips
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { NexusIcon } from "@/components/icons/NexusIcon";
+import { useSearchPlaceholders } from "@/hooks/use-search-placeholders";
+import { RotatingPlaceholder } from "@/components/ui/rotating-placeholder";
 import { cn } from "@/lib/utils";
 
 type Sort = "recent" | "popular" | "most-saved";
@@ -67,6 +70,7 @@ function saveHistory(items: SearchHistoryItem[]) {
 
 export default function SearchPage() {
   const navigate = useNavigate();
+  const placeholders = useSearchPlaceholders();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const category = (params.get("category") ?? "") as DocCategory | "";
@@ -154,9 +158,9 @@ export default function SearchPage() {
         }}
         className="flex items-center gap-2"
       >
-        <div className="relative flex-1">
-          <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <SearchInput initial={q} />
+        <div className="nexus-ico-host relative flex-1">
+          <NexusIcon name="search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <SearchInput initial={q} placeholders={placeholders} />
         </div>
         <Button type="submit">Search</Button>
       </form>
@@ -320,7 +324,13 @@ export default function SearchPage() {
  * the URL legitimately differs from the box while typing (results refresh
  * on submit), so syncing on that difference would wipe every keystroke.
  */
-function SearchInput({ initial }: { initial: string }) {
+function SearchInput({
+  initial,
+  placeholders,
+}: {
+  initial: string;
+  placeholders: string[];
+}) {
   const [typed, setTyped] = useState(initial);
   const [mirrored, setMirrored] = useState(initial);
   if (mirrored !== initial) {
@@ -330,13 +340,23 @@ function SearchInput({ initial }: { initial: string }) {
     setTyped(initial);
   }
   return (
-    <Input
-      name="q"
-      value={typed}
-      onChange={(e) => setTyped(e.target.value)}
-      placeholder="Try “DBMS past paper” or “Calculus notes”…"
-      className="pl-9"
-    />
+    <div className="relative flex-1">
+      <Input
+        name="q"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        placeholder=" "
+        aria-label={placeholders[0]}
+        className="peer pl-9"
+      />
+      {/* Rotating personalized placeholder — hidden while typing. */}
+      {!typed && (
+        <RotatingPlaceholder
+          placeholders={placeholders}
+          className="pointer-events-none absolute inset-y-0 left-9 right-10 flex items-center overflow-hidden"
+        />
+      )}
+    </div>
   );
 }
 

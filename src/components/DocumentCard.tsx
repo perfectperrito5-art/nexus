@@ -68,7 +68,7 @@ export function DocumentCard({
               color: meta.color,
             }}
           >
-            <NexusIcon name={meta.nexusIcon} size={14} />
+            <NexusIcon name={meta.nexusIcon} size={17} />
             {meta.label}
           </span>
           {showStatus && <StatusBadge status={doc.status} />}

@@ -38,8 +38,8 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
   if (status === "pending") {
     return (
       <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-          <Hourglass className="size-6" />
+        <span className="text-amber-600 dark:text-amber-300">
+          <Hourglass className="size-11" weight="duotone" />
         </span>
         <h2 className="font-serif text-2xl font-bold">Confirmation pending</h2>
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
@@ -54,8 +54,8 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
 
   return (
     <div className="paper-card flex flex-col items-center gap-4 rounded-2xl px-6 py-12 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <LockKey className="size-7" />
+      <span className="text-primary">
+        <LockKey className="size-14" weight="duotone" />
       </span>
       <div>
         <p className="annotation text-lg text-muted-foreground">Nexus study pass</p>

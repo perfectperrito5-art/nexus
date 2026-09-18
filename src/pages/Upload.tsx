@@ -274,9 +274,9 @@ export default function Upload() {
         />
         <motion.span
           animate={dragOver ? { scale: 1.08 } : { scale: 1 }}
-          className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+          className="nexus-ico-host inline-block text-primary"
         >
-          <CloudArrowUp className="size-7" />
+          <CloudArrowUp className="size-14" weight="duotone" />
         </motion.span>
         <div>
           <p className="font-serif text-lg font-semibold">
@@ -495,13 +495,10 @@ export default function Upload() {
               return (
                 <div key={doc._id} className="paper-card flex items-center gap-4 rounded-xl p-4">
                   <span
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg"
-                    style={{
-                      backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`,
-                      color: meta.color,
-                    }}
+                    className="nexus-ico-host inline-block shrink-0"
+                    style={{ color: meta.color }}
                   >
-                    <NexusIcon name={meta.nexusIcon} size={20} />
+                    <NexusIcon name={meta.nexusIcon} size={26} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-serif font-semibold">{doc.title}</p>

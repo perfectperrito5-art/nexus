@@ -35,10 +35,11 @@ export type NexusIconName =
 
 type GlyphProps = { active?: boolean };
 
-/* wash opacities: resting vs active */
-const W = { rest: 0.12, on: 0.26 } as const;
-const W2 = { rest: 0.22, on: 0.4 } as const;
-const BR = { rest: 0.55, on: 1 } as const;
+/* wash opacities: resting vs active.
+   Kept generous — too faint and the ink vanishes against warm/dark themes. */
+const W = { rest: 0.18, on: 0.32 } as const;
+const W2 = { rest: 0.3, on: 0.48 } as const;
+const BR = { rest: 0.85, on: 1 } as const;
 
 function Home({ active }: GlyphProps) {
   return (
@@ -74,7 +75,7 @@ function Home({ active }: GlyphProps) {
 function Search({ active }: GlyphProps) {
   return (
     <>
-      <rect x="3.5" y="3.5" width="13" height="17" rx="2" fill="currentColor" opacity={active ? W2.on : W.rest} />
+      <rect x="3.5" y="3.5" width="13" height="17" rx="2" fill="currentColor" opacity={active ? W2.on : 0.16} />
       <rect x="3.5" y="3.5" width="13" height="17" rx="2" stroke="currentColor" strokeWidth={2} fill="none" />
       <path d="M6.5 8h7M6.5 11h5" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} />
       <g className="nexus-ico-glass">
@@ -112,7 +113,7 @@ function Library({ active }: GlyphProps) {
     <>
       <rect x="4.6" y="14.8" width="14.8" height="4.3" rx="1.2" fill={sw} fillOpacity={so} stroke="currentColor" strokeWidth={1.8} />
       <rect x="6.4" y="10.1" width="12.2" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W2.on : W.rest} stroke="currentColor" strokeWidth={1.8} />
-      <rect x="5.5" y="5.4" width="10.4" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W.rest : 0.08} stroke="currentColor" strokeWidth={1.8} />
+      <rect x="5.5" y="5.4" width="10.4" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W.rest : 0.14} stroke="currentColor" strokeWidth={1.8} />
       <g className="nexus-ico-ribbon">
         <path d="M11.9 5.4h2.6v5.6l-1.3-1-1.3 1z" fill="var(--accent)" stroke="var(--accent)" strokeWidth={1.5} strokeLinejoin="round" opacity={BR.rest} />
       </g>
@@ -250,7 +251,7 @@ function Shield({ active }: GlyphProps) {
 function Clock({ active }: GlyphProps) {
   return (
     <>
-      <circle cx="12" cy="12" r="8.2" fill="currentColor" opacity={active ? W.rest : 0.08} />
+      <circle cx="12" cy="12" r="8.2" fill="currentColor" opacity={active ? W.rest : 0.13} />
       <circle cx="12" cy="12" r="8.2" stroke="currentColor" strokeWidth={2} fill="none" />
       <g className="nexus-ico-hands">
         <path d="M12 7.6v4.9l3 1.8" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -281,7 +282,7 @@ function Bell({ active }: GlyphProps) {
       <path
         d="M12 3.1c.5 0 .9.4.9.9v.8c3 .5 4.9 2.9 4.9 6v3l1.3 2.4c.3.5-.1 1.1-.6 1.1H5.5c-.5 0-.9-.6-.6-1.1l1.3-2.4v-3c0-3.1 1.9-5.5 4.9-6V4c0-.5.4-.9.9-.9z"
         fill="currentColor"
-        opacity={active ? W2.on : 0.1}
+        opacity={active ? W2.on : 0.15}
       />
       <path
         d="M12 3.1c.5 0 .9.4.9.9v.8c3 .5 4.9 2.9 4.9 6v3l1.3 2.4c.3.5-.1 1.1-.6 1.1H5.5c-.5 0-.9-.6-.6-1.1l1.3-2.4v-3c0-3.1 1.9-5.5 4.9-6V4c0-.5.4-.9.9-.9z"
@@ -298,7 +299,7 @@ function Bell({ active }: GlyphProps) {
 function File(_props: GlyphProps) {
   return (
     <>
-      <path d="M6 3.5h8.5L18.5 7.5V20.5H6z" fill="currentColor" opacity={0.1} />
+      <path d="M6 3.5h8.5L18.5 7.5V20.5H6z" fill="currentColor" opacity={0.15} />
       <path d="M6 3.5h8.5L18.5 7.5V20.5H6z" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" fill="none" />
       <path d="M14.5 3.5v4h4" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" fill="none" />
       <path d="M8.6 10.5h6.8M8.6 14h6.8M8.6 17.5h4" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} />

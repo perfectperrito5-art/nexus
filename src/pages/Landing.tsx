@@ -161,8 +161,8 @@ export default function Landing() {
             className="paper-card notebook-margin group relative overflow-hidden rounded-2xl p-7"
           >
             <div className="flex items-center justify-between">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <BookOpen className="size-6" />
+              <span className="nexus-ico-host text-primary">
+                <BookOpen className="size-12" weight="duotone" />
               </span>
               <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                 Live · v1
@@ -202,8 +202,8 @@ export default function Landing() {
             className="paper-card group relative overflow-hidden rounded-2xl border-dashed p-7 opacity-90"
           >
             <div className="flex items-center justify-between">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
-                <Feather className="size-6" />
+              <span className="nexus-ico-host text-accent">
+                <Feather className="size-12" weight="duotone" />
               </span>
               <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-accent">
                 Coming in v2
@@ -269,8 +269,8 @@ export default function Landing() {
               <span className="absolute -right-2 -top-3 font-serif text-6xl font-extrabold text-muted-foreground/10">
                 {s.step}
               </span>
-              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <s.icon className="size-5" />
+              <span className="text-primary">
+                <s.icon className="size-10" weight="duotone" />
               </span>
               <h3 className="mt-4 font-serif text-xl font-bold">{s.title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{s.body}</p>

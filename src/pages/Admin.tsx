@@ -491,10 +491,10 @@ function DocModeration() {
             return (
               <div key={d._id} className="paper-card flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center">
                 <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg"
-                  style={{ backgroundColor: `color-mix(in srgb, ${meta.color} 14%, transparent)`, color: meta.color }}
+                  className="nexus-ico-host inline-block shrink-0"
+                  style={{ color: meta.color }}
                 >
-                  <NexusIcon name={meta.nexusIcon} size={20} />
+                  <NexusIcon name={meta.nexusIcon} size={26} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 font-serif font-semibold">{d.title}</p>

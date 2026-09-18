@@ -288,8 +288,8 @@ function RailLink({
           className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-sidebar-ring"
         />
       )}
-      <span className="nexus-ico-host flex size-8 shrink-0 items-center justify-center">
-        <NexusIcon name={item.icon} size={20} active={active} />
+      <span className="nexus-ico-host flex size-9 shrink-0 items-center justify-center">
+        <NexusIcon name={item.icon} size={24} active={active} />
       </span>
       <AnimatePresence initial={false}>
         {expanded && (

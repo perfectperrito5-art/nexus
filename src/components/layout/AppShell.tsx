@@ -231,7 +231,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 }
               >
                 <span className="nexus-ico-host flex items-center justify-center">
-                  <NexusIcon name={item.icon} size={21} active={active} />
+                  <NexusIcon name={item.icon} size={25} active={active} />
                 </span>
                 {item.label.replace("My ", "")}
               </NavLink>
@@ -312,7 +312,7 @@ function NotificationBell() {
           aria-label="Notifications"
         >
           <span className="nexus-ico-host flex items-center">
-            <NexusIcon name="bell" size={19} />
+            <NexusIcon name="bell" size={22} />
           </span>
           {(unread ?? 0) > 0 && (
             <span className="nexus-bell-dot absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
