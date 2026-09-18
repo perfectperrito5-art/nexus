@@ -236,7 +236,7 @@ function OverviewTab() {
   return (
     <div className="flex flex-col gap-6">
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         {cards.map((c) => (
           <Card key={c.label} className="paper-card shadow-none">
             <CardContent className="p-4">
@@ -1283,7 +1283,7 @@ function FinanceTab() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
             {[
               { label: "Expected", value: formatTsh(f.expected) },
               { label: "Collected", value: formatTsh(f.revenue) },

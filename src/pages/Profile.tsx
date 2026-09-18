@@ -202,7 +202,7 @@ export default function Profile() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px]">
         {/* Edit form */}
         <Card className="paper-card shadow-none">
           <CardHeader>

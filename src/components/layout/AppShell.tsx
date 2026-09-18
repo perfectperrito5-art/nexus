@@ -206,7 +206,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
             documents you saved for offline are readable right now.
           </div>
         )}
-        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-12">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-12 xl:max-w-7xl">
           {children ?? <Outlet />}
         </main>
       </div>

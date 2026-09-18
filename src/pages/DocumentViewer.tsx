@@ -530,7 +530,7 @@ function ReaderArea({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_340px]">
       <div>{reader}</div>
       <AnnotationsPanel
         annotations={annotations}

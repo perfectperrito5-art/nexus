@@ -104,13 +104,16 @@ export default function LibraryPage() {
       </header>
 
       {!library ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="paper-card rounded-xl p-4">
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="mt-3 h-4 w-full" />
-              <Skeleton className="mt-2 h-4 w-2/3" />
-              <Skeleton className="mt-4 h-8 w-full" />
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center">
+              <Skeleton className="size-7 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="mt-2 h-4 w-1/2" />
+                <Skeleton className="mt-2 h-4 w-1/3" />
+              </div>
+              <Skeleton className="h-8 w-40 rounded-lg" />
             </div>
           ))}
         </div>
@@ -140,7 +143,7 @@ export default function LibraryPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center"
+                className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4 lg:px-6"
               >
                 <span
                   className="nexus-ico-host inline-block shrink-0"

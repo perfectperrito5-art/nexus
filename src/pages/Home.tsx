@@ -136,7 +136,7 @@ export default function HomePage() {
       {/* ===== Welcome hero ===== */}
       <section className="paper-card notebook-margin relative overflow-hidden rounded-2xl px-6 py-8 sm:px-8">
         <div className="ruled pointer-events-none absolute inset-0 opacity-50" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl">
             <p className="annotation text-xl text-muted-foreground">{greeting} 👋</p>
             <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
@@ -167,11 +167,11 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto lg:flex-col">
+          <div className="flex w-full flex-col gap-3 sm:flex-row md:w-auto md:flex-col">
             <PlaceholdersAndVanishInput
               placeholders={placeholders}
               onSubmit={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)}
-              className="w-full lg:w-80"
+              className="w-full md:w-80"
             />
             <Button variant="outline" onClick={() => navigate("/upload")}>
               <Sparkle className="mr-2 size-4" />
@@ -238,7 +238,7 @@ export default function HomePage() {
               </h2>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {myRecent.map((row, i) => (
               <motion.button
                 key={row.doc._id}
@@ -323,8 +323,7 @@ export default function HomePage() {
           >
             View all <ArrowRight className="size-4" />
           </button>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        </div>          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((c, i) => (
             <motion.button
               key={c.value}
@@ -367,7 +366,7 @@ export default function HomePage() {
               More <ArrowRight className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {forYou.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
@@ -390,7 +389,7 @@ export default function HomePage() {
               More <ArrowRight className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {trending.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
@@ -427,7 +426,7 @@ export default function HomePage() {
             onAction={() => navigate("/upload")}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {newThisWeek.slice(0, 3).map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
@@ -485,7 +484,7 @@ export default function HomePage() {
 
 function DocGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="paper-card rounded-xl p-4">
           <Skeleton className="h-5 w-24" />

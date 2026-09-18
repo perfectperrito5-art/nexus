@@ -278,8 +278,8 @@ export default function SearchPage() {
           </p>
         </div>
       ) : !docs ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="paper-card rounded-xl p-4">
               <Skeleton className="h-5 w-24" />
               <Skeleton className="mt-3 h-4 w-full" />
@@ -304,7 +304,7 @@ export default function SearchPage() {
           <p className="text-sm text-muted-foreground">
             {docs.length} document{docs.length === 1 ? "" : "s"} found
           </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {docs.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} />
             ))}
