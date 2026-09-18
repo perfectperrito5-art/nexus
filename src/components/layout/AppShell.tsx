@@ -2,6 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { clearAllSnapshots } from "@/lib/offline";
 import { FloatingDockMobile } from "@/components/ui/floating-dock";
+import { AppSidebar } from "@/components/layout/AppSidebar";
 import { BrandLockup } from "@/components/Brand";
 import { BadgeChip } from "@/components/BadgeChip";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -34,7 +35,7 @@ import {
   User,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/constants";
@@ -136,97 +137,17 @@ export function AppShell({ children }: { children?: ReactNode }) {
   }
 
   const initialsText = initials(user.name);
+  // Mirrors the sidebar's pin state so the page can make room for it.
+  const [sidebarPinned, setSidebarPinned] = useState(false);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* ===== Desktop sidebar ===== */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-sidebar text-sidebar-foreground lg:flex">
-        <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-5">
-          <BrandLockup />
-          <NotificationBell />
-        </div>
-
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Academix
-          </p>
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-                )
-              }
-            >
-              <item.icon className="size-4 text-sidebar-foreground/60" />
-              {item.label}
-            </NavLink>
-          ))}
-          <NavLink
-            to="/banks"
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )
-            }
-          >
-            <Notebook className="size-4 text-sidebar-foreground/60" />
-            Question Banks
-          </NavLink>
-
-          <p className="px-3 pb-2 pt-6 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Coming in v2
-          </p>
-          <NavLink
-            to="/literature"
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )
-            }
-          >
-            <Feather className="size-4 text-sidebar-foreground/60" />
-            Literature Hub
-            <span className="ml-auto rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">
-              v2
-            </span>
-          </NavLink>
-
-          {isStaff && (
-            <>
-              <p className="px-3 pb-2 pt-6 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Administration
-              </p>
-              <NavLink
-                to="/admin"
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-                  )
-                }
-              >
-                <SquaresFour className="size-4 text-sidebar-foreground/60" />
-                Admin Panel
-              </NavLink>
-            </>
-          )}
-        </nav>
-
-        <div className="border-t border-sidebar-border p-3">
+      {/* ===== Desktop sidebar (hover-expanding rail) ===== */}
+      <AppSidebar
+        isStaff={isStaff}
+        onPinnedChange={setSidebarPinned}
+        bell={<NotificationBell />}
+        userMenu={
           <UserMenu
             name={user.name ?? "Member"}
             email={user.email}
@@ -236,8 +157,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
             isStaff={isStaff}
             onSignOut={handleSignOut}
           />
-        </div>
-      </aside>
+        }
+      />
 
       {/* ===== Mobile top bar ===== */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
@@ -270,8 +191,15 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </div>
       </header>
 
-      {/* ===== Content ===== */}
-      <div className="lg:pl-60">
+      {/* ===== Content =====
+          A pinned rail pushes the page over; a hovering one floats above it,
+          so moving the mouse near the sidebar never reflows the content. */}
+      <div
+        className={cn(
+          "transition-[padding] duration-200 ease-out",
+          sidebarPinned ? "lg:pl-[252px]" : "lg:pl-[72px]",
+        )}
+      >
         {!online && (
           <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
             You&apos;re offline — showing your latest saved Nexus data. Only

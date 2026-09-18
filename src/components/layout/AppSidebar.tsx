@@ -1,0 +1,322 @@
+import { BrandLockup, BrandMark } from "@/components/Brand";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Books,
+  CaretLeft,
+  Feather,
+  FileArrowUp,
+  House,
+  MagnifyingGlass,
+  Notebook,
+  SquaresFour,
+  User,
+  type Icon,
+} from "@phosphor-icons/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router";
+import { cn } from "@/lib/utils";
+
+const COLLAPSED = 72;
+const EXPANDED = 252;
+const PIN_KEY = "nexus:sidebar:pinned";
+
+type Item = { to: string; label: string; icon: Icon; badge?: string };
+
+const STUDY: Item[] = [
+  { to: "/home", label: "Home", icon: House },
+  { to: "/search", label: "Search", icon: MagnifyingGlass },
+  { to: "/upload", label: "Upload", icon: FileArrowUp },
+  { to: "/library", label: "My Library", icon: Books },
+  { to: "/banks", label: "Question Banks", icon: Notebook },
+  { to: "/profile", label: "Profile", icon: User },
+];
+
+const V2: Item[] = [
+  { to: "/literature", label: "Literature Hub", icon: Feather, badge: "v2" },
+];
+
+/**
+ * Desktop sidebar: a narrow icon rail that unfolds into full labels on
+ * hover, on keyboard focus, or when pinned open. It floats above the page
+ * (fixed + overlay) so the content never reflows while you move the mouse.
+ */
+export function AppSidebar({
+  isStaff,
+  bell,
+  userMenu,
+  onPinnedChange,
+}: {
+  isStaff: boolean;
+  bell: ReactNode;
+  userMenu: ReactNode;
+  /** Lets the page make room when the rail is pinned open. */
+  onPinnedChange?: (pinned: boolean) => void;
+}) {
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const location = useLocation();
+
+  // Remember the member's preference between sessions.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PIN_KEY) === "1";
+      setPinned(saved);
+      onPinnedChange?.(saved);
+    } catch {
+      /* private mode — hover behaviour only */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setPinnedPersisted = (next: boolean) => {
+    setPinned(next);
+    onPinnedChange?.(next);
+    try {
+      localStorage.setItem(PIN_KEY, next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const expanded = pinned || hovered || focused;
+
+  // Close the rail when the pointer leaves the whole app window.
+  useEffect(() => {
+    const onBlur = () => setHovered(false);
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, []);
+
+  // Escape unpins a pinned rail.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && pinned) setPinnedPersisted(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [pinned]);
+
+  // Don't keep labels visible mid-navigation.
+  useEffect(() => {
+    if (!pinned) setHovered(false);
+  }, [location.pathname, pinned]);
+
+  const isActive = (to: string) =>
+    to === "/home" ? location.pathname === "/home" : location.pathname.startsWith(to);
+
+  return (
+    <motion.aside
+      initial={false}
+      animate={{ width: expanded ? EXPANDED : COLLAPSED }}
+      transition={{ type: "spring", stiffness: 300, damping: 32 }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={() => setFocused(false)}
+      className={cn(
+        "fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex",
+        expanded && "shadow-[0_0_40px_-12px_rgba(0,0,0,0.28)]",
+      )}
+    >
+      {/* Header: full lockup + controls when open, crest over the bell when collapsed */}
+      <div
+        className={cn(
+          "flex border-b border-sidebar-border",
+          expanded
+            ? "items-center justify-between gap-2 px-3 py-4"
+            : "flex-col items-center gap-2 px-2 py-4",
+        )}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {expanded ? (
+            <motion.div
+              key="lockup"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+            >
+              <BrandLockup />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="mark"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+            >
+              <BrandMark size="sm" />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="flex items-center gap-1">
+          {bell}
+          {expanded && (
+            <button
+              type="button"
+              onClick={() => setPinnedPersisted(!pinned)}
+              aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
+              title={pinned ? "Unpin sidebar" : "Keep sidebar open"}
+              className={cn(
+                "flex size-8 items-center justify-center rounded-[9px_9px_5px_5px] transition-colors",
+                pinned
+                  ? "bg-[color-mix(in_srgb,var(--sidebar-primary)_14%,transparent)] text-sidebar-foreground"
+                  : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+              )}
+            >
+              <motion.span animate={{ rotate: pinned ? 0 : 180 }} transition={{ duration: 0.2 }}>
+                <CaretLeft className="size-4" weight="bold" />
+              </motion.span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 py-4">
+        <GroupLabel expanded={expanded} dense>
+          Academix
+        </GroupLabel>
+        {STUDY.map((item) => (
+          <RailLink key={item.to} item={item} expanded={expanded} active={isActive(item.to)} />
+        ))}
+
+        <GroupLabel expanded={expanded}>Coming in v2</GroupLabel>
+        {V2.map((item) => (
+          <RailLink key={item.to} item={item} expanded={expanded} active={isActive(item.to)} />
+        ))}
+
+        {isStaff && (
+          <>
+            <GroupLabel expanded={expanded}>Administration</GroupLabel>
+            <RailLink
+              item={{ to: "/admin", label: "Admin Panel", icon: SquaresFour }}
+              expanded={expanded}
+              active={isActive("/admin")}
+            />
+          </>
+        )}
+      </nav>
+
+      {/* Footer: theme + member */}
+      <div className="border-t border-sidebar-border">
+        <div
+          className={cn(
+            "flex items-center px-3 py-2",
+            expanded ? "justify-between gap-2" : "flex-col gap-2",
+          )}
+        >
+          {expanded && (
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="px-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
+            >
+              Theme
+            </motion.span>
+          )}
+          <ThemeSwitcher />
+        </div>
+        <div className="px-3 pb-3">{userMenu}</div>
+      </div>
+
+      {/* Pin indicator strip */}
+      {pinned && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-0.5 bg-[color-mix(in_srgb,var(--ring)_60%,transparent)]"
+        />
+      )}
+    </motion.aside>
+  );
+}
+
+/** Section kicker: full small-caps text when open, a hairline when collapsed. */
+function GroupLabel({
+  children,
+  expanded,
+  dense,
+}: {
+  children: ReactNode;
+  expanded: boolean;
+  dense?: boolean;
+}) {
+  if (!expanded) {
+    return (
+      <div aria-hidden className={cn("px-2", dense ? "pb-2 pt-1" : "pb-2 pt-4")}>
+        <div className="mx-auto h-px w-6 bg-sidebar-border" />
+      </div>
+    );
+  }
+  return (
+    <motion.p
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.15 }}
+      className={cn(
+        "px-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground",
+        dense ? "pb-2 pt-1" : "pb-2 pt-4",
+      )}
+    >
+      {children}
+    </motion.p>
+  );
+}
+
+/** One rail row. The icon sits in a fixed box so nothing shifts on expand. */
+function RailLink({
+  item,
+  expanded,
+  active,
+}: {
+  item: Item;
+  expanded: boolean;
+  active: boolean;
+}) {
+  return (
+    <NavLink
+      to={item.to}
+      title={expanded ? undefined : item.label}
+      className={cn(
+        "relative flex items-center gap-3 overflow-hidden rounded-[10px_10px_6px_6px] py-2 text-sm font-medium transition-colors",
+        expanded ? "px-2" : "justify-center px-0",
+        active
+          ? "bg-[color-mix(in_srgb,var(--sidebar-primary)_12%,transparent)] text-sidebar-accent-foreground"
+          : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+      )}
+    >
+      {/* Brass notch marking the current page */}
+      {active && (
+        <span
+          aria-hidden
+          className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-sidebar-ring"
+        />
+      )}
+      <span className="flex size-8 shrink-0 items-center justify-center">
+        <item.icon className="size-5" weight={active ? "fill" : "regular"} />
+      </span>
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.span
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -6 }}
+            transition={{ duration: 0.14 }}
+            className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap"
+          >
+            {item.label}
+            {item.badge && (
+              <span className="rounded-full border border-sidebar-border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {item.badge}
+              </span>
+            )}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </NavLink>
+  );
+}
