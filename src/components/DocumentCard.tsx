@@ -3,12 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  BookMarked,
-  CalendarDays,
+  BookmarkSimple,
+  CalendarBlank,
   Eye,
   FileText,
-  Share2,
-} from "lucide-react";
+  ShareNetwork,
+} from "@phosphor-icons/react";
 import { useNavigate } from "react-router";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { useCourseCodes } from "@/hooks/use-course-codes";
@@ -81,7 +81,7 @@ export function DocumentCard({
               onClick={handleShare}
               aria-label={`Share ${doc.title}`}
             >
-              <Share2 className="size-3.5" />
+              <ShareNetwork className="size-3.5" />
             </Button>
           )}
         </div>
@@ -119,7 +119,7 @@ export function DocumentCard({
               </span>
             )}
             <span className="flex items-center gap-1">
-              <CalendarDays className="size-3" />
+              <CalendarBlank className="size-3" />
               {timeAgo(doc.createdAt)}
             </span>
             <span className="flex items-center gap-1">
@@ -128,7 +128,7 @@ export function DocumentCard({
             </span>
             {doc.saveCount !== undefined && (
               <span className="flex items-center gap-1">
-                <BookMarked className="size-3" />
+                <BookmarkSimple className="size-3" />
                 {doc.saveCount}
               </span>
             )}

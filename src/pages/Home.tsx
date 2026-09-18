@@ -11,17 +11,17 @@ import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  BookOpenCheck,
+  BookOpen,
   Feather,
-  Flame,
+  Fire,
   GraduationCap,
   Hourglass,
-  LayoutDashboard,
-  Search,
-  Sparkles,
-  TrendingUp,
+  SquaresFour,
+  MagnifyingGlass,
+  Sparkle,
+  TrendUp,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -52,7 +52,7 @@ function markDigestSeen() {
   }
 }
 
-export default function Home() {
+export default function HomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -171,11 +171,11 @@ export default function Home() {
               }}
               className="flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30"
             >
-              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search past papers, notes, books…"
+                placeholder="MagnifyingGlass past papers, notes, books…"
                 className="w-44 bg-transparent text-sm outline-none placeholder:text-muted-foreground sm:w-56"
               />
               <Button type="submit" size="sm" className="shrink-0">
@@ -183,7 +183,7 @@ export default function Home() {
               </Button>
             </form>
             <Button variant="outline" onClick={() => navigate("/upload")}>
-              <Sparkles className="mr-2 size-4" />
+              <Sparkle className="mr-2 size-4" />
               Upload a file
             </Button>
           </div>
@@ -206,7 +206,7 @@ export default function Home() {
             <X className="size-4" />
           </button>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-            <Sparkles className="size-3.5" /> This week in your courses
+            <Sparkle className="size-3.5" /> This week in your courses
           </p>
           <h2 className="mt-1.5 font-serif text-xl font-bold tracking-tight">
             {myCourseNew.length > 0
@@ -243,7 +243,7 @@ export default function Home() {
           <div className="mb-4 flex items-end justify-between">
             <div>
               <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <BookOpenCheck className="size-6 text-primary" /> Continue reading
+                <BookOpen className="size-6 text-primary" /> Continue reading
               </h2>
             </div>
           </div>
@@ -314,7 +314,7 @@ export default function Home() {
               Browse banks
             </Button>
             <Button onClick={() => navigate("/bank/new")}>
-              <Sparkles className="mr-2 size-4" /> Create one
+              <Sparkle className="mr-2 size-4" /> Create one
             </Button>
           </div>
         </div>
@@ -366,7 +366,7 @@ export default function Home() {
           <div className="mb-4 flex items-end justify-between">
             <div>
               <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <Sparkles className="size-5 text-primary" />
+                <Sparkle className="size-5 text-primary" />
                 {user?.course ? `Most saved in ${user.course}` : "Most saved across campus"}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -393,7 +393,7 @@ export default function Home() {
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div className="flex items-center gap-2">
-              <Flame className="size-5 text-primary" />
+              <Fire className="size-5 text-primary" />
               <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
             </div>
             <button
@@ -416,7 +416,7 @@ export default function Home() {
         <div className="mb-4 flex items-end justify-between">
           <div>
             <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-              <TrendingUp className="size-5 text-primary" /> New this week
+              <TrendUp className="size-5 text-primary" /> New this week
             </h2>
             <p className="text-sm text-muted-foreground">
               The latest uploads from members — {newThisWeek.length} this week
@@ -488,7 +488,7 @@ export default function Home() {
             </div>
           </div>
           <Button onClick={() => navigate("/admin")}>
-            <LayoutDashboard className="mr-2 size-4" /> Open admin panel
+            <SquaresFour className="mr-2 size-4" /> Open admin panel
           </Button>
         </section>
       )}
@@ -524,7 +524,7 @@ function EmptyState({
 }) {
   return (
     <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-12 text-center">
-      <Search className="size-8 text-muted-foreground" />
+      <MagnifyingGlass className="size-8 text-muted-foreground" />
       <h3 className="font-serif text-lg font-semibold">{title}</h3>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       <Button onClick={onAction} className="mt-2">

@@ -1,4 +1,6 @@
+import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react";
 import { BadgeChip } from "@/components/BadgeChip";
+import { AdminSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -54,32 +56,30 @@ import {
 } from "@/lib/constants";
 import { useMutation, useQuery } from "convex/react";
 import {
-  Award,
-  BadgeCheck,
-  Ban,
+  Medal,
+  SealCheck,
+  Prohibit,
   BookOpen,
   Check,
-  Crown,
+  CrownSimple,
   Eye,
-  FileUp,
-  FileWarning,
+  FileArrowUp,
+  FileX,
   Hourglass,
-  Layers,
-  LayoutDashboard,
-  Loader2,
-  Lock,
-  Mail,
-  Medal,
+  Stack,
+  SquaresFour,
+  LockKey,
+  EnvelopeSimple,
   Plus,
   ShieldCheck,
-  Tags,
-  Trash2,
-  TrendingUp,
+  Tag,
+  Trash,
+  TrendUp,
   UserCheck,
   Users,
   Wallet,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -115,17 +115,13 @@ export default function Admin() {
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-64 items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <AdminSkeleton />;
   }
 
   if (!isStaff) {
     return (
       <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
-        <Lock className="size-10 text-muted-foreground" />
+        <LockKey className="size-10 text-muted-foreground" />
         <h1 className="font-serif text-2xl font-bold">Admins only</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
           The admin panel is reserved for moderators of the Digital Club.
@@ -155,7 +151,7 @@ export default function Admin() {
         <div>
           <p className="annotation text-xl text-muted-foreground">Digital Club of KIUT</p>
           <h1 className="flex items-center gap-2 font-serif text-3xl font-bold tracking-tight">
-            <LayoutDashboard className="size-7 text-primary" /> Admin panel
+            <SquaresFour className="size-7 text-primary" /> Admin panel
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Oversee every progression in Nexus — accounts, content, finance &amp; growth.
@@ -169,7 +165,7 @@ export default function Admin() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="courses">Courses &amp; Tags</TabsTrigger>
+          <TabsTrigger value="courses">Courses &amp; Tag</TabsTrigger>
           <TabsTrigger value="badges">Badges</TabsTrigger>
           <TabsTrigger value="finance">Finance</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -223,7 +219,7 @@ function OverviewTab() {
     { label: "Members", value: t.users, sub: `${t.approvedUsers} approved · ${t.pendingUsers} pending`, icon: Users, color: chart1 },
     { label: "Documents", value: t.documents, sub: `${t.approvedDocs} live · ${t.pendingDocs} pending`, icon: BookOpen, color: chart2 },
     { label: "Total views", value: t.views, sub: "across all documents", icon: Eye, color: chart3 },
-    { label: "Library saves", value: t.saves, sub: "offline-ready saves", icon: UserCheck, color: chart4 },
+    { label: "Books saves", value: t.saves, sub: "offline-ready saves", icon: UserCheck, color: chart4 },
     {
       label: "Revenue (month)",
       value: t.chargesEnabled ? formatTsh(t.revenue) : "—",
@@ -262,7 +258,7 @@ function OverviewTab() {
       <Card className="paper-card shadow-none">
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2 font-serif text-lg">
-            <TrendingUp className="size-5 text-primary" /> 14-day progression
+            <TrendUp className="size-5 text-primary" /> 14-day progression
           </CardTitle>
           <span className="text-xs text-muted-foreground">{t.billingMonth}</span>
         </CardHeader>
@@ -467,7 +463,7 @@ function DocModeration() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionHeading
-          icon={<FileUp className="size-5" />}
+          icon={<FileArrowUp className="size-5" />}
           title="Content review"
           sub="Approve or reject uploads. Rejected files come with a reason so the member can fix and re-upload."
         />
@@ -510,7 +506,7 @@ function DocModeration() {
                   </p>
                   {d.fileMissing && (
                     <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
-                      <FileWarning className="size-3" /> File data is missing — remove it and ask the uploader to upload again.
+                      <FileX className="size-3" /> File data is missing — remove it and ask the uploader to upload again.
                     </p>
                   )}
                   {d.status === "rejected" && d.rejectReason && (
@@ -540,7 +536,7 @@ function DocModeration() {
                       >
                         <DialogTrigger asChild>
                           <Button size="sm" variant="outline" className="text-destructive hover:text-destructive">
-                            <Ban className="mr-1.5 size-4" /> Reject
+                            <Prohibit className="mr-1.5 size-4" /> Reject
                           </Button>
                         </DialogTrigger>
                         <DialogContent>
@@ -589,7 +585,7 @@ function DocModeration() {
                         }
                       }}
                     >
-                      <Trash2 className="size-4" /> {d.fileMissing ? "Remove" : "Delete"}
+                      <Trash className="size-4" /> {d.fileMissing ? "Remove" : "Delete"}
                     </Button>
                   ) : null}
                 </div>
@@ -665,11 +661,11 @@ function MembersTab() {
                         <div className="min-w-0">
                           <p className="flex items-center gap-1 truncate text-sm font-medium">
                             {u.name}
-                            {isSuper && <Crown className="size-3.5 shrink-0 text-amber-500" />}
+                            {isSuper && <CrownSimple className="size-3.5 shrink-0 text-amber-500" />}
                             {isMe && <span className="text-[10px] text-muted-foreground">(you)</span>}
                           </p>
                           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                            <Mail className="size-3" /> {u.email ?? "no email"}
+                            <EnvelopeSimple className="size-3" /> {u.email ?? "no email"}
                           </p>
                         </div>
                       </div>
@@ -681,7 +677,7 @@ function MembersTab() {
                     <TableCell>
                       {u.isApproved ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          <BadgeCheck className="size-3" /> Approved
+                          <SealCheck className="size-3" /> Approved
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
@@ -696,7 +692,7 @@ function MembersTab() {
                     <TableCell>
                       <div className="flex items-center justify-end gap-1.5">
                         {busy === u._id ? (
-                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                          <SpinnerIcon className="size-4 animate-spin text-muted-foreground" />
                         ) : (
                           <>
                             {!isSuper && (
@@ -710,7 +706,7 @@ function MembersTab() {
                                 }
                               >
                                 {u.isApproved ? (
-                                  <><Ban className="mr-1 size-3.5" /> Unapprove</>
+                                  <><Prohibit className="mr-1 size-3.5" /> Unapprove</>
                                 ) : (
                                   <><Check className="mr-1 size-3.5" /> Approve</>
                                 )}
@@ -751,7 +747,7 @@ function MembersTab() {
                                     className="text-muted-foreground hover:text-destructive"
                                     onClick={() => setDeleting({ id: u._id, name: u.name ?? "member", isSuper })}
                                   >
-                                    <Trash2 className="size-3.5" />
+                                    <Trash className="size-3.5" />
                                   </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
@@ -803,7 +799,7 @@ function MembersTab() {
   );
 }
 
-/* ========================== Courses & Tags ========================== */
+/* ========================== Courses & Tag ========================== */
 
 function CoursesTab() {
   const courses = useQuery(api.courses.adminListCourses);
@@ -836,9 +832,9 @@ function CoursesTab() {
   return (
     <div className="flex flex-col gap-6">
       <SectionHeading
-        icon={<Layers className="size-5" />}
+        icon={<Stack className="size-5" />}
         title="Courses & flexible tags"
-        sub="Courses are the official spine of Academix — add the programmes the campus actually runs. Tags (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
+        sub="Courses are the official spine of Academix — add the programmes the campus actually runs. Tag (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
       />
 
       <Card className="paper-card shadow-none">
@@ -878,7 +874,7 @@ function CoursesTab() {
           </div>
           <div className="sm:col-span-3">
             <Button onClick={handleCreate} disabled={busy || name.trim().length < 3}>
-              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {busy && <SpinnerIcon className="mr-2 size-4 animate-spin" />}
               <Plus className="mr-2 size-4" /> Add course
             </Button>
           </div>
@@ -961,7 +957,7 @@ function CoursesTab() {
                   key={t._id}
                   className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2"
                 >
-                  <Tags className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Tag className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate text-sm">{t.label}</span>
                   <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                     {t.kind}
@@ -986,7 +982,7 @@ function CoursesTab() {
                     className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     aria-label={`Delete tag ${t.label}`}
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash className="size-3.5" />
                   </button>
                 </div>
               ))}
@@ -1117,7 +1113,7 @@ function BadgesTab() {
               disabled={busy || name.trim().length < 2}
               className="w-fit"
             >
-              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {busy && <SpinnerIcon className="mr-2 size-4 animate-spin" />}
               <Plus className="mr-2 size-4" /> Create badge
             </Button>
             {badges && badges.length > 0 && (
@@ -1145,7 +1141,7 @@ function BadgesTab() {
         <Card className="paper-card shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-serif text-lg">
-              <Award className="size-5 text-primary" /> Award a badge
+              <Medal className="size-5 text-primary" /> Medal a badge
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -1180,7 +1176,7 @@ function BadgesTab() {
               </Select>
             </div>
             <Button onClick={handleAward} disabled={!awardUser || !awardBadgeId} className="w-fit">
-              <Award className="mr-2 size-4" /> Award badge
+              <Medal className="mr-2 size-4" /> Medal badge
             </Button>
 
             <div className="border-t border-border/60 pt-4">
@@ -1188,7 +1184,7 @@ function BadgesTab() {
                 Recent awards
               </p>
               {!awards ? (
-                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                <SpinnerIcon className="size-4 animate-spin text-muted-foreground" />
               ) : awards.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No badges handed out yet.</p>
               ) : (
@@ -1309,7 +1305,7 @@ function FinanceTab() {
               document blobs to cheaper external storage (e.g. Cloudflare R2). */}
           <div className="paper-card rounded-xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-serif text-base font-semibold">Library storage vs revenue</p>
+              <p className="font-serif text-base font-semibold">Books storage vs revenue</p>
               {storage && (
                 <span
                   className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -1408,7 +1404,7 @@ function FinanceTab() {
                     <TableCell>
                       <div className="flex items-center justify-end gap-2">
                         {busy === r.userId ? (
-                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                          <SpinnerIcon className="size-4 animate-spin text-muted-foreground" />
                         ) : (
                           <Select value={r.status} onValueChange={(v) => setStatus(r.userId, v as Status)}>
                             <SelectTrigger className="h-8 w-32">
@@ -1430,7 +1426,7 @@ function FinanceTab() {
             </Table>
           </div>
 
-          {/* History */}
+          {/* ClockCounterClockwise */}
           {f.history.length > 0 && (
             <div className="paper-card overflow-x-auto rounded-xl">
               <Table>
@@ -1682,8 +1678,8 @@ function SettingsTab() {
 
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={!dirty || saving}>
-          {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
-          Save settings
+          {saving && <SpinnerIcon className="mr-2 size-4 animate-spin" />}
+          Site settings
         </Button>
         {!dirty && <span className="text-xs text-muted-foreground">No unsaved changes</span>}
       </div>
@@ -1808,9 +1804,9 @@ function BrandingCard() {
       <label className="shrink-0">
         <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:border-ring">
           {uploading === target ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <SpinnerIcon className="size-3.5 animate-spin" />
           ) : (
-            <FileUp className="size-3.5" />
+            <FileArrowUp className="size-3.5" />
           )}
           {uploading === target ? "Uploading…" : "Replace"}
         </span>
@@ -1883,7 +1879,7 @@ function BrandingCard() {
 
         <div className="flex items-center gap-3">
           <Button onClick={saveSlogans} disabled={!sloganDirty || saving}>
-            {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
+            {saving && <SpinnerIcon className="mr-2 size-4 animate-spin" />}
             Save slogans
           </Button>
           {!sloganDirty && (

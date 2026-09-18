@@ -1,4 +1,6 @@
+import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react";
 import { BadgeChip } from "@/components/BadgeChip";
+import { ProfileSkeleton } from "@/components/skeletons";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import {
   AlertDialog,
@@ -32,23 +34,22 @@ import { Switch } from "@/components/ui/switch";
 import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import {
-  BadgeCheck,
-  BellRing,
-  BookMarked,
+  SealCheck,
+  BellRinging,
+  BookmarkSimple,
   Eye,
-  FileUp,
+  FileArrowUp,
   GraduationCap,
-  LayoutDashboard,
-  Loader2,
-  LogOut,
+  SquaresFour,
+  SignOut,
   Palette,
-  PenLine,
+  PenNib,
   Plus,
-  Save,
-  Sparkles,
-  Trash2,
-  UserX,
-} from "lucide-react";
+  FloppyDisk,
+  Sparkle,
+  Trash,
+  UserMinus,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -121,11 +122,7 @@ export default function Profile() {
   }, [adminCourses]);
 
   if (isLoading || !user) {
-    return (
-      <div className="flex min-h-64 items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   const isStaff = user.role === "admin" || user.role === "superadmin";
@@ -175,10 +172,10 @@ export default function Profile() {
   };
 
   const statCards = [
-    { label: "Uploads", value: stats?.uploads ?? 0, icon: FileUp, tint: "text-primary" },
-    { label: "Approved", value: stats?.approved ?? 0, icon: BadgeCheck, tint: "text-emerald-500" },
+    { label: "Uploads", value: stats?.uploads ?? 0, icon: FileArrowUp, tint: "text-primary" },
+    { label: "Approved", value: stats?.approved ?? 0, icon: SealCheck, tint: "text-emerald-500" },
     { label: "Question banks", value: myBanks?.length ?? 0, icon: GraduationCap, tint: "text-accent" },
-    { label: "Saved", value: stats?.saved ?? 0, icon: BookMarked, tint: "text-sky-500" },
+    { label: "Saved", value: stats?.saved ?? 0, icon: BookmarkSimple, tint: "text-sky-500" },
     { label: "Views received", value: stats?.viewsReceived ?? 0, icon: Eye, tint: "text-violet-500" },
   ];
 
@@ -210,7 +207,7 @@ export default function Profile() {
         <Card className="paper-card shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-serif text-lg">
-              <Sparkles className="size-5 text-primary" /> Your details
+              <Sparkle className="size-5 text-primary" /> Your details
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -344,7 +341,7 @@ export default function Profile() {
 
             <div className="sm:col-span-2">
               <Button onClick={handleSave} disabled={!dirty || saving}>
-                {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
+                {saving ? <SpinnerIcon className="mr-2 size-4 animate-spin" /> : <FloppyDisk className="mr-2 size-4" />}
                 Save changes
               </Button>
             </div>
@@ -368,7 +365,7 @@ export default function Profile() {
           <Card className="paper-card shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-lg">
-                <BellRing className="size-5 text-primary" /> Notification sound
+                <BellRinging className="size-5 text-primary" /> Notification sound
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -405,7 +402,7 @@ export default function Profile() {
                     <SelectContent>
                       <SelectItem value="chime">Chime — soft &amp; gentle</SelectItem>
                       <SelectItem value="pop">Pop — short &amp; playful</SelectItem>
-                      <SelectItem value="bell">Bell — classic school bell</SelectItem>
+                      <SelectItem value="bell">BellSimple — classic school bell</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button
@@ -426,12 +423,12 @@ export default function Profile() {
 
           {isStaff && (
             <Button variant="outline" onClick={() => navigate("/admin")}>
-              <LayoutDashboard className="mr-2 size-4" /> Open admin panel
+              <SquaresFour className="mr-2 size-4" /> Open admin panel
             </Button>
           )}
 
           <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleSignOut}>
-            <LogOut className="mr-2 size-4" /> Sign out
+            <SignOut className="mr-2 size-4" /> Sign out
           </Button>
         </div>
       </div>
@@ -441,12 +438,12 @@ export default function Profile() {
         <Card className="paper-card shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-serif text-lg">
-              <BadgeCheck className="size-5 text-primary" /> Badges earned
+              <SealCheck className="size-5 text-primary" /> Badges earned
             </CardTitle>
           </CardHeader>
           <CardContent>
             {!myBadges ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              <SpinnerIcon className="size-4 animate-spin text-muted-foreground" />
             ) : myBadges.length === 0 ? (
               <p className="text-sm leading-6 text-muted-foreground">
                 No achievement badges yet. Contribute to the hub and the Digital
@@ -517,7 +514,7 @@ export default function Profile() {
             </Button>
             {(myBanks?.length ?? 0) > 0 || (savedBanks?.length ?? 0) > 0 ? (
               <Button variant="ghost" onClick={() => navigate("/banks")} className="w-fit">
-                <PenLine className="mr-2 size-4" /> Browse all banks
+                <PenNib className="mr-2 size-4" /> Browse all banks
               </Button>
             ) : null}
           </CardContent>
@@ -528,7 +525,7 @@ export default function Profile() {
       <Card className="border-destructive/40 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-serif text-lg text-destructive">
-            <UserX className="size-5" /> Delete account
+            <UserMinus className="size-5" /> Delete account
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -540,7 +537,7 @@ export default function Profile() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
-                <Trash2 className="mr-2 size-4" /> Delete my account
+                <Trash className="mr-2 size-4" /> Delete my account
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -558,7 +555,7 @@ export default function Profile() {
                   className="bg-destructive text-white hover:bg-destructive/90"
                   onClick={handleDeleteAccount}
                 >
-                  <Trash2 className="mr-2 size-4" /> Delete permanently
+                  <Trash className="mr-2 size-4" /> Delete permanently
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

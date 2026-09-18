@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,13 +35,13 @@ import {
   ArrowUp,
   BookOpen,
   Eye,
-  Loader2,
+  CircleNotch,
   Plus,
-  Save,
-  Sparkles,
-  Trash2,
+  FloppyDisk,
+  Sparkle,
+  Trash,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -334,14 +335,18 @@ export default function BankEditor() {
           </p>
         </div>
         <Button onClick={handleSave} disabled={saving}>
-          {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
+          {saving ? <CircleNotch className="mr-2 size-4 animate-spin" /> : <FloppyDisk className="mr-2 size-4" />}
           Save &amp; preview
         </Button>
       </header>
 
       {editing && existing === undefined ? (
-        <div className="paper-card flex h-48 items-center justify-center rounded-2xl">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        <div className="paper-card space-y-4 p-6">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-7 w-64" />
+          <Skeleton className="mt-4 h-10 w-full rounded-[10px_10px_6px_6px]" />
+          <Skeleton className="h-10 w-full rounded-[10px_10px_6px_6px]" />
+          <Skeleton className="h-24 w-full rounded-[10px_10px_6px_6px]" />
         </div>
       ) : (
         <>
@@ -349,7 +354,7 @@ export default function BankEditor() {
           <Card className="paper-card shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-lg">
-                <Sparkles className="size-5 text-primary" /> About this question bank
+                <Sparkle className="size-5 text-primary" /> About this question bank
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -518,7 +523,7 @@ export default function BankEditor() {
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="ghost" className="text-destructive hover:text-destructive">
-                      <Trash2 className="mr-2 size-4" /> Delete bank
+                      <Trash className="mr-2 size-4" /> Delete bank
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
@@ -539,7 +544,7 @@ export default function BankEditor() {
                 </AlertDialog>
               )}
               <Button onClick={handleSave} disabled={saving}>
-                {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
+                {saving ? <CircleNotch className="mr-2 size-4 animate-spin" /> : <FloppyDisk className="mr-2 size-4" />}
                 Save &amp; preview
               </Button>
             </div>

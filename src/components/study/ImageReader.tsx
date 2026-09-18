@@ -1,16 +1,16 @@
 import { useReaderGestures } from "./use-reader-gestures";
 import { Button } from "@/components/ui/button";
 import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Maximize,
-  Minimize,
-  MoveHorizontal,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+  WarningCircle,
+  CaretLeft,
+  CaretRight,
+  CircleNotch,
+  CornersOut,
+  CornersIn,
+  ArrowsHorizontal,
+  MagnifyingGlassPlus,
+  MagnifyingGlassMinus,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const MIN_ZOOM = 0.5;
@@ -167,7 +167,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
     onDoubleTap: () => setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1)),
   });
 
-  // Keyboard navigation: arrows flip, Home/End jump, +/- zoom, 0 resets, F
+  // Keyboard navigation: arrows flip, House/End jump, +/- zoom, 0 resets, F
   // toggles fullscreen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -186,7 +186,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
           e.preventDefault();
           goTo(page - 1);
           break;
-        case "Home":
+        case "House":
           e.preventDefault();
           goTo(1);
           break;
@@ -250,7 +250,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   if (numPages === 0) {
     return (
       <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
-        <AlertCircle className="size-10 text-muted-foreground" />
+        <WarningCircle className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">This photo document has no pages</h2>
         <p className="max-w-md text-sm text-muted-foreground">
           It may still be processing — try reloading the page.
@@ -270,7 +270,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
         <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="text-primary">In-app photo viewer</span>
-          {!currentBlob && <Loader2 className="size-3 animate-spin" />}
+          {!currentBlob && <CircleNotch className="size-3 animate-spin" />}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -281,7 +281,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             onClick={() => goTo(page - 1)}
             aria-label="Previous page"
           >
-            <ChevronLeft className="size-4" />
+            <CaretLeft className="size-4" />
           </Button>
           <div className="flex items-center gap-1.5">
             <input
@@ -306,7 +306,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             onClick={() => goTo(page + 1)}
             aria-label="Next page"
           >
-            <ChevronRight className="size-4" />
+            <CaretRight className="size-4" />
           </Button>
           <Button
             type="button"
@@ -316,7 +316,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             title={isFullscreen ? "Exit fullscreen (F or Esc)" : "Fullscreen (F)"}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
-            {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+            {isFullscreen ? <CornersIn className="size-4" /> : <CornersOut className="size-4" />}
           </Button>
         </div>
       </div>
@@ -331,7 +331,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             onClick={() => setZoom((z) => clampZoom(z - 0.15))}
             aria-label="Zoom out"
           >
-            <ZoomOut className="size-4" />
+            <MagnifyingGlassMinus className="size-4" />
           </Button>
           <span className="w-11 text-center text-xs font-semibold text-muted-foreground">
             {Math.round(zoom * 100)}%
@@ -343,7 +343,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             onClick={() => setZoom((z) => clampZoom(z + 0.15))}
             aria-label="Zoom in"
           >
-            <ZoomIn className="size-4" />
+            <MagnifyingGlassPlus className="size-4" />
           </Button>
           <Button
             type="button"
@@ -354,7 +354,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             title="Fit page width (double-tap the page toggles zoom)"
             aria-label="Fit page width"
           >
-            <MoveHorizontal className="size-4" />
+            <ArrowsHorizontal className="size-4" />
           </Button>
         </div>
         <span className="ml-auto hidden text-[11px] text-muted-foreground md:block">
@@ -388,11 +388,11 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
             {currentBlob === null ? (
               <>
-                <Loader2 className="mr-2 size-4 animate-spin" /> Loading page…
+                <CircleNotch className="mr-2 size-4 animate-spin" /> Loading page…
               </>
             ) : (
               <>
-                <AlertCircle className="mr-2 size-4" /> Could not load this page
+                <WarningCircle className="mr-2 size-4" /> Could not load this page
               </>
             )}
           </div>

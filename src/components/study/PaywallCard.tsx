@@ -1,6 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { formatMonth, formatTsh } from "@/lib/constants";
-import { BadgeCheck, Hourglass, Lock, Send, Wallet } from "lucide-react";
+import {
+  SealCheck,
+  Hourglass,
+  LockKey,
+  PaperPlaneTilt,
+  Wallet,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -49,7 +55,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
   return (
     <div className="paper-card flex flex-col items-center gap-4 rounded-2xl px-6 py-12 text-center">
       <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <Lock className="size-7" />
+        <LockKey className="size-7" />
       </span>
       <div>
         <p className="annotation text-lg text-muted-foreground">Nexus study pass</p>
@@ -72,7 +78,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
 
       {phone ? (
         <div className="max-w-sm rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-6 text-muted-foreground">
-          Send the amount via mobile money to{" "}
+          PaperPlaneTilt the amount via mobile money to{" "}
           <span className="font-semibold text-foreground">{phone}</span>, then confirm below. The
           admin verifies and unlocks your access.
         </div>
@@ -83,12 +89,12 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
       )}
 
       <Button size="lg" onClick={handleRequest} disabled={busy}>
-        <Send className="mr-2 size-4" />
+        <PaperPlaneTilt className="mr-2 size-4" />
         {busy ? "Sending…" : "I've sent the money"}
       </Button>
 
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <BadgeCheck className="size-3.5" /> Never pay before admin confirmation. Downloads stay off
+        <SealCheck className="size-3.5" /> Never pay before admin confirmation. Downloads stay off
         — you read everything here.
       </p>
     </div>

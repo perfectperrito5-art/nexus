@@ -8,21 +8,21 @@ import { QUESTION_TYPE_META, timeAgo } from "@/lib/constants";
 import { shareNexus } from "@/lib/share";
 import { useMutation } from "convex/react";
 import {
-  AlertCircle,
+  WarningCircle,
   ArrowLeft,
-  BookMarked,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
+  BookmarkSimple,
+  CheckCircle,
+  CaretLeft,
+  CaretRight,
   Eye,
   GraduationCap,
-  Link2,
-  Pencil,
-  RotateCcw,
-  Share2,
+  Link,
+  PencilSimple,
+  ArrowCounterClockwise,
+  ShareNetwork,
   Trophy,
   XCircle,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -174,7 +174,7 @@ export default function BankViewer() {
       <div className="flex flex-col gap-4">
         <BackButton />
         <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
-          <AlertCircle className="size-10 text-muted-foreground" />
+          <WarningCircle className="size-10 text-muted-foreground" />
           <h1 className="font-serif text-2xl font-bold">Question bank not available</h1>
           <p className="max-w-sm text-sm text-muted-foreground">
             It may be private, or it no longer exists.
@@ -205,7 +205,7 @@ export default function BankViewer() {
             )}
             {bank.visibility === "shared" && (
               <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                <Link2 className="size-3" /> Link-only
+                <Link className="size-3" /> Link-only
               </span>
             )}
           </div>
@@ -221,13 +221,13 @@ export default function BankViewer() {
           )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
-              <CheckCircle2 className="size-3.5" /> {questions.length} questions
+              <CheckCircle className="size-3.5" /> {questions.length} questions
             </span>
             <span className="flex items-center gap-1">
               <Eye className="size-3.5" /> {bank.views} views
             </span>
             <span className="flex items-center gap-1">
-              <BookMarked className="size-3.5" /> {bank.saveCount} saved
+              <BookmarkSimple className="size-3.5" /> {bank.saveCount} saved
             </span>
             <span>{timeAgo(bank.createdAt)}</span>
             {bank.creator && (
@@ -241,15 +241,15 @@ export default function BankViewer() {
 
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant={bank.savedByMe ? "secondary" : "default"} onClick={handleSave}>
-            <BookMarked className="mr-2 size-4" />
+            <BookmarkSimple className="mr-2 size-4" />
             {bank.savedByMe ? "Saved" : "Save to shelf"}
           </Button>
           <Button variant="outline" onClick={handleShare}>
-            <Share2 className="mr-2 size-4" /> Share
+            <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
           {(isAuthor || isStaff) && (
             <Button variant="outline" onClick={() => navigate(`/bank/${bank._id}/edit`)}>
-              <Pencil className="mr-2 size-4" /> Edit
+              <PencilSimple className="mr-2 size-4" /> Edit
             </Button>
           )}
         </div>
@@ -339,7 +339,7 @@ function qbFont(id: string) {
 
 function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: string; options?: string[]; correctIndex?: number; answer?: string; modelAnswer?: string; guidingPoints?: string }; index: number }) {
   const [showAnswer, setShowAnswer] = useState(false);
-  const meta = QUESTION_TYPE_META[q.type] ?? { label: "Question", hint: "", icon: CheckCircle2 };
+  const meta = QUESTION_TYPE_META[q.type] ?? { label: "Question", hint: "", icon: CheckCircle };
   const Icon = meta.icon;
 
   return (
@@ -373,7 +373,7 @@ function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: st
                   </span>
                   {opt}
                   {showAnswer && oi === q.correctIndex && (
-                    <CheckCircle2 className="ml-auto size-4 shrink-0 text-emerald-600" />
+                    <CheckCircle className="ml-auto size-4 shrink-0 text-emerald-600" />
                   )}
                 </div>
               ))}
@@ -464,7 +464,7 @@ function QuizQuestion({
   onPrev: () => void;
   onNext: () => void;
 }) {
-  const meta = QUESTION_TYPE_META[q.type] ?? { label: "Question", hint: "", icon: CheckCircle2 };
+  const meta = QUESTION_TYPE_META[q.type] ?? { label: "Question", hint: "", icon: CheckCircle };
   const Icon = meta.icon;
   const answered = answer?.correct != null || answer?.revealed;
 
@@ -507,7 +507,7 @@ function QuizQuestion({
                 </span>
                 {opt}
                 {answer?.correct != null && isCorrect && (
-                  <CheckCircle2 className="ml-auto size-4 shrink-0 text-emerald-600" />
+                  <CheckCircle className="ml-auto size-4 shrink-0 text-emerald-600" />
                 )}
                 {answer?.correct != null && isPicked && !isCorrect && (
                   <XCircle className="ml-auto size-4 shrink-0 text-red-500" />
@@ -559,7 +559,7 @@ function QuizQuestion({
             <p className={`mt-2 text-sm ${answer.correct ? "text-emerald-600" : "text-red-500"}`}>
               {answer.correct ? (
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4" /> Correct!
+                  <CheckCircle className="size-4" /> Correct!
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5">
@@ -597,11 +597,11 @@ function QuizQuestion({
 
       <div className="mt-6 flex items-center justify-between">
         <Button variant="outline" size="sm" onClick={onPrev} disabled={index === 0}>
-          <ChevronLeft className="mr-1 size-4" /> Previous
+          <CaretLeft className="mr-1 size-4" /> Previous
         </Button>
         <Button size="sm" onClick={onNext} disabled={!answered}>
           {index === total - 1 ? "Finish" : "Next"}
-          <ChevronRight className="ml-1 size-4" />
+          <CaretRight className="ml-1 size-4" />
         </Button>
       </div>
       {!answered && (
@@ -651,7 +651,7 @@ function QuizSummary({
       </p>
       <div className="mt-2 flex gap-2">
         <Button onClick={onRestart}>
-          <RotateCcw className="mr-2 size-4" /> Try again
+          <ArrowCounterClockwise className="mr-2 size-4" /> Try again
         </Button>
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-2 size-4" /> Back to reading

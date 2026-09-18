@@ -17,21 +17,21 @@ import {
 import { api } from "@/convex/_generated/api";
 import { timeAgo } from "@/lib/constants";
 import {
-  Bell,
-  BookMarked,
-  Crown,
+  BellSimple,
+  BookmarkSimple,
+  CrownSimple,
   Feather,
-  FileUp,
-  Home,
+  FileArrowUp,
+  House,
   Hourglass,
-  LayoutDashboard,
-  Library,
-  Loader2,
-  LogOut,
-  NotebookPen,
-  Search,
+  SquaresFour,
+  Books,
+  CircleNotch,
+  SignOut,
+  Notebook,
+  MagnifyingGlass,
   User,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -43,10 +43,10 @@ import {
 } from "@/lib/sounds";
 
 const NAV = [
-  { to: "/home", label: "Home", icon: Home },
-  { to: "/search", label: "Search", icon: Search },
-  { to: "/upload", label: "Upload", icon: FileUp },
-  { to: "/library", label: "My Library", icon: Library },
+  { to: "/home", label: "House", icon: House },
+  { to: "/search", label: "MagnifyingGlass", icon: MagnifyingGlass },
+  { to: "/upload", label: "Upload", icon: FileArrowUp },
+  { to: "/library", label: "My Books", icon: Books },
   { to: "/profile", label: "Profile", icon: User },
 ];
 
@@ -97,7 +97,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   if (isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        <CircleNotch className="size-6 animate-spin text-muted-foreground" />
       </main>
     );
   }
@@ -126,7 +126,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               — the {APP_NAME} team
             </span>
             <Button variant="outline" onClick={handleSignOut}>
-              <LogOut className="mr-2 size-4" /> Sign out
+              <SignOut className="mr-2 size-4" /> Sign out
             </Button>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               )
             }
           >
-            <NotebookPen className="size-4 text-sidebar-foreground/60" />
+            <Notebook className="size-4 text-sidebar-foreground/60" />
             Question Banks
           </NavLink>
 
@@ -218,7 +218,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                   )
                 }
               >
-                <LayoutDashboard className="size-4 text-sidebar-foreground/60" />
+                <SquaresFour className="size-4 text-sidebar-foreground/60" />
                 Admin Panel
               </NavLink>
             </>
@@ -252,7 +252,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
                   <AvatarFallback className="text-xs">{initialsText}</AvatarFallback>
                 </Avatar>
                 {isStaff && (
-                  <Crown className="absolute -right-0.5 -top-0.5 size-3.5 text-amber-500" />
+                  <CrownSimple className="absolute -right-0.5 -top-0.5 size-3.5 text-amber-500" />
                 )}
               </Button>
             </DropdownMenuTrigger>
@@ -310,7 +310,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   );
 }
 
-/** Bell + PWA app badge: unread notifications for the signed-in member. */
+/** BellSimple + PWA app badge: unread notifications for the signed-in member. */
 function NotificationBell() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -378,7 +378,7 @@ function NotificationBell() {
           className="relative text-muted-foreground hover:text-foreground"
           aria-label="Notifications"
         >
-          <Bell className="size-5" />
+          <BellSimple className="size-5" />
           {(unread ?? 0) > 0 && (
             <span className="nexus-bell-dot absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
               {Math.min(unread ?? 0, 99)}
@@ -518,11 +518,11 @@ function UserMenuContent({
         <User className="mr-2 size-4" /> My profile
       </DropdownMenuItem>
       <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/library")}>
-        <BookMarked className="mr-2 size-4" /> My library
+        <BookmarkSimple className="mr-2 size-4" /> My library
       </DropdownMenuItem>
       {isStaff && (
         <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/admin")}>
-          <LayoutDashboard className="mr-2 size-4" /> Admin panel
+          <SquaresFour className="mr-2 size-4" /> Admin panel
         </DropdownMenuItem>
       )}
       <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/literature")}>
@@ -533,7 +533,7 @@ function UserMenuContent({
         className="cursor-pointer text-destructive focus:text-destructive"
         onClick={onSignOut}
       >
-        <LogOut className="mr-2 size-4" /> Sign out
+        <SignOut className="mr-2 size-4" /> Sign out
       </DropdownMenuItem>
     </DropdownMenuContent>
   );

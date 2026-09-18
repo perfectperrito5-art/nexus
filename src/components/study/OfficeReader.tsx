@@ -1,6 +1,9 @@
 import { TextReader } from "./TextReader";
 import { officeFileToText } from "@/lib/office";
-import { FileText, Loader2 } from "lucide-react";
+import {
+  FileText,
+  CircleNotch,
+} from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 interface OfficeReaderProps {
@@ -63,7 +66,7 @@ export function OfficeReader({ documentId, fileType, blob }: OfficeReaderProps) 
   if (text === null) {
     return (
       <div className="paper-card flex h-72 items-center justify-center rounded-2xl">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        <CircleNotch className="size-5 animate-spin text-muted-foreground" />
         <span className="ml-2 text-sm text-muted-foreground">Opening the document…</span>
       </div>
     );
