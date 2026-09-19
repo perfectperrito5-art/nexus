@@ -80,6 +80,23 @@ export function AppShell({ children }: { children?: ReactNode }) {
   // collapsed rail can show the large icon-only avatar.
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
+  // The floating top-right cluster dims gently while the page scrolls and
+  // eases back to full visibility shortly after scrolling stops.
+  const [clusterDim, setClusterDim] = useState(false);
+  const clusterTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const onScroll = () => {
+      setClusterDim(true);
+      window.clearTimeout(clusterTimer.current);
+      clusterTimer.current = window.setTimeout(() => setClusterDim(false), 600);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(clusterTimer.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!user || didEnsure.current || !online) return;
     didEnsure.current = true;
@@ -164,10 +181,20 @@ export function AppShell({ children }: { children?: ReactNode }) {
         }
       />
 
-      {/* ===== Desktop floating cluster: notifications + theme, top-right ===== */}
-      <div className="fixed right-5 top-4 z-40 hidden items-center gap-1.5 lg:flex">
-        <NotificationBell />
-        <ThemeSwitcher />
+      {/* ===== Desktop floating cluster: notifications + theme, top-right =====
+          While the page is scrolling the cluster gently fades back (the
+          user's eyes are moving — chrome steps aside), then eases back to
+          full visibility ~600ms after scrolling stops. Interaction-only,
+          never looping. */}
+      <div
+        aria-hidden={clusterDim}
+        className={cn(
+          "nexus-cluster fixed right-5 top-3.5 z-40 hidden items-center gap-1.5 transition-[opacity,filter,transform] duration-500 ease-out lg:flex",
+          clusterDim && "nexus-cluster-dimmed",
+        )}
+      >
+        <NotificationBell size={24} />
+        <ThemeSwitcher triggerClassName="size-11" />
       </div>
 
       {/* ===== Mobile top bar ===== */}
@@ -254,7 +281,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 }
 
 /** BellSimple + PWA app badge: unread notifications for the signed-in member. */
-function NotificationBell() {
+function NotificationBell({ size = 22 }: { size?: number }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const notifications = useQuery(api.notifications.myNotifications, { limit: 20 });
@@ -322,7 +349,7 @@ function NotificationBell() {
           aria-label="Notifications"
         >
           <span className="nexus-ico-host flex items-center">
-            <NexusIcon name="bell" size={22} />
+            <NexusIcon name="bell" size={size} />
           </span>
           {(unread ?? 0) > 0 && (
             <span className="nexus-bell-dot absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">

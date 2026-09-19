@@ -15,14 +15,27 @@ import {
 import { useTheme } from "./ThemeProvider";
 import { cn } from "@/lib/utils";
 
-export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
+export function ThemeSwitcher({
+  compact = false,
+  triggerClassName,
+}: {
+  compact?: boolean;
+  /** Extra classes for the trigger button (sizing in the desktop cluster). */
+  triggerClassName?: string;
+}) {
   const { theme, setTheme } = useTheme();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme" title="Theme">
-          <Palette className="size-5" />
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Change theme"
+          title="Theme"
+          className={triggerClassName}
+        >
+          <Palette className="size-[22px]" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
