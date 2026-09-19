@@ -8,10 +8,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { THEMES } from "@/lib/constants";
-import {
-  Check,
-  Palette,
-} from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react/dist/csr/Check";
+import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
 import { useTheme } from "./ThemeProvider";
 import { cn } from "@/lib/utils";
 

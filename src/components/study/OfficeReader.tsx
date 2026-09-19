@@ -1,9 +1,7 @@
 import { TextReader } from "./TextReader";
 import { officeFileToText } from "@/lib/office";
-import {
-  FileText,
-  CircleNotch,
-} from "@phosphor-icons/react";
+import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { useEffect, useState } from "react";
 
 interface OfficeReaderProps {

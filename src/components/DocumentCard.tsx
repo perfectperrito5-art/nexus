@@ -3,13 +3,11 @@ import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  BookmarkSimple,
-  CalendarBlank,
-  Eye,
-  FileText,
-  ShareNetwork,
-} from "@phosphor-icons/react";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
+import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { useNavigate } from "react-router";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { useCourseCodes } from "@/hooks/use-course-codes";

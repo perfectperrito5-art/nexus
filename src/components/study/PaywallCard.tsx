@@ -1,12 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { formatMonth, formatTsh } from "@/lib/constants";
-import {
-  SealCheck,
-  Hourglass,
-  LockKey,
-  PaperPlaneTilt,
-  Wallet,
-} from "@phosphor-icons/react";
+import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
+import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
+import { LockKey } from "@phosphor-icons/react/dist/csr/LockKey";
+import { PaperPlaneTilt } from "@phosphor-icons/react/dist/csr/PaperPlaneTilt";
+import { Wallet } from "@phosphor-icons/react/dist/csr/Wallet";
 import { useState } from "react";
 import { toast } from "sonner";
 

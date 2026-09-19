@@ -1,10 +1,8 @@
 import { renderHighlightedText, highlightRangesForText, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
-import {
-  WarningCircle,
-  CircleNotch,
-} from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_RENDER_CHARS = 1_500_000;

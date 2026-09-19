@@ -1,9 +1,7 @@
 import { BrandLockup, BrandMark } from "@/components/Brand";
 import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  CaretLeft,
-} from "@phosphor-icons/react";
+import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/utils";

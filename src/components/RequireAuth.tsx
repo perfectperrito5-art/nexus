@@ -1,7 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
-import {
-  CircleNotch,
-} from "@phosphor-icons/react";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 

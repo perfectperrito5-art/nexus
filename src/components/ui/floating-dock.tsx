@@ -6,7 +6,8 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { CaretUp, type Icon } from "@phosphor-icons/react";
+import { CaretUp } from "@phosphor-icons/react/dist/csr/CaretUp";
+import type { Icon } from "@phosphor-icons/react/lib";
 import { useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/utils";

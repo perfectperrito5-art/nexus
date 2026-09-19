@@ -16,12 +16,10 @@ import {
 
 import { useAuth } from "@/hooks/use-auth";
 import logo from "@/assets/logo.svg";
-import {
-  ArrowRight,
-  CircleNotch,
-  EnvelopeSimple,
-  UserMinus,
-} from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { UserMinus } from "@phosphor-icons/react/dist/csr/UserMinus";
 import { Suspense, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 

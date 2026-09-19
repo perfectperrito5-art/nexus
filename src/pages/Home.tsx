@@ -12,19 +12,17 @@ import { NexusIcon } from "@/components/icons/NexusIcon";
 import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  BookOpen,
-  Feather,
-  Fire,
-  GraduationCap,
-  Hourglass,
-  SquaresFour,
-  MagnifyingGlass,
-  Sparkle,
-  TrendUp,
-  X,
-} from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
+import { Fire } from "@phosphor-icons/react/dist/csr/Fire";
+import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
+import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { TrendUp } from "@phosphor-icons/react/dist/csr/TrendUp";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 

@@ -6,19 +6,17 @@ import { APP_NAME, CATEGORIES } from "@/lib/constants";
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  BookOpen,
-  CloudArrowDown,
-  Feather,
-  FileArrowUp,
-  GraduationCap,
-  Books,
-  MagnifyingGlass,
-  ShieldCheck,
-  Sparkle,
-  WifiSlash,
-} from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
+import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
+import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
+import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
+import { Books } from "@phosphor-icons/react/dist/csr/Books";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
+import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";

@@ -1,4 +1,4 @@
-import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react";
+import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { BadgeChip } from "@/components/BadgeChip";
 import { NexusIcon } from "@/components/icons/NexusIcon";
 import { AdminSkeleton } from "@/components/skeletons";
@@ -56,31 +56,29 @@ import {
   timeAgo,
 } from "@/lib/constants";
 import { useMutation, useQuery } from "convex/react";
-import {
-  Medal,
-  SealCheck,
-  Prohibit,
-  BookOpen,
-  Check,
-  CrownSimple,
-  Eye,
-  FileArrowUp,
-  FileX,
-  Hourglass,
-  Stack,
-  SquaresFour,
-  LockKey,
-  EnvelopeSimple,
-  Plus,
-  ShieldCheck,
-  Tag,
-  Trash,
-  TrendUp,
-  UserCheck,
-  Users,
-  Wallet,
-  X,
-} from "@phosphor-icons/react";
+import { Medal } from "@phosphor-icons/react/dist/csr/Medal";
+import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
+import { Prohibit } from "@phosphor-icons/react/dist/csr/Prohibit";
+import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { Check } from "@phosphor-icons/react/dist/csr/Check";
+import { CrownSimple } from "@phosphor-icons/react/dist/csr/CrownSimple";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
+import { FileX } from "@phosphor-icons/react/dist/csr/FileX";
+import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
+import { Stack } from "@phosphor-icons/react/dist/csr/Stack";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { LockKey } from "@phosphor-icons/react/dist/csr/LockKey";
+import { EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
+import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
+import { Tag } from "@phosphor-icons/react/dist/csr/Tag";
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { TrendUp } from "@phosphor-icons/react/dist/csr/TrendUp";
+import { UserCheck } from "@phosphor-icons/react/dist/csr/UserCheck";
+import { Users } from "@phosphor-icons/react/dist/csr/Users";
+import { Wallet } from "@phosphor-icons/react/dist/csr/Wallet";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {

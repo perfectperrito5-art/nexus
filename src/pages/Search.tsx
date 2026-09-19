@@ -13,13 +13,11 @@ import {
 import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
-import {
-  FileMagnifyingGlass,
-  ClockCounterClockwise,
-  MagnifyingGlass,
-  FadersHorizontal,
-  X,
-} from "@phosphor-icons/react"; // MagnifyingGlass still used in history chips
+import { FileMagnifyingGlass } from "@phosphor-icons/react/dist/csr/FileMagnifyingGlass";
+import { ClockCounterClockwise } from "@phosphor-icons/react/dist/csr/ClockCounterClockwise";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { FadersHorizontal } from "@phosphor-icons/react/dist/csr/FadersHorizontal";
+import { X } from "@phosphor-icons/react/dist/csr/X"; // MagnifyingGlass still used in history chips
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";

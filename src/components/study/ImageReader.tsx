@@ -1,16 +1,14 @@
 import { useReaderGestures } from "./use-reader-gestures";
 import { Button } from "@/components/ui/button";
-import {
-  WarningCircle,
-  CaretLeft,
-  CaretRight,
-  CircleNotch,
-  CornersOut,
-  CornersIn,
-  ArrowsHorizontal,
-  MagnifyingGlassPlus,
-  MagnifyingGlassMinus,
-} from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { CornersOut } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { CornersIn } from "@phosphor-icons/react/dist/csr/CornersIn";
+import { ArrowsHorizontal } from "@phosphor-icons/react/dist/csr/ArrowsHorizontal";
+import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
+import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const MIN_ZOOM = 0.5;

@@ -31,15 +31,13 @@ import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCatego
 import { prepareImage } from "@/lib/image";
 import { useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import {
-  CheckCircle,
-  CloudArrowUp,
-  FileArrowUp,
-  FileX,
-  CircleNotch,
-  Trash,
-  X,
-} from "@phosphor-icons/react";
+import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
+import { CloudArrowUp } from "@phosphor-icons/react/dist/csr/CloudArrowUp";
+import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
+import { FileX } from "@phosphor-icons/react/dist/csr/FileX";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 

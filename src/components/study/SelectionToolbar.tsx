@@ -1,11 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { HIGHLIGHT_COLORS } from "./annotations";
-import {
-  CircleNotch,
-  NotePencil,
-  X,
-} from "@phosphor-icons/react";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { NotePencil } from "@phosphor-icons/react/dist/csr/NotePencil";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useState } from "react";
 
 interface SelectionToolbarProps {

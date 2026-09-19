@@ -18,22 +18,20 @@ import {
 import { api } from "@/convex/_generated/api";
 import { NexusIcon } from "@/components/icons/NexusIcon";
 import { timeAgo } from "@/lib/constants";
-import {
-  BellSimple,
-  BookmarkSimple,
-  CrownSimple,
-  Feather,
-  FileArrowUp,
-  House,
-  Hourglass,
-  SquaresFour,
-  Books,
-  CircleNotch,
-  SignOut,
-  Notebook,
-  MagnifyingGlass,
-  User,
-} from "@phosphor-icons/react";
+import { BellSimple } from "@phosphor-icons/react/dist/csr/BellSimple";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { CrownSimple } from "@phosphor-icons/react/dist/csr/CrownSimple";
+import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
+import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
+import { House } from "@phosphor-icons/react/dist/csr/House";
+import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { Books } from "@phosphor-icons/react/dist/csr/Books";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
+import { Notebook } from "@phosphor-icons/react/dist/csr/Notebook";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { User } from "@phosphor-icons/react/dist/csr/User";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";

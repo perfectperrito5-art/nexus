@@ -1,4 +1,4 @@
-import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react";
+import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { BadgeChip } from "@/components/BadgeChip";
 import { ProfileSkeleton } from "@/components/skeletons";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -34,23 +34,21 @@ import { playNotificationSound, type SoundChoice } from "@/lib/sounds";
 import { Switch } from "@/components/ui/switch";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
-import {
-  SealCheck,
-  BellRinging,
-  BookmarkSimple,
-  Eye,
-  FileArrowUp,
-  GraduationCap,
-  SquaresFour,
-  SignOut,
-  Palette,
-  PenNib,
-  Plus,
-  FloppyDisk,
-  Sparkle,
-  Trash,
-  UserMinus,
-} from "@phosphor-icons/react";
+import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
+import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
+import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
+import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
+import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
+import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
+import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
+import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { UserMinus } from "@phosphor-icons/react/dist/csr/UserMinus";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 

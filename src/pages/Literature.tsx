@@ -1,13 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Feather,
-  PenNib,
-  Quotes,
-  Sparkle,
-  Star,
-} from "@phosphor-icons/react";
+import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
+import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
+import { Quotes } from "@phosphor-icons/react/dist/csr/Quotes";
+import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { Star } from "@phosphor-icons/react/dist/csr/Star";
 import { useNavigate } from "react-router";
 
 export default function Literature() {

@@ -11,10 +11,8 @@ import {
 import logo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/use-auth";
 import { clearAllSnapshots } from "@/lib/offline";
-import {
-  House,
-  SignOut,
-} from "@phosphor-icons/react";
+import { House } from "@phosphor-icons/react/dist/csr/House";
+import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { useNavigate } from "react-router";
 
 export function LogoDropdown() {

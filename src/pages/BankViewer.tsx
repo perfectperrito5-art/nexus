@@ -7,22 +7,20 @@ import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { QUESTION_TYPE_META, timeAgo } from "@/lib/constants";
 import { shareNexus } from "@/lib/share";
 import { useMutation } from "convex/react";
-import {
-  WarningCircle,
-  ArrowLeft,
-  BookmarkSimple,
-  CheckCircle,
-  CaretLeft,
-  CaretRight,
-  Eye,
-  GraduationCap,
-  Link,
-  PencilSimple,
-  ArrowCounterClockwise,
-  ShareNetwork,
-  Trophy,
-  XCircle,
-} from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
+import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
+import { Link } from "@phosphor-icons/react/dist/csr/Link";
+import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
+import { ArrowCounterClockwise } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
+import { Trophy } from "@phosphor-icons/react/dist/csr/Trophy";
+import { XCircle } from "@phosphor-icons/react/dist/csr/XCircle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";

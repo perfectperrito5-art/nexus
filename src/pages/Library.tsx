@@ -12,15 +12,13 @@ import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { cacheDocOffline, dropDocOffline, isCachedOffline } from "@/lib/offline";
 import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
-import {
-  BookmarkSimple,
-  CloudArrowDown,
-  ArrowSquareOut,
-  Books,
-  CircleNotch,
-  Trash,
-  WifiSlash,
-} from "@phosphor-icons/react";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
+import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
+import { Books } from "@phosphor-icons/react/dist/csr/Books";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";

@@ -1,11 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { softBg, type StudyAnnotation } from "./annotations";
-import {
-  NotePencil,
-  ChatText,
-  Trash,
-} from "@phosphor-icons/react";
+import { NotePencil } from "@phosphor-icons/react/dist/csr/NotePencil";
+import { ChatText } from "@phosphor-icons/react/dist/csr/ChatText";
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import { useState } from "react";
 import { timeAgo } from "@/lib/constants";
 

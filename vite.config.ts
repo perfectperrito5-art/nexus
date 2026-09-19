@@ -8,9 +8,20 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react(), vlyPlugin(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    // Array form (not object form) so "lucide-react" matches EXACTLY — deep
+    // paths like "lucide-react/dist/esm/icons/x.js" (used by the shim) must
+    // resolve to the real package, not the shim.
+    alias: [
+      // Build-memory fix: the lucide-react barrel re-exports ~1,900 icon
+      // modules and got the production build OOM-killed. The shim re-exports
+      // only the icons Nexus actually uses. TypeScript keeps the real package
+      // types (aliases only affect the bundler).
+      {
+        find: /^lucide-react$/,
+        replacement: path.resolve(__dirname, "./src/lib/lucide-shim.ts"),
+      },
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+    ],
     // Force a single copy of React across all packages (including vlyPlugin).
     // Without this, @vly-ai/integrations can resolve its own React copy, which
     // triggers "Invalid hook call" errors at runtime.

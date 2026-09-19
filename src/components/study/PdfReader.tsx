@@ -5,19 +5,17 @@ import { useReaderGestures } from "./use-reader-gestures";
 import { Button } from "@/components/ui/button";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import {
-  WarningCircle,
-  CaretLeft,
-  CaretRight,
-  Eraser,
-  CircleNotch,
-  CornersOut,
-  CornersIn,
-  ArrowsHorizontal,
-  PencilSimple,
-  MagnifyingGlassPlus,
-  MagnifyingGlassMinus,
-} from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { Eraser } from "@phosphor-icons/react/dist/csr/Eraser";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { CornersOut } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { CornersIn } from "@phosphor-icons/react/dist/csr/CornersIn";
+import { ArrowsHorizontal } from "@phosphor-icons/react/dist/csr/ArrowsHorizontal";
+import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
+import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
+import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;

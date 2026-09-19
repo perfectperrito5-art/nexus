@@ -22,16 +22,14 @@ import {
   isCachedOffline,
 } from "@/lib/offline";
 import { useMutation } from "convex/react";
-import {
-  WarningCircle,
-  ArrowLeft,
-  BookmarkSimple,
-  CloudArrowDown,
-  Eye,
-  FileText,
-  ShareNetwork,
-  WifiSlash,
-} from "@phosphor-icons/react";
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
+import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
+import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";

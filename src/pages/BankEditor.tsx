@@ -30,18 +30,16 @@ import {
   QUESTION_TYPE_META,
 } from "@/lib/constants";
 import { useMutation, useQuery } from "convex/react";
-import {
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
-  Eye,
-  CircleNotch,
-  Plus,
-  FloppyDisk,
-  Sparkle,
-  Trash,
-  X,
-} from "@phosphor-icons/react";
+import { ArrowDown } from "@phosphor-icons/react/dist/csr/ArrowDown";
+import { ArrowUp } from "@phosphor-icons/react/dist/csr/ArrowUp";
+import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
+import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
+import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
