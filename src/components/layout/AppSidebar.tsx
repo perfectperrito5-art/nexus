@@ -118,7 +118,7 @@ export function AppSidebar({
       className={cn(
         "fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-sidebar-border text-sidebar-foreground transition-colors duration-300 lg:flex",
         expanded
-          ? "bg-[color-mix(in_srgb,var(--sidebar)_68%,transparent)] shadow-[0_0_40px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--sidebar)_58%,transparent)]"
+          ? "bg-[color-mix(in_srgb,var(--sidebar)_68%,transparent)] shadow-[0_0_40px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--sidebar)_48%,transparent)]"
           : "bg-sidebar",
       )}
     >
