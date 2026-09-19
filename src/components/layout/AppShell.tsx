@@ -193,8 +193,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
           clusterDim && "nexus-cluster-dimmed",
         )}
       >
-        <NotificationBell size={24} />
-        <ThemeSwitcher triggerClassName="size-11" />
+        <NotificationBell size={30} />
+        <ThemeSwitcher triggerClassName="size-12" />
       </div>
 
       {/* ===== Mobile top bar ===== */}

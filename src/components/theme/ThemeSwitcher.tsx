@@ -35,7 +35,7 @@ export function ThemeSwitcher({
           title="Theme"
           className={triggerClassName}
         >
-          <Palette className="size-[22px]" />
+          <Palette className="size-[26px]" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
