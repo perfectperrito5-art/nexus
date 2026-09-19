@@ -1,6 +1,5 @@
 import { BrandLockup, BrandMark } from "@/components/Brand";
 import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
-import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CaretLeft,
@@ -35,15 +34,17 @@ const V2: Item[] = [
  */
 export function AppSidebar({
   isStaff,
-  bell,
   userMenu,
   onPinnedChange,
+  onExpandedChange,
 }: {
   isStaff: boolean;
-  bell: ReactNode;
   userMenu: ReactNode;
   /** Lets the page make room when the rail is pinned open. */
   onPinnedChange?: (pinned: boolean) => void;
+  /** Tells the shell whether the rail is currently open, so the avatar can
+   * size itself: big icon when collapsed, full row when open. */
+  onExpandedChange?: (expanded: boolean) => void;
 }) {
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -73,6 +74,13 @@ export function AppSidebar({
   };
 
   const expanded = pinned || hovered || focused;
+
+  // Report expansion so the shell can size the avatar (big icon when the
+  // rail is collapsed, full row when it opens).
+  useEffect(() => {
+    onExpandedChange?.(expanded);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded]);
 
   // Close the rail when the pointer leaves the whole app window.
   useEffect(() => {
@@ -108,11 +116,13 @@ export function AppSidebar({
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={() => setFocused(false)}
       className={cn(
-        "fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex",
-        expanded && "shadow-[0_0_40px_-12px_rgba(0,0,0,0.28)]",
+        "fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-sidebar-border text-sidebar-foreground transition-colors duration-300 lg:flex",
+        expanded
+          ? "bg-[color-mix(in_srgb,var(--sidebar)_82%,transparent)] shadow-[0_0_40px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--sidebar)_74%,transparent)]"
+          : "bg-sidebar",
       )}
     >
-      {/* Header: full lockup + controls when open, crest over the bell when collapsed */}
+      {/* Header: full lockup when open, crest when collapsed */}
       <div
         className={cn(
           "flex border-b border-sidebar-border",
@@ -145,27 +155,24 @@ export function AppSidebar({
           )}
         </AnimatePresence>
 
-        <div className="flex items-center gap-1">
-          {bell}
-          {expanded && (
-            <button
-              type="button"
-              onClick={() => setPinnedPersisted(!pinned)}
-              aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
-              title={pinned ? "Unpin sidebar" : "Keep sidebar open"}
-              className={cn(
-                "flex size-8 items-center justify-center rounded-[9px_9px_5px_5px] transition-colors",
-                pinned
-                  ? "bg-[color-mix(in_srgb,var(--sidebar-primary)_14%,transparent)] text-sidebar-foreground"
-                  : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )}
-            >
-              <motion.span animate={{ rotate: pinned ? 0 : 180 }} transition={{ duration: 0.2 }}>
-                <CaretLeft className="size-4" weight="bold" />
-              </motion.span>
-            </button>
-          )}
-        </div>
+        {expanded && (
+          <button
+            type="button"
+            onClick={() => setPinnedPersisted(!pinned)}
+            aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
+            title={pinned ? "Unpin sidebar" : "Keep sidebar open"}
+            className={cn(
+              "flex size-8 items-center justify-center rounded-[9px_9px_5px_5px] transition-colors",
+              pinned
+                ? "bg-[color-mix(in_srgb,var(--sidebar-primary)_14%,transparent)] text-sidebar-foreground"
+                : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+            )}
+          >
+            <motion.span animate={{ rotate: pinned ? 0 : 180 }} transition={{ duration: 0.2 }}>
+              <CaretLeft className="size-4" weight="bold" />
+            </motion.span>
+          </button>
+        )}
       </div>
 
       {/* Nav */}
@@ -194,26 +201,16 @@ export function AppSidebar({
         )}
       </nav>
 
-      {/* Footer: theme + member */}
+      {/* Footer: member (theme lives in the floating cluster) */}
       <div className="border-t border-sidebar-border">
         <div
           className={cn(
-            "flex items-center px-3 py-2",
-            expanded ? "justify-between gap-2" : "flex-col gap-2",
+            "flex items-center px-3 pb-3 pt-2",
+            expanded ? "gap-2" : "flex-col",
           )}
         >
-          {expanded && (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="px-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
-            >
-              Theme
-            </motion.span>
-          )}
-          <ThemeSwitcher />
+          {userMenu}
         </div>
-        <div className="px-3 pb-3">{userMenu}</div>
       </div>
 
       {/* Pin indicator strip */}
@@ -288,8 +285,8 @@ function RailLink({
           className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-sidebar-ring"
         />
       )}
-      <span className="nexus-ico-host flex size-9 shrink-0 items-center justify-center">
-        <NexusIcon name={item.icon} size={24} active={active} />
+      <span className="nexus-ico-host flex size-10 shrink-0 items-center justify-center">
+        <NexusIcon name={item.icon} size={27} active={active} />
       </span>
       <AnimatePresence initial={false}>
         {expanded && (

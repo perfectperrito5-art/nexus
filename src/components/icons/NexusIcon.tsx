@@ -112,8 +112,8 @@ function Library({ active }: GlyphProps) {
   return (
     <>
       <rect x="4.6" y="14.8" width="14.8" height="4.3" rx="1.2" fill={sw} fillOpacity={so} stroke="currentColor" strokeWidth={1.8} />
-      <rect x="6.4" y="10.1" width="12.2" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W2.on : W.rest} stroke="currentColor" strokeWidth={1.8} />
-      <rect x="5.5" y="5.4" width="10.4" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W.rest : 0.14} stroke="currentColor" strokeWidth={1.8} />
+      <rect x="6.4" y="10.1" width="12.2" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W2.on : W2.rest} stroke="currentColor" strokeWidth={1.8} />
+      <rect x="5.5" y="5.4" width="10.4" height="4.3" rx="1.2" fill="currentColor" opacity={active ? W.rest : W.rest} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />
       <g className="nexus-ico-ribbon">
         <path d="M11.9 5.4h2.6v5.6l-1.3-1-1.3 1z" fill="var(--accent)" stroke="var(--accent)" strokeWidth={1.5} strokeLinejoin="round" opacity={BR.rest} />
       </g>

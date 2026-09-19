@@ -74,6 +74,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const ensureSetup = useMutation(api.users.ensureSetup);
   const logLogin = useMutation(api.settings.logLogin);
   const didEnsure = useRef(false);
+  // Mirrors the sidebar's pin state so the page can make room for it.
+  const [sidebarPinned, setSidebarPinned] = useState(false);
+  // Mirrors whether the rail is currently open (pinned/hovered) so the
+  // collapsed rail can show the large icon-only avatar.
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   useEffect(() => {
     if (!user || didEnsure.current || !online) return;
@@ -137,8 +142,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
   }
 
   const initialsText = initials(user.name);
-  // Mirrors the sidebar's pin state so the page can make room for it.
-  const [sidebarPinned, setSidebarPinned] = useState(false);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -146,7 +149,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <AppSidebar
         isStaff={isStaff}
         onPinnedChange={setSidebarPinned}
-        bell={<NotificationBell />}
+        onExpandedChange={setSidebarExpanded}
         userMenu={
           <UserMenu
             name={user.name ?? "Member"}
@@ -156,9 +159,16 @@ export function AppShell({ children }: { children?: ReactNode }) {
             role={user.role}
             isStaff={isStaff}
             onSignOut={handleSignOut}
+            compact={!sidebarExpanded}
           />
         }
       />
+
+      {/* ===== Desktop floating cluster: notifications + theme, top-right ===== */}
+      <div className="fixed right-5 top-4 z-40 hidden items-center gap-1.5 lg:flex">
+        <NotificationBell />
+        <ThemeSwitcher />
+      </div>
 
       {/* ===== Mobile top bar ===== */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
@@ -383,6 +393,7 @@ function UserMenu({
   role,
   isStaff,
   onSignOut,
+  compact,
 }: {
   name: string;
   email?: string;
@@ -391,7 +402,36 @@ function UserMenu({
   role?: string;
   isStaff: boolean;
   onSignOut: () => void;
+  /** Collapsed rail: icon only, slightly larger. */
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Account menu"
+            title={name}
+            className="flex size-12 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent/60"
+          >
+            <span className="flex size-11 items-center justify-center rounded-full bg-sidebar-primary/12 font-semibold text-sidebar-primary ring-1 ring-sidebar-ring/25">
+              {initials(name)}
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+        <UserMenuContent
+          name={name}
+          email={email}
+          badge={badge}
+          customBadge={customBadge}
+          role={role}
+          isStaff={isStaff}
+          onSignOut={onSignOut}
+        />
+      </DropdownMenu>
+    );
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
