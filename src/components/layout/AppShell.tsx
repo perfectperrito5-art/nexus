@@ -97,6 +97,68 @@ export function AppShell({ children }: { children?: ReactNode }) {
     };
   }, []);
 
+  // Content-only zoom: pinch (trackpad/tablet) or Ctrl+scroll over the
+  // content column scales just the content — the sidebar, the bell/theme
+  // cluster and the mobile bars never move. No visible control: the
+  // gesture itself is the feature. Double-tap the content resets to 100%.
+  const [contentZoom, setContentZoom] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches === false) return;
+    const clamp = (z: number) => Math.min(2, Math.max(0.75, Math.round(z * 20) / 20));
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      // Only the content column zooms — over the sidebar the browser's
+      // native page zoom still applies.
+      if (!contentRef.current?.contains(e.target as Node)) return;
+      e.preventDefault();
+      setContentZoom((z) => clamp(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+    };
+    document.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      document.removeEventListener("wheel", onWheel);
+    };
+  }, []);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    let dist = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      // The PDF reader manages its own pinch — never double-zoom there.
+      const t = e.target as HTMLElement;
+      if (t.closest(".nexus-pdf-host, .nexus-reader-root")) {
+        dist = 0;
+        return;
+      }
+      if (e.touches.length === 2) {
+        const [a, b] = [e.touches[0], e.touches[1]];
+        dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      }
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !dist) return;
+      e.preventDefault();
+      const [a, b] = [e.touches[0], e.touches[1]];
+      const next = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      setContentZoom((z) => Math.min(2, Math.max(0.75, Math.round(z * (next / dist) * 20) / 20)));
+      dist = next;
+    };
+    const onTouchEnd = () => {
+      dist = 0;
+    };
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+    };
+  }, []);
+  const resetZoom = () => {
+    setContentZoom(1);
+  };
+
   useEffect(() => {
     if (!user || didEnsure.current || !online) return;
     didEnsure.current = true;
@@ -230,8 +292,19 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
       {/* ===== Content =====
           A pinned rail pushes the page over; a hovering one floats above it,
-          so moving the mouse near the sidebar never reflows the content. */}
+          so moving the mouse near the sidebar never reflows the content.
+          The content column carries its own zoom (pinch / Ctrl+scroll);
+          double-click on empty content area resets to 100%. */}
       <div
+        ref={contentRef}
+        onDoubleClick={(e) => {
+          // Reset to 100% when double-clicking bare backdrop — never steal a
+          // double-click meant for content like cards or the PDF reader.
+          const t = e.target as HTMLElement;
+          if (!t.closest("button, a, input, textarea, select, [role=button]")) {
+            resetZoom();
+          }
+        }}
         className={cn(
           "transition-[padding] duration-200 ease-out",
           sidebarPinned ? "lg:pl-[252px]" : "lg:pl-[72px]",
@@ -243,7 +316,10 @@ export function AppShell({ children }: { children?: ReactNode }) {
             documents you saved for offline are readable right now.
           </div>
         )}
-        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-12 xl:max-w-7xl">
+        <main
+          style={{ zoom: contentZoom }}
+          className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-12 xl:max-w-7xl"
+        >
           {children ?? <Outlet />}
         </main>
       </div>
