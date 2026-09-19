@@ -88,3 +88,40 @@ self.addEventListener("fetch", (event) => {
       ),
   );
 });
+
+/* ===== Web Push — OS-level notifications when Nexus is closed ===== */
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "Nexus", body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "Nexus";
+  const options = {
+    body: data.body || "",
+    icon: "/nexus-icon.svg",
+    badge: "/nexus-icon.svg",
+    tag: data.link || "nexus",
+    data: { link: data.link || "/" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = event.notification.data?.link || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      // Focus an open Nexus window if one exists; otherwise open a new one.
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.postMessage({ type: "nexus:navigate", link: target });
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});

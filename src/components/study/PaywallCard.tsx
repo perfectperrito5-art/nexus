@@ -63,8 +63,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
           This document needs a {formatMonth(month)} pass
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-          The hub is free to browse — this monthly pass keeps the campus library
-          running. One payment unlocks every document for the month.
+          Nexus is free to browse — as this monthly pass keeps the Nexus student&apos;s Library running — One payment unlocks every document for the month.
         </p>
       </div>
 
@@ -78,8 +77,8 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
 
       {phone ? (
         <div className="max-w-sm rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-6 text-muted-foreground">
-          PaperPlaneTilt the amount via mobile money to{" "}
-          <span className="font-semibold text-foreground">{phone}</span>, then confirm below. The
+          Pay the amount via mobile money to{" "}
+          <span className="font-semibold text-foreground">{phone}</span> (DIGITAL CLUB FINANCE), then confirm below. The
           admin verifies and unlocks your access.
         </div>
       ) : (
