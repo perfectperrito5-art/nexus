@@ -568,6 +568,53 @@ body::before {
   box-shadow: 0 0 0 2px var(--background);
 }
 
+/* Skeleton loading — a soft shimmer sweeping across placeholder blocks.
+   Used by every page's loading state; theme-adaptive via --accent/--muted.
+   Falls back to a gentle pulse when prefers-reduced-motion. */
+.nexus-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 70%, var(--accent) 12%);
+}
+.nexus-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    color-mix(in srgb, var(--accent) 20%, transparent) 46%,
+    color-mix(in srgb, var(--card) 65%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 20%, transparent) 54%,
+    transparent 68%
+  );
+  animation: nexus-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes nexus-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexus-skeleton::after {
+    animation: none;
+    content: none;
+  }
+  .nexus-skeleton {
+    animation: nexus-skel-pulse 2.4s ease-in-out infinite;
+  }
+}
+@keyframes nexus-skel-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* Floating desktop cluster (bell + theme, top-right).
    Resting: full ink. Scrolling: softens to a whisper so the user's eyes
    stay on the content; eases back once scrolling stops. Hovering the

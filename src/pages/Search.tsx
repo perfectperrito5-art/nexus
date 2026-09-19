@@ -1,4 +1,5 @@
 import { DocumentCard } from "@/components/DocumentCard";
+import { DocCardSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -280,11 +281,7 @@ export default function SearchPage() {
       ) : !docs ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="paper-card rounded-xl p-4">
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="mt-3 h-4 w-full" />
-              <Skeleton className="mt-2 h-4 w-2/3" />
-            </div>
+            <DocCardSkeleton key={i} />
           ))}
         </div>
       ) : docs.length === 0 ? (

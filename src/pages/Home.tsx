@@ -229,7 +229,23 @@ export default function HomePage() {
       )}
 
       {/* ===== Continue reading ===== */}
-      {myRecent && myRecent.length > 0 && (
+      {!myRecent ? (
+        <section>
+          <div className="mb-4 flex items-center gap-2">
+            <BookOpen className="size-6 text-primary" />
+            <h2 className="font-serif text-2xl font-bold tracking-tight">Continue reading</h2>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="paper-card rounded-xl p-4">
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="mt-3 h-4 w-2/3" />
+                <Skeleton className="mt-2 h-3 w-1/3" />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : myRecent.length > 0 && (
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div>
@@ -285,7 +301,13 @@ export default function HomePage() {
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Quiz yourself, and become the lecturer your course needs.
             </p>
-            {banks && banks.length > 0 && (
+            {banks === undefined ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <Skeleton key={i} className="h-7 w-36 rounded-full" />
+                ))}
+              </div>
+            ) : banks.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {banks.map((b) => (
                   <button
@@ -347,7 +369,20 @@ export default function HomePage() {
       </section>
 
       {/* ===== For you (most saved in your courses) ===== */}
-      {forYou && forYou.length > 0 && (
+      {forYou === undefined ? (
+        <section>
+          <div className="mb-4 flex items-end justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
+                <Sparkle className="size-5 text-primary" /> For you
+              </h2>
+              <Skeleton className="mt-2 h-4 w-72" />
+            </div>
+            <Skeleton className="h-4 w-10" />
+          </div>
+          <DocGridSkeleton cards={3} />
+        </section>
+      ) : forYou.length > 0 && (
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div>
@@ -375,7 +410,19 @@ export default function HomePage() {
       )}
 
       {/* ===== Trending this week ===== */}
-      {trending && trending.length > 0 && (
+      {trending === undefined ? (
+        <section>
+          <div className="mb-4 flex items-end justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
+                <Fire className="size-5 text-primary" /> Trending this week
+              </h2>
+            </div>
+            <Skeleton className="h-4 w-10" />
+          </div>
+          <DocGridSkeleton cards={3} />
+        </section>
+      ) : trending.length > 0 && (
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div className="flex items-center gap-2">
@@ -482,10 +529,10 @@ export default function HomePage() {
   );
 }
 
-function DocGridSkeleton() {
+function DocGridSkeleton({ cards = 4 }: { cards?: number }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 4 }).map((_, i) => (
+      {Array.from({ length: cards }).map((_, i) => (
         <div key={i} className="paper-card rounded-xl p-4">
           <Skeleton className="h-5 w-24" />
           <Skeleton className="mt-3 h-4 w-full" />
