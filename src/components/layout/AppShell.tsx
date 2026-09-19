@@ -193,8 +193,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
           clusterDim && "nexus-cluster-dimmed",
         )}
       >
-        <NotificationBell size={30} />
-        <ThemeSwitcher triggerClassName="size-12" />
+        <NotificationBell size={26} />
+        <ThemeSwitcher triggerClassName="size-12 bg-transparent shadow-none hover:bg-transparent focus-visible:bg-transparent" />
       </div>
 
       {/* ===== Mobile top bar ===== */}
@@ -345,7 +345,7 @@ function NotificationBell({ size = 22 }: { size?: number }) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative text-muted-foreground hover:text-foreground"
+          className="relative bg-transparent shadow-none outline-none hover:bg-transparent hover:text-foreground focus-visible:bg-transparent"
           aria-label="Notifications"
         >
           <span className="nexus-ico-host flex items-center">
