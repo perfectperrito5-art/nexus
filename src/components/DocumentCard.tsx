@@ -1,12 +1,7 @@
 import { BadgeChip } from "@/components/BadgeChip";
-import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
-import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { useNavigate } from "react-router";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
@@ -57,83 +52,64 @@ export function DocumentCard({
       onClick={() => navigate(`/doc/${doc._id}`)}
     >
       <CardContent className="p-0">
-        {/* category tab */}
-        <div className="flex items-center justify-between gap-2 px-4 pt-3">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-            style={{
-              backgroundColor: `color-mix(in srgb, ${meta.color} 12%, transparent)`,
-              color: meta.color,
-            }}
-          >
-            <NexusIcon name={meta.nexusIcon} size={17} />
-            {meta.label}
-          </span>
-          {showStatus && <StatusBadge status={doc.status} />}
-          {!showStatus && trailing}
-          {!showStatus && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 text-muted-foreground opacity-60 transition-opacity hover:text-primary group-hover:opacity-100"
-              onClick={handleShare}
-              aria-label={`Share ${doc.title}`}
-            >
-              <ShareNetwork className="size-3.5" />
-            </Button>
-          )}
-        </div>
+        <div className="px-4 pb-4 pt-4">
+          {/* Title leads — no floating category pill above it */}
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
+              {doc.title}
+            </h3>
+            {showStatus ? (
+              <StatusBadge status={doc.status} />
+            ) : (
+              trailing ??
+              /* The card's single icon — appears only on hover */
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
+                onClick={handleShare}
+                aria-label={`Share ${doc.title}`}
+              >
+                <ShareNetwork className="size-3.5" />
+              </Button>
+            )}
+          </div>
+          {showStatus && trailing}
 
-        <div className="px-4 pb-4 pt-3">
-          <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
-            {doc.title}
-          </h3>
           <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-muted-foreground">
             {doc.description || "No description added."}
           </p>
 
-          {/* course codes — short and tidy, never the full programme name */}
-          <div className="mt-3 flex flex-wrap gap-1">
-            {courseCodes.map((code) => (
-              <span
-                key={code}
-                className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"
-              >
-                {code}
+          {/* Catalog line — the "index card" row: category + course codes, quiet serif */}
+          <p className="mt-2.5 font-serif text-[13px] italic leading-none" style={{ color: meta.color }}>
+            {meta.label}
+            {courseCodes.length > 0 && (
+              <span className="text-muted-foreground">
+                {"  ·  "}
+                <span className="not-italic">{courseCodes.join(" · ")}</span>
               </span>
-            ))}
-          </div>
+            )}
+          </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {/* Plain-text meta — position says "secondary", no icon chorus */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground/80">
             {doc.uploader && (
-              <span className="flex items-center gap-1.5">
-                <span className="font-medium text-foreground">
-                  {doc.uploader.name}
-                </span>
-                <BadgeChip
-                  badge={doc.uploader.badge}
-                  customBadge={doc.uploader.customBadge}
-                />
-              </span>
+              <>
+                <span className="font-medium text-foreground/80">{doc.uploader.name}</span>
+                <span className="text-muted-foreground/40">·</span>
+                <BadgeChip badge={doc.uploader.badge} customBadge={doc.uploader.customBadge} />
+              </>
             )}
-            <span className="flex items-center gap-1">
-              <CalendarBlank className="size-3" />
-              {timeAgo(doc.createdAt)}
-            </span>
-            <span className="flex items-center gap-1">
-              <Eye className="size-3" />
-              {doc.views ?? 0}
-            </span>
+            <span>{timeAgo(doc.createdAt)}</span>
+            <span className="text-muted-foreground/40">·</span>
+            <span>{doc.views ?? 0} views</span>
             {doc.saveCount !== undefined && (
-              <span className="flex items-center gap-1">
-                <BookmarkSimple className="size-3" />
-                {doc.saveCount}
-              </span>
+              <>
+                <span className="text-muted-foreground/40">·</span>
+                <span>{doc.saveCount} saves</span>
+              </>
             )}
-            <span className="ml-auto flex items-center gap-1 text-[11px]">
-              <FileText className="size-3" />
-              {formatBytes(doc.fileSize)}
-            </span>
+            <span className="ml-auto">{formatBytes(doc.fileSize)}</span>
           </div>
         </div>
       </CardContent>

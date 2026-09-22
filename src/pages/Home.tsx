@@ -9,19 +9,17 @@ import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { useSearchPlaceholders } from "@/hooks/use-search-placeholders";
 import { NexusIcon } from "@/components/icons/NexusIcon";
-import { CATEGORIES, timeAgo } from "@/lib/constants";
+import { CATEGORIES, categoryMeta, timeAgo } from "@/lib/constants";
+import type { DocumentRow } from "@/lib/types";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
-import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
 import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
-import { Fire } from "@phosphor-icons/react/dist/csr/Fire";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
-import { TrendUp } from "@phosphor-icons/react/dist/csr/TrendUp";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -229,8 +227,7 @@ export default function HomePage() {
       {/* ===== Continue reading ===== */}
       {!myRecent ? (
         <section>
-          <div className="mb-4 flex items-center gap-2">
-            <BookOpen className="size-6 text-primary" />
+          <div className="mb-4">
             <h2 className="font-serif text-2xl font-bold tracking-tight">Continue reading</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -247,9 +244,7 @@ export default function HomePage() {
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div>
-              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <BookOpen className="size-6 text-primary" /> Continue reading
-              </h2>
+              <h2 className="font-serif text-2xl font-bold tracking-tight">Continue reading</h2>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -371,9 +366,7 @@ export default function HomePage() {
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div>
-              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <Sparkle className="size-5 text-primary" /> For you
-              </h2>
+              <h2 className="font-serif text-2xl font-bold tracking-tight">For you</h2>
               <Skeleton className="mt-2 h-4 w-72" />
             </div>
             <Skeleton className="h-4 w-10" />
@@ -384,8 +377,7 @@ export default function HomePage() {
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div>
-              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <Sparkle className="size-5 text-primary" />
+              <h2 className="font-serif text-2xl font-bold tracking-tight">
                 {user?.course ? `Most saved in ${user.course}` : "Most saved across campus"}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -407,26 +399,24 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* ===== Ranked rows component ===== */}
+      {/* Trending uses ranked rows; New this week keeps cards */}
+
       {/* ===== Trending this week ===== */}
       {trending === undefined ? (
         <section>
           <div className="mb-4 flex items-end justify-between">
             <div>
-              <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-                <Fire className="size-5 text-primary" /> Trending this week
-              </h2>
+              <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
             </div>
             <Skeleton className="h-4 w-10" />
           </div>
-          <DocGridSkeleton cards={3} />
+          <DocRowsSkeleton rows={3} />
         </section>
       ) : trending.length > 0 && (
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div className="flex items-center gap-2">
-              <Fire className="size-5 text-primary" />
-              <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
-            </div>
+          <div className="mb-2 flex items-end justify-between">
+            <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
             <button
               onClick={() => navigate("/search?sort=popular")}
               className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
@@ -434,11 +424,12 @@ export default function HomePage() {
               More <ArrowRight className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {trending.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
+          {/* Ranked rows — a chart, not another card wall */}
+          <ol className="divide-y divide-border/60">
+            {trending.map((doc, i) => (
+              <RankedRow key={doc._id} rank={i + 1} doc={doc} />
             ))}
-          </div>
+          </ol>
         </section>
       )}
 
@@ -446,9 +437,7 @@ export default function HomePage() {
       <section>
         <div className="mb-4 flex items-end justify-between">
           <div>
-            <h2 className="flex items-center gap-2 font-serif text-2xl font-bold tracking-tight">
-              <TrendUp className="size-5 text-primary" /> New this week
-            </h2>
+            <h2 className="font-serif text-2xl font-bold tracking-tight">New this week</h2>
             <p className="text-sm text-muted-foreground">
               The latest uploads from members — {newThisWeek.length} this week
               {myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""}.
@@ -539,6 +528,66 @@ function DocGridSkeleton({ cards = 4 }: { cards?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Skeleton matching the ranked-row silhouette (rank numeral + title + meta). */
+function DocRowsSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <ol className="divide-y divide-border/60">
+      {Array.from({ length: rows }).map((_, i) => (
+        <li key={i} className="flex items-center gap-4 py-4">
+          <Skeleton className="h-9 w-8" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="mt-2 h-3 w-1/3" />
+          </div>
+          <Skeleton className="h-3 w-16" />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A Top-10-style ranked row: big quiet numeral, serif title, plain-text meta. */
+function RankedRow({
+  rank,
+  doc,
+}: {
+  rank: number;
+  doc: DocumentRow;
+}) {
+  const navigate = useNavigate();
+  const meta = categoryMeta(doc.category);
+
+  return (
+    <li>
+      <button
+        onClick={() => navigate(`/doc/${doc._id}`)}
+        className="group flex w-full items-center gap-4 py-4 text-left transition-colors"
+      >
+        <span
+          className="w-8 shrink-0 text-center font-serif text-2xl font-bold leading-none tabular-nums text-muted-foreground/35 transition-colors group-hover:text-primary"
+          aria-hidden
+        >
+          {rank}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-serif text-base font-semibold leading-snug group-hover:text-primary">
+            {doc.title}
+          </span>
+          <span
+            className="mt-0.5 block truncate font-serif text-[13px] italic"
+            style={{ color: meta.color }}
+          >
+            {meta.label}
+          </span>
+        </span>
+        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">
+          {doc.views ?? 0} views · {doc.saveCount ?? "—"} saves
+        </span>
+      </button>
+    </li>
   );
 }
 

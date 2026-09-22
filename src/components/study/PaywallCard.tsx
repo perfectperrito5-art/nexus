@@ -61,7 +61,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
           This document needs a {formatMonth(month)} pass
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-          Nexus is free to browse — as this monthly pass keeps the Nexus student&apos;s Library running — One payment unlocks every document for the month.
+          Nexus is free to browse: this monthly pass keeps the Nexus student&apos;s Library running. One payment unlocks every document for the month.
         </p>
       </div>
 
