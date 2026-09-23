@@ -9,8 +9,7 @@ import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { useSearchPlaceholders } from "@/hooks/use-search-placeholders";
 import { NexusIcon } from "@/components/icons/NexusIcon";
-import { CATEGORIES, categoryMeta, timeAgo } from "@/lib/constants";
-import type { DocumentRow } from "@/lib/types";
+import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
@@ -399,9 +398,6 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ===== Ranked rows component ===== */}
-      {/* Trending uses ranked rows; New this week keeps cards */}
-
       {/* ===== Trending this week ===== */}
       {trending === undefined ? (
         <section>
@@ -411,11 +407,11 @@ export default function HomePage() {
             </div>
             <Skeleton className="h-4 w-10" />
           </div>
-          <DocRowsSkeleton rows={3} />
+          <DocGridSkeleton cards={3} />
         </section>
       ) : trending.length > 0 && (
         <section>
-          <div className="mb-2 flex items-end justify-between">
+          <div className="mb-4 flex items-end justify-between">
             <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
             <button
               onClick={() => navigate("/search?sort=popular")}
@@ -424,12 +420,11 @@ export default function HomePage() {
               More <ArrowRight className="size-4" />
             </button>
           </div>
-          {/* Ranked rows — a chart, not another card wall */}
-          <ol className="divide-y divide-border/60">
-            {trending.map((doc, i) => (
-              <RankedRow key={doc._id} rank={i + 1} doc={doc} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {trending.map((doc) => (
+              <DocumentCard key={doc._id} doc={doc} />
             ))}
-          </ol>
+          </div>
         </section>
       )}
 
@@ -528,66 +523,6 @@ function DocGridSkeleton({ cards = 4 }: { cards?: number }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/** Skeleton matching the ranked-row silhouette (rank numeral + title + meta). */
-function DocRowsSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <ol className="divide-y divide-border/60">
-      {Array.from({ length: rows }).map((_, i) => (
-        <li key={i} className="flex items-center gap-4 py-4">
-          <Skeleton className="h-9 w-8" />
-          <div className="min-w-0 flex-1">
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="mt-2 h-3 w-1/3" />
-          </div>
-          <Skeleton className="h-3 w-16" />
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** A Top-10-style ranked row: big quiet numeral, serif title, plain-text meta. */
-function RankedRow({
-  rank,
-  doc,
-}: {
-  rank: number;
-  doc: DocumentRow;
-}) {
-  const navigate = useNavigate();
-  const meta = categoryMeta(doc.category);
-
-  return (
-    <li>
-      <button
-        onClick={() => navigate(`/doc/${doc._id}`)}
-        className="group flex w-full items-center gap-4 py-4 text-left transition-colors"
-      >
-        <span
-          className="w-8 shrink-0 text-center font-serif text-2xl font-bold leading-none tabular-nums text-muted-foreground/35 transition-colors group-hover:text-primary"
-          aria-hidden
-        >
-          {rank}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-serif text-base font-semibold leading-snug group-hover:text-primary">
-            {doc.title}
-          </span>
-          <span
-            className="mt-0.5 block truncate font-serif text-[13px] italic"
-            style={{ color: meta.color }}
-          >
-            {meta.label}
-          </span>
-        </span>
-        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">
-          {doc.views ?? 0} views · {doc.saveCount ?? "—"} saves
-        </span>
-      </button>
-    </li>
   );
 }
 
