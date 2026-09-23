@@ -186,7 +186,15 @@ export function AppShell({ children }: { children?: ReactNode }) {
     );
   }
 
-  if (!user) return null;
+  // Authenticated but no member record (stale token / wiped users table):
+  // RequireAuth handles recovery; never render a blank page here.
+  if (!user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <CircleNotch className="size-6 animate-spin text-muted-foreground" />
+      </main>
+    );
+  }
 
   // Account approval gate — admins always pass.
   const isStaff = user.role === "admin" || user.role === "superadmin";
