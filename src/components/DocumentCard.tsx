@@ -155,88 +155,81 @@ function CoverCardBody({
   // round-trip. Real thumbnails for PDFs are the upgrade path.
   const coverUrl = doc.fileType.startsWith("image/") ? doc.storageUrl : null;
   return (
-    <div className="flex gap-0 overflow-hidden">
-      {/* ====================== Cover column ======================== */}
-      <div className="flex flex-col">
-        {/* ---- Shared top strip: status badge (when shown) + share stamp ---- */}
-        <div className="flex items-center justify-between gap-2 border-b border-border/40 p-2.5">
-          <div className="flex shrink-0 items-center gap-2">
-            {showStatus ? (
-              <StatusBadge status={doc.status} />
-            ) : trailing ?? (
-              <span className="h-2 w-0.5 rounded-full bg-border" aria-hidden="true" />
-            )}
+    <div className="flex h-full flex-col overflow-hidden md:flex-row">
+      {/* ===================== Cover =============================
+          The cover bleeds straight to the card's edges: no padding, no frame,
+          no separate box. On mobile it is a banner on top; from `md` up it
+          becomes a full-height column that stretches to the card's own height,
+          so the image *is* the height of the container. */}
+      <div
+        className="doc-cover"
+        style={{ backgroundColor: meta.color + "22" }}
+      >
+        {!coverUrl || coverFailed ? (
+          <div className="doc-cover-placeholder">
+            <NexusCoverFallback kind={kind} meta={meta} />
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7 -ml-1 shrink-0 text-muted-foreground opacity-70 hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
-            onClick={handleShare}
-            aria-label={`Share ${doc.title}`}
-          >
-            <ShareNetwork className="size-3.5" />
-          </Button>
-        </div>
+        ) : (
+          <img
+            src={coverUrl}
+            alt={doc.title ? `Cover of ${doc.title}` : "Cover"}
+            className="nexus-blurred"
+            loading="lazy"
+            decoding="async"
+            // The CSS parks the cover at opacity 0 until it resolves, so this
+            // handler is the only thing that reveals it — never drop it.
+            onLoad={(e) => e.currentTarget.classList.add("nexus-sharp")}
+            // A storage URL that 404s must not leave a blank hole in the card.
+            onError={() => setCoverFailed(true)}
+          />
+        )}
 
-        {/* ---- The cover image (or placeholder) as the card's face ---- */}
-        <div
-          className="doc-cover aspect-[3/4] md:aspect-[5/3.2]"
-          style={{ backgroundColor: meta.color + "22" }}
+        {/* Seam: the image easing into the paper it sits on. Orientation
+            follows the layout (bottom on mobile, right on desktop). */}
+        <div className="doc-seam" />
+
+        {/* Share floats on the cover's own corner — no strip, no border, no
+            second row to hold it. It reads as a stamp on the image. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-1 top-1 size-7 shrink-0 bg-card/70 text-foreground/70 backdrop-blur-[2px] hover:text-primary focus-visible:opacity-100"
+          onClick={handleShare}
+          aria-label={`Share ${doc.title}`}
         >
-          {!coverUrl || coverFailed ? (
-            <div className="doc-cover-placeholder">
-              <NexusCoverFallback kind={kind} meta={meta} />
-            </div>
-          ) : (
-            <img
-              src={coverUrl}
-              alt={doc.title ? `Cover of ${doc.title}` : "Cover"}
-              className="nexus-blurred"
-              loading="lazy"
-              decoding="async"
-              // The CSS parks the cover at opacity 0 until it resolves, so this
-              // handler is the only thing that reveals it — never drop it.
-              onLoad={(e) => e.currentTarget.classList.add("nexus-sharp")}
-              // A storage URL that 404s must not leave a blank hole in the card.
-              onError={() => setCoverFailed(true)}
-            />
-          )}
-          {/* Seam: soft corner fade into the details side. Positioned inside the
-              cover so it fades its own edge off cleanly on both layouts. */}
-          <div className="doc-seam" />
-        </div>
+          <ShareNetwork className="size-3.5" />
+        </Button>
+
+        {/* Status badge, only when the surface is asked to show it (admin). */}
+        {showStatus && (
+          <span className="absolute left-1.5 top-1.5">
+            <StatusBadge status={doc.status} />
+          </span>
+        )}
       </div>
 
-      {/* =================== Details column ========================= */}
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-3.5">
-        {/* Identity: title + kind + compact catalog line */}
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-2 flex-1 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
-            {doc.title}
-          </h3>
-          {/* File kind chip reads as a catalog stamp, in the category colour. */}
-          <span
-            className="shrink-0 rounded-full border border-current/20 bg-background/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[inherit]"
-            style={{ color: meta.color }}
-          >
-            {kind}
-          </span>
-        </div>
+      {/* =================== Details ============================
+          The only part of the card with padding: the breathing room lives here,
+          and everything else runs to the edges. Detail is progressively dropped
+          as the card narrows rather than being squeezed — the title and the meta
+          row are the last things standing. */}
+      <div className="flex min-w-0 flex-1 flex-col px-4 py-3.5">
+        <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
+          {doc.title}
+        </h3>
 
-        <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-muted-foreground">
+        {/* The kind is deliberately NOT spelled out here — the cover already
+            carries it in colour, and the fallback plate names it when there is
+            no image. Repeating it in text was the clutter. */}
+        <p className="mt-1 line-clamp-1 text-sm leading-5 text-muted-foreground sm:line-clamp-2">
           {doc.description || "No description added."}
         </p>
 
-        {/* Catalog line — categories + course codes, quiet serif */}
-        <p className="mt-2.5 font-serif text-[13px] italic leading-none" style={{ color: meta.color }}>
-          {meta.label}
-          {courseCodes.length > 0 && (
-            <span className="text-muted-foreground">
-              {"  ·  "}
-              <span className="not-italic">{courseCodes.join(" · ")}</span>
-            </span>
-          )}
-        </p>
+        {courseCodes.length > 0 && (
+          <p className="mt-2 truncate font-serif text-[13px] leading-none text-muted-foreground">
+            {courseCodes.join(" · ")}
+          </p>
+        )}
 
         {/* Meta row — uploader + badge, time, saves, file size. (No views.)
             Layout mirror of the non-cover card so it still reads the same
@@ -261,10 +254,9 @@ function CoverCardBody({
         </div>
       </div>
 
-      {/* Status badge, when forced on, sits inside the details column beside the
-          meta so it does not compete with the top stamp. */}
+      {/* Admin-only trailing controls ride at the foot of the details column. */}
       {showStatus && trailing && (
-        <div className="px-3 pb-2">
+        <div className="px-4 pb-3">
           {trailing}
         </div>
       )}
@@ -362,17 +354,22 @@ function NonCoverBody({
     category-tinted, so the fallback never fights a real image. */
 function NexusCoverFallback({ kind, meta }: { kind: string; meta: ReturnType<typeof categoryMeta> }) {
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center">
       <span
-        className="flex size-[56px] items-center justify-center rounded-xl shadow-inner"
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl shadow-inner"
         style={{ backgroundColor: meta.color + "33", color: meta.color }}
       >
-        <NexusIcon name={meta.nexusIcon} size={26} />
+        <NexusIcon name={meta.nexusIcon} size={22} />
       </span>
-      <span className="font-serif text-sm font-semibold text-[inherit]" style={{ color: meta.color }}>
+      <span
+        className="line-clamp-2 font-serif text-[13px] font-semibold leading-tight"
+        style={{ color: meta.color }}
+      >
         {kind}
       </span>
-      <span className="text-[10px] text-muted-foreground">no cover yet</span>
+      <span className="text-[10px] leading-tight text-muted-foreground/80">
+        No cover set
+      </span>
     </div>
   );
 }

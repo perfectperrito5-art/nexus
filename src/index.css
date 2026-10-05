@@ -533,8 +533,19 @@ body::before {
 .doc-cover {
   position: relative;
   overflow: hidden;
-  /* Don't stretch the image past its pixels — leave its own aspect. */
   background: var(--card);
+  /* Mobile: the cover sits on top as a banner. Desktop: it becomes a full-height
+     column that stretches to the card's own height, so the image *is* the height
+     of the container rather than a floating rectangle inside it. */
+  height: 9.5rem;
+  flex: none;
+}
+@media (min-width: 768px) {
+  .doc-cover {
+    width: 8.5rem;
+    height: auto;
+    align-self: stretch;
+  }
 }
 .doc-cover img {
   display: block;
@@ -567,25 +578,44 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--muted) 55%, var(--primary) 6%);
+  /* The default face of a document with no cover. Ruled paper in the category's
+     own ink, so a shelf still reads as a filing cabinet of study materials
+     rather than a wall of broken images. */
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 15px,
+      color-mix(in srgb, var(--card) 30%, transparent) 15px,
+      color-mix(in srgb, var(--card) 30%, transparent) 16px
+    ),
+    color-mix(in srgb, var(--muted) 60%, var(--card) 40%);
 }
 
-/* Seam: a soft corner fade where the cover meets the details. Rendered as a
-   small gradient wedge whose own overlay inherits the theme's base so the join
-   never clashes with the image or the text. On desktop the wedge sits in the
-   top-right corner of the cover column; on mobile it stays at the card's
-   top-right corner. The wedge is cleaner than a hard rule — there is no line
-   to maintain, just an easing colour. */
+/* Seam: where the cover dissolves into the details. It points *into* the layout
+   it hands off to — bottom edge on mobile (cover above, details below), right
+   edge on desktop (cover left, details right). No border, no rule, no second
+   box: just the image easing into the paper it sits on. */
 .doc-seam {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: linear-gradient(
-    to top right,
-    transparent 50%,
-    color-mix(in srgb, var(--card) 65%, transparent) 64% 80%,
-    color-mix(in srgb, var(--card) 95%, transparent) 76% 100%
+    to bottom,
+    transparent 52%,
+    color-mix(in srgb, var(--card) 55%, transparent) 74%,
+    var(--card) 100%
   );
+}
+@media (min-width: 768px) {
+  .doc-seam {
+    background: linear-gradient(
+      to right,
+      transparent 58%,
+      color-mix(in srgb, var(--card) 55%, transparent) 80%,
+      var(--card) 100%
+    );
+  }
 }
 
 

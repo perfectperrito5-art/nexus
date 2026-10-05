@@ -475,15 +475,23 @@ export default function HomePage() {
 
 /** Loading placeholder shaped like the shelf it stands in for, so the page
     does not reflow when the query resolves. */
+/** Loading placeholder shaped like the cover card it stands in for — same split,
+    same breakpoints — so the shelf never reflows when the query resolves. */
 function ShelfSkeleton({ count = 5 }: { count?: number }) {
   return (
     <DocRail label="Loading documents">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="paper-card h-[240px] w-[300px] p-4 sm:w-[400px]">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="mt-3 h-4 w-full" />
-          <Skeleton className="mt-2 h-4 w-3/4" />
-          <Skeleton className="mt-4 h-3 w-1/2" />
+        <div
+          key={i}
+          className="paper-card flex h-[13rem] w-[300px] flex-col overflow-hidden md:flex-row sm:w-[400px]"
+        >
+          <div className="doc-cover opacity-60" />
+          <div className="flex flex-1 flex-col px-4 py-3.5">
+            <Skeleton className="h-5 w-4/5" />
+            <Skeleton className="mt-2 h-3.5 w-full" />
+            <Skeleton className="mt-2 h-3.5 w-2/3" />
+            <Skeleton className="mt-4 h-3 w-1/2" />
+          </div>
         </div>
       ))}
     </DocRail>
