@@ -155,6 +155,14 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
     onFlip: (dir) => goTo(page + dir),
     zoom,
     onZoom: setZoomRaw,
+    // Preview through the same channel the commit uses (the image's width), so
+    // releasing the pinch clears to the zoom we are about to commit instead of
+    // snapping back to the pre-pinch size.
+    onZoomPreview: (z) => {
+      const img = imgRef.current;
+      if (!img) return;
+      img.style.width = z === null ? "" : `${Math.max(60, Math.round(baseWidth * z))}px`;
+    },
     clampZoom,
     isDrawMode: () => false,
     onDoubleTap: () => setZoom(Math.abs(zoom - 1) < 0.02 ? 2 : 1),
