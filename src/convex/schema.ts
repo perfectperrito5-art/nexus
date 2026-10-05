@@ -104,6 +104,10 @@ const schema = defineSchema(
       category: docCategoryValidator,
       course: v.string(), // primary course (first of courseIds)
       courseIds: v.optional(v.array(v.string())), // every course this file is tagged with
+      // Year of study this material is pitched at. Optional and permissive on
+      // purpose: a document with no year stays visible to everyone, so an
+      // incomplete record never hides study material.
+      yearOfStudy: v.optional(v.string()),
       fileName: v.string(),
       fileType: v.string(), // mime type
       fileSize: v.number(), // bytes

@@ -60,10 +60,12 @@ export default function HomePage() {
 
   const [digestDismissed, setDigestDismissed] = useState(false);
 
+  // Scoped to the member's own course + year: the "New this week" shelf answers
+  // "what landed for me lately", so it must not be campus-wide.
   const recent = usePersistentQuery(
-    api.documents.listDocuments,
-    { limit: SHELF_SIZE, sort: "recent" },
-    "home-recent",
+    api.documents.listNewForMember,
+    { limit: SHELF_SIZE },
+    `home-new:${user?._id ?? "none"}`,
   );
   const forYou = usePersistentQuery(
     api.documents.listForYou,
@@ -483,7 +485,7 @@ function ShelfSkeleton({ count = 5 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="paper-card flex h-[13rem] w-[19rem] flex-col overflow-hidden sm:w-[22rem] md:flex-row"
+          className="paper-card flex h-[22rem] w-[19rem] flex-col overflow-hidden sm:w-[22rem] md:h-[13rem] md:flex-row"
         >
           <div className="doc-cover opacity-60" />
           <div className="flex flex-1 flex-col px-4 py-3.5">

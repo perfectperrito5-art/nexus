@@ -4,6 +4,8 @@ import { api } from "./_generated/api";
 import { docCategoryValidator } from "./schema";
 import type { Id } from "./_generated/dataModel";
 import { MutationCtx } from "./_generated/server";
+import { normalizeStudyYear, resolveDocumentYear } from "./year";
+import { matchesMemberYear } from "./year";
 import {
   getCurrentUser,
   getSettings,
@@ -91,6 +93,7 @@ export const createDocument = mutation({
     category: docCategoryValidator,
     course: v.optional(v.string()),
     courses: v.optional(v.array(v.string())),
+    yearOfStudy: v.optional(v.string()),
     fileName: v.string(),
     fileType: v.string(),
     fileSize: v.number(),
@@ -136,6 +139,7 @@ export const createDocument = mutation({
       category: args.category,
       course: courseList[0],
       courseIds: courseList,
+      yearOfStudy: normalizeStudyYear(args.yearOfStudy),
       fileName: args.fileName.slice(0, 200),
       fileType: args.fileType,
       fileSize: args.fileSize,
@@ -156,6 +160,17 @@ export const createDocument = mutation({
     // Keep the flexible tag index warm so course suggestions improve.
     for (const c of courseList) {
       await ctx.runMutation(api.tags.addTag, { label: c, kind: "course" });
+    }
+
+    // Keep the year in the tag index too, so upload suggestions can offer it
+    // next time and search stays consistent with the shelves.
+    const filedYear =
+      normalizeStudyYear(args.yearOfStudy) ?? user.yearOfStudy ?? undefined;
+    if (filedYear) {
+      await ctx.runMutation(api.tags.addTag, {
+        label: filedYear,
+        kind: "year",
+      });
     }
 
     await logActivity(ctx, {
@@ -345,6 +360,71 @@ export const listDocuments = query({
   },
 });
 
+/**
+ * New this week: the freshest uploads aimed at the member's own course and
+ * year. Scoped like `listForYou` but purely chronological — this shelf answers
+ * "what landed for me lately", not "what's popular".
+ *
+ * Falls back to the member's course alone (then to campus-wide) rather than
+ * returning an empty shelf when a year is still thin on uploads.
+ */
+export const listNewForMember = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const me = await getCurrentUser(ctx);
+    const limit = Math.min(args.limit ?? 6, 12);
+    const docs = await ctx.db
+      .query("documents")
+      .withIndex("by_section_status", (idx) =>
+        idx.eq("section", "academix").eq("status", "approved"),
+      )
+      .collect();
+
+    const uploaderIds = Array.from(new Set(docs.map((d) => d.uploadedBy)));
+    const uploaderYears = new Map<string, string | null | undefined>();
+    const uploaderRows = await Promise.all(uploaderIds.map((id) => ctx.db.get(id)));
+    uploaderRows.forEach((u) => {
+      if (u) uploaderYears.set(u._id, u.yearOfStudy);
+    });
+    const yearOf = (d: (typeof docs)[number]) =>
+      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy), d.title, d.description);
+
+    let pool = docs;
+    if (me?.course) {
+      const mine = docs.filter((d) => matchesCourse(d, me.course!));
+      if (mine.length > 0) pool = mine;
+    }
+    if (me?.yearOfStudy) {
+      const sameYear = pool.filter((d) => matchesMemberYear(yearOf(d), me.yearOfStudy));
+      if (sameYear.length >= Math.min(3, limit)) pool = sameYear;
+    }
+
+    pool.sort((a, b) => b.createdAt - a.createdAt);
+    const rows = await Promise.all(
+      pool.slice(0, limit).map(async (d) => {
+        const uploader = await ctx.db.get(d.uploadedBy);
+        const saves = await ctx.db
+          .query("savedDocs")
+          .withIndex("by_document", (q) => q.eq("documentId", d._id))
+          .collect();
+        const storageUrl = await ctx.storage.getUrl(d.storageId);
+        if (!storageUrl) return null;
+        return {
+          ...d,
+          storageUrl,
+          saveCount: saves.length,
+          uploader: uploader
+            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            : null,
+        };
+      }),
+    );
+    return rows.filter(
+      (r): r is NonNullable<(typeof rows)[number]> => r !== null,
+    );
+  },
+});
+
 const categoryLabel = (c: string) => {
   if (c === "past-paper") return "past paper";
   if (c === "lecture-notes") return "lecture notes";
@@ -353,8 +433,15 @@ const categoryLabel = (c: string) => {
 };
 
 /**
- * Trending this week: documents with the most views in the last 7 days
- * (counted from the activity log, keyed by document id).
+ * Trending this week: campus-wide, ignoring course and year entirely — the
+ * point of this shelf is to show what the whole cohort is studying right now.
+ *
+ * Engagement is views *plus* saves, not views alone. Views come from the
+ * activity log (keyed by document id); saves are counted from savedDocs, which
+ * carries its own timestamp — the activity log records a save by title, not by
+ * id, so it cannot be joined reliably. A save is weighted double: someone
+ * choosing to keep a file for offline study is a stronger signal than someone
+ * who merely opened it.
  */
 export const listTrending = query({
   args: { limit: v.optional(v.number()) },
@@ -376,8 +463,24 @@ export const listTrending = query({
     for (const v of recentViews) {
       if (v.meta) counts.set(v.meta, (counts.get(v.meta) ?? 0) + 1);
     }
+
+    // Saves this week, counted per document from the savedDocs table.
+    const saves = await ctx.db
+      .query("savedDocs")
+      .withIndex("by_user")
+      .collect();
+    const saveCounts = new Map<string, number>();
+    for (const s of saves) {
+      if (s.savedAt >= weekAgo) {
+        saveCounts.set(s.documentId, (saveCounts.get(s.documentId) ?? 0) + 1);
+      }
+    }
+
     const scored = docs
-      .map((d) => ({ doc: d, score: counts.get(d._id) ?? 0 }))
+      .map((d) => ({
+        doc: d,
+        score: (counts.get(d._id) ?? 0) + (saveCounts.get(d._id) ?? 0) * 2,
+      }))
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
@@ -408,8 +511,13 @@ export const listTrending = query({
 });
 
 /**
- * For you: the most-saved documents in the member's own course (falls back
- * to campus-wide most-saved when the member hasn't set a course yet).
+ * For you: the most-saved documents in the member's own course AND year of
+ * study.
+ *
+ * The pool narrows in two steps and never collapses to nothing: course first,
+ * then year. If a stage would leave too few documents to show a shelf, that
+ * stage is skipped rather than emptying the shelf — a member with a blank year
+ * field, or a year with no uploads yet, still sees their course's material.
  */
 export const listForYou = query({
   args: { limit: v.optional(v.number()) },
@@ -422,10 +530,27 @@ export const listForYou = query({
         idx.eq("section", "academix").eq("status", "approved"),
       )
       .collect();
+
+    // Year is resolved per document (explicit -> uploader -> title/description),
+    // so the uploader rows are read once up front rather than per candidate.
+    const uploaderIds = Array.from(new Set(docs.map((d) => d.uploadedBy)));
+    const uploaderYears = new Map<string, string | null | undefined>();
+    const uploaderRows = await Promise.all(uploaderIds.map((id) => ctx.db.get(id)));
+    uploaderRows.forEach((u) => {
+      if (u) uploaderYears.set(u._id, u.yearOfStudy);
+    });
+    const yearOf = (d: (typeof docs)[number]) =>
+      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy), d.title, d.description);
+
     let pool = docs;
     if (me?.course) {
       const mine = docs.filter((d) => matchesCourse(d, me.course!));
       if (mine.length > 0) pool = mine;
+    }
+    if (me?.yearOfStudy) {
+      const sameYear = pool.filter((d) => matchesMemberYear(yearOf(d), me.yearOfStudy));
+      // Only narrow when the narrowed pool is still worth showing.
+      if (sameYear.length >= Math.min(3, limit)) pool = sameYear;
     }
     const rows = await Promise.all(
       pool.map(async (d) => {

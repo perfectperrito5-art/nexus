@@ -82,7 +82,7 @@ export function DocumentCard({
         variant === "rail"
           ? "paper-card group h-full w-[248px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[272px]"
           : variant === "cover"
-            ? "paper-card group h-[13rem] w-[19rem] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[22rem]"
+            ? "paper-card group h-[22rem] w-[19rem] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[22rem] md:h-[13rem]"
             : "paper-card group h-full cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5"
       }
       onClick={() => navigate(`/doc/${doc._id}`)}

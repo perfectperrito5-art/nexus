@@ -27,7 +27,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
-import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, type DocCategory } from "@/lib/constants";
+import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, YEARS_OF_STUDY, type DocCategory } from "@/lib/constants";
 import { prepareImage } from "@/lib/image";
 import { useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
@@ -92,6 +92,7 @@ interface PickFile {
   title: string;
   category: DocCategory;
   courses: string[];
+  yearOfStudy: string;
   description: string;
   uploading: boolean;
 }
@@ -156,6 +157,7 @@ export default function Upload() {
       title: first.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(),
       category: "past-paper",
       courses: [],
+      yearOfStudy: "",
       description: "",
       uploading: false,
     });
@@ -212,6 +214,7 @@ export default function Upload() {
         description: draft.description.trim(),
         category: draft.category,
         courses: draft.courses,
+        yearOfStudy: draft.yearOfStudy || undefined,
         fileName: draft.files[0].name,
         fileType,
         fileSize: totalBytes,
@@ -344,6 +347,27 @@ export default function Upload() {
                   {CATEGORIES.map((c) => (
                     <SelectItem key={c.value} value={c.value}>
                       {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Year of study</Label>
+              <Select
+                value={draft.yearOfStudy || "__none"}
+                onValueChange={(v) =>
+                  setDraft({ ...draft, yearOfStudy: v === "__none" ? "" : v })
+                }
+              >
+                <SelectTrigger className="mt-1.5 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">Any year</SelectItem>
+                  {YEARS_OF_STUDY.map((y) => (
+                    <SelectItem key={y} value={y}>
+                      {y}
                     </SelectItem>
                   ))}
                 </SelectContent>
