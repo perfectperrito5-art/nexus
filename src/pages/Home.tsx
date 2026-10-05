@@ -1,5 +1,7 @@
 import { BadgeChip } from "@/components/BadgeChip";
+import { DocRail } from "@/components/DocRail";
 import { DocumentCard } from "@/components/DocumentCard";
+import { SeeMore, SectionHead } from "@/components/SectionHead";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
@@ -12,18 +14,20 @@ import { NexusIcon } from "@/components/icons/NexusIcon";
 import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
-import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 const DIGEST_KEY = "nexus:digest:seen";
+
+/** How many documents a Home shelf holds. Three is a grid wearing a costume —
+ *  ten is a shelf, and ten is what the Convex queries already cap at. */
+const SHELF_SIZE = 10;
 
 function readDigestLastSeen(): number | null {
   try {
@@ -58,28 +62,28 @@ export default function HomePage() {
 
   const recent = usePersistentQuery(
     api.documents.listDocuments,
-    { limit: 12, sort: "recent" },
+    { limit: SHELF_SIZE, sort: "recent" },
     "home-recent",
   );
   const forYou = usePersistentQuery(
     api.documents.listForYou,
-    { limit: 3 },
+    { limit: SHELF_SIZE },
     `home-foryou:${user?.course?.toLowerCase() ?? "all"}`,
   );
   const trending = usePersistentQuery(
     api.documents.listTrending,
-    { limit: 3 },
+    { limit: SHELF_SIZE },
     "home-trending",
   );
   const myRecent = usePersistentQuery(
     api.progress.myRecent,
-    { limit: 2 },
+    { limit: 4 },
     `home-progress:${user?._id ?? "none"}`,
   );
   const { labels: courseLabels } = useCourseCodes();
   const banks = usePersistentQuery(
     api.questionBanks.listBanks,
-    { limit: 3 },
+    { limit: 4 },
     "home-banks",
   );
   const settings = useQuery(api.settings.getPublicSettings);
@@ -127,9 +131,12 @@ export default function HomePage() {
   })();
 
   return (
-    <div className="flex flex-col gap-10">
-      {/* ===== Welcome hero ===== */}
-      <section className="paper-card notebook-margin relative overflow-hidden rounded-2xl px-6 py-8 sm:px-8">
+    <div className="flex flex-col gap-8">
+      {/* ===== Welcome hero =====
+          The page's only hero, and the one place on a signed-in page where the
+          ruled paper and the margin rule are spent. Everything below it is a
+          plain surface, which is what makes these two read as a signature. */}
+      <section className="paper-card notebook-margin relative overflow-hidden px-6 py-8 sm:px-8">
         <div className="ruled pointer-events-none absolute inset-0 opacity-50" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl">
@@ -145,7 +152,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               The KIUT study hub by the Digital Club — past papers, lecture notes
-              ,reference books.. Academix 
+              ,reference books.. Academix
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
@@ -181,7 +188,7 @@ export default function HomePage() {
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background p-5"
+          className="paper-card relative p-5"
         >
           <button
             type="button"
@@ -206,7 +213,7 @@ export default function HomePage() {
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => navigate("/search?sort=recent")}>
-              See what's new <ArrowRight className="ml-1.5 size-3.5" />
+              See what's new
             </Button>
             {myCourseNew.length > 0 && (
               <Button
@@ -226,27 +233,13 @@ export default function HomePage() {
       {/* ===== Continue reading ===== */}
       {!myRecent ? (
         <section>
-          <div className="mb-4">
-            <h2 className="font-serif text-2xl font-bold tracking-tight">Continue reading</h2>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="paper-card rounded-xl p-4">
-                <Skeleton className="h-5 w-20 rounded-full" />
-                <Skeleton className="mt-3 h-4 w-2/3" />
-                <Skeleton className="mt-2 h-3 w-1/3" />
-              </div>
-            ))}
-          </div>
+          <SectionHead title="Continue reading" />
+          <ShelfSkeleton count={3} />
         </section>
       ) : myRecent.length > 0 && (
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="font-serif text-2xl font-bold tracking-tight">Continue reading</h2>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <SectionHead title="Continue reading" />
+          <DocRail label="Documents you were reading">
             {myRecent.map((row, i) => (
               <motion.button
                 key={row.doc._id}
@@ -258,7 +251,7 @@ export default function HomePage() {
                     `/doc/${row.doc._id}${row.page > 1 ? `?page=${row.page}` : ""}`,
                   )
                 }
-                className="paper-card group flex flex-col gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
+                className="paper-card group flex w-[248px] flex-col gap-2 p-4 text-left transition-transform hover:-translate-y-0.5 sm:w-[272px]"
               >
                 <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
                   {row.page > 0 ? `Page ${row.page}` : "Reading"}
@@ -278,12 +271,12 @@ export default function HomePage() {
                 </span>
               </motion.button>
             ))}
-          </div>
+          </DocRail>
         </section>
       )}
 
       {/* ===== Question banks ===== */}
-      <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent/10 via-background to-background p-5 sm:p-6">
+      <section className="paper-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <span className="text-accent">
             <GraduationCap className="size-9" weight="duotone" />
@@ -324,20 +317,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ===== Categories ===== */}
+      {/* ===== Categories — navigation, not a shelf, so this stays a grid ===== */}
       <section>
-        <div className="mb-4 flex items-end justify-between">
-          <div>
-            <h2 className="font-serif text-2xl font-bold tracking-tight">Browse Academix</h2>
-            <p className="text-sm text-muted-foreground">What are you studying today?</p>
-          </div>
-          <button
-            onClick={() => navigate("/search")}
-            className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          >
-            View all <ArrowRight className="size-4" />
-          </button>
-        </div>          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <SectionHead
+          title="Browse Academix"
+          subtitle="What are you studying today?"
+          action={<SeeMore onClick={() => navigate("/search")} />}
+        />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((c, i) => (
             <motion.button
               key={c.value}
@@ -345,7 +332,7 @@ export default function HomePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               onClick={() => navigate(`/search?category=${c.value}`)}
-              className="paper-card group flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
+              className="paper-card group flex flex-col items-start gap-2 p-4 text-left transition-transform hover:-translate-y-0.5"
             >
               <span
                 className="nexus-ico-host inline-block"
@@ -363,90 +350,67 @@ export default function HomePage() {
       {/* ===== For you (most saved in your courses) ===== */}
       {forYou === undefined ? (
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="font-serif text-2xl font-bold tracking-tight">For you</h2>
-              <Skeleton className="mt-2 h-4 w-72" />
-            </div>
-            <Skeleton className="h-4 w-10" />
-          </div>
-          <DocGridSkeleton cards={3} />
+          <SectionHead title="For you" />
+          <ShelfSkeleton />
         </section>
       ) : forYou.length > 0 && (
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="font-serif text-2xl font-bold tracking-tight">
-                {user?.course ? `Most saved in ${user.course}` : "Most saved across campus"}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                What your classmates save the most — usually worth a look.
-              </p>
-            </div>
-            <button
-              onClick={() => navigate("/search?sort=most-saved")}
-              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-            >
-              More <ArrowRight className="size-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <SectionHead
+            title={
+              user?.course ? `Most saved in ${user.course}` : "Most saved across campus"
+            }
+            subtitle="What your classmates save the most — usually worth a look."
+            action={
+              <SeeMore
+                onClick={() => navigate("/search?sort=most-saved")}
+              >
+                More
+              </SeeMore>
+            }
+          />
+          <DocRail label="Documents most saved in your courses">
             {forYou.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
+              <DocumentCard key={doc._id} doc={doc} variant="rail" />
             ))}
-          </div>
+          </DocRail>
         </section>
       )}
 
       {/* ===== Trending this week ===== */}
       {trending === undefined ? (
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
-            </div>
-            <Skeleton className="h-4 w-10" />
-          </div>
-          <DocGridSkeleton cards={3} />
+          <SectionHead title="Trending this week" />
+          <ShelfSkeleton />
         </section>
       ) : trending.length > 0 && (
         <section>
-          <div className="mb-4 flex items-end justify-between">
-            <h2 className="font-serif text-2xl font-bold tracking-tight">Trending this week</h2>
-            <button
-              onClick={() => navigate("/search?sort=popular")}
-              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-            >
-              More <ArrowRight className="size-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <SectionHead
+            title="Trending this week"
+            action={
+              <SeeMore onClick={() => navigate("/search?sort=popular")}>
+                More
+              </SeeMore>
+            }
+          />
+          <DocRail label="Documents trending this week">
             {trending.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
+              <DocumentCard key={doc._id} doc={doc} variant="rail" />
             ))}
-          </div>
+          </DocRail>
         </section>
       )}
 
       {/* ===== New this week / Fresh from the hub ===== */}
       <section>
-        <div className="mb-4 flex items-end justify-between">
-          <div>
-            <h2 className="font-serif text-2xl font-bold tracking-tight">New this week</h2>
-            <p className="text-sm text-muted-foreground">
-              The latest uploads from members — {newThisWeek.length} this week
-              {myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""}.
-            </p>
-          </div>
-          <button
-            onClick={() => navigate("/search?sort=recent")}
-            className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          >
-            More <ArrowRight className="size-4" />
-          </button>
-        </div>
+        <SectionHead
+          title="New this week"
+          subtitle={`The latest uploads from members — ${newThisWeek.length} this week${
+            myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""
+          }.`}
+          action={<SeeMore onClick={() => navigate("/search?sort=recent")} />}
+        />
         {!recent ? (
-          <DocGridSkeleton />
+          <ShelfSkeleton />
         ) : recent.length === 0 ? (
           <EmptyState
             title="No documents yet"
@@ -455,18 +419,16 @@ export default function HomePage() {
             onAction={() => navigate("/upload")}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {newThisWeek.slice(0, 3).map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} />
+          <DocRail label="Documents uploaded this week">
+            {(newThisWeek.length > 0 ? newThisWeek : recent).map((doc) => (
+              <DocumentCard key={doc._id} doc={doc} variant="rail" />
             ))}
-            {newThisWeek.length === 0 &&
-              recent.slice(0, 3).map((doc) => <DocumentCard key={doc._id} doc={doc} />)}
-          </div>
+          </DocRail>
         )}
       </section>
 
       {/* ===== Literature Hub teaser ===== */}
-      <section className="paper-card relative overflow-hidden rounded-2xl border-dashed p-6 sm:p-8">
+      <section className="paper-card paper-card-dashed relative overflow-hidden p-6 sm:p-8">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <span className="text-primary">
             <Feather className="size-10" weight="duotone" />
@@ -485,14 +447,14 @@ export default function HomePage() {
             </p>
           </div>
           <Button variant="outline" onClick={() => navigate("/literature")}>
-            See the preview <ArrowRight className="ml-2 size-4" />
+            See the preview
           </Button>
         </div>
       </section>
 
       {/* ===== Admin shortcut ===== */}
       {isStaff && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="paper-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Hourglass className="size-5 text-muted-foreground" />
             <div>
@@ -511,18 +473,20 @@ export default function HomePage() {
   );
 }
 
-function DocGridSkeleton({ cards = 4 }: { cards?: number }) {
+/** Loading placeholder shaped like the shelf it stands in for, so the page
+    does not reflow when the query resolves. */
+function ShelfSkeleton({ count = 5 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: cards }).map((_, i) => (
-        <div key={i} className="paper-card rounded-xl p-4">
+    <DocRail label="Loading documents">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="paper-card h-[188px] w-[248px] p-4 sm:w-[272px]">
           <Skeleton className="h-5 w-24" />
           <Skeleton className="mt-3 h-4 w-full" />
           <Skeleton className="mt-2 h-4 w-3/4" />
           <Skeleton className="mt-4 h-3 w-1/2" />
         </div>
       ))}
-    </div>
+    </DocRail>
   );
 }
 
@@ -538,8 +502,8 @@ function EmptyState({
   onAction: () => void;
 }) {
   return (
-    <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-12 text-center">
-      <MagnifyingGlass className="size-8 text-muted-foreground" />
+    <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
       <h3 className="font-serif text-lg font-semibold">{title}</h3>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       <Button onClick={onAction} className="mt-2">

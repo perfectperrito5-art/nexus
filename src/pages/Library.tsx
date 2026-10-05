@@ -104,7 +104,7 @@ export default function LibraryPage() {
       {!library ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center">
+            <div key={i} className="paper-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
               <Skeleton className="size-7 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <Skeleton className="h-5 w-2/3" />
@@ -116,7 +116,7 @@ export default function LibraryPage() {
           ))}
         </div>
       ) : library.length === 0 ? (
-        <Empty className="paper-card rounded-2xl">
+        <Empty className="paper-card paper-card-dashed">
           <EmptyMedia variant="icon" className="!size-auto rounded-none bg-transparent">
             <Books className="!size-10 text-primary" weight="duotone" />
           </EmptyMedia>
@@ -141,7 +141,7 @@ export default function LibraryPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="paper-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4 lg:px-6"
+                className="paper-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4 lg:px-6"
               >
                 <span
                   className="nexus-ico-host inline-block shrink-0"

@@ -201,7 +201,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   if (user.isApproved === false && !isStaff) {
     return (
       <main className="min-h-screen bg-background px-6 py-16 text-foreground">
-        <div className="paper-card notebook-margin mx-auto max-w-lg rounded-2xl p-8 pl-10">
+        <div className="paper-card mx-auto max-w-lg p-8">
           <div className="flex items-center gap-3">
             <span className="flex size-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
               <Hourglass className="size-6" />

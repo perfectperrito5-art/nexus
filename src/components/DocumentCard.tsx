@@ -20,14 +20,26 @@ function StatusBadge({ status }: { status: string }) {
   return null;
 }
 
+/**
+ * One document card, two arrangements.
+ *
+ * `grid` fills a responsive grid (Search, Library) because the result count is
+ * unknown and members are comparing. `rail` sits on a Home shelf: a fixed
+ * width so the row always has a peek, and `h-full` so cards in the same shelf
+ * share a baseline. The body below is identical in both — the same title, the
+ * same catalog line, the same meta row — so a document looks the same
+ * wherever a member meets it.
+ */
 export function DocumentCard({
   doc,
   showStatus = false,
   trailing,
+  variant = "grid",
 }: {
   doc: DocumentRow;
   showStatus?: boolean;
   trailing?: React.ReactNode;
+  variant?: "grid" | "rail";
 }) {
   const navigate = useNavigate();
   const meta = categoryMeta(doc.category);
@@ -48,11 +60,22 @@ export function DocumentCard({
 
   return (
     <Card
-      className="paper-card group cursor-pointer overflow-hidden transition-transform duration-200 hover:-translate-y-0.5"
+      // `gap-0 py-0` cancels the shadcn Card base defaults: this card supplies
+      // its own padding inside CardContent, and the category tab must sit
+      // flush against the top edge rather than 24px below it.
+      className={
+        variant === "rail"
+          ? "paper-card group h-full w-[248px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[272px]"
+          : "paper-card group h-full cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5"
+      }
       onClick={() => navigate(`/doc/${doc._id}`)}
     >
-      <CardContent className="p-0">
-        <div className="px-4 pb-4 pt-4">
+      {/* Index tab: the category's own colour along the top edge, so a shelf
+          can be sorted by eye before a single word is read. */}
+      <div className="card-tab" style={{ background: meta.color }} />
+
+      <CardContent className="flex h-full flex-col p-0">
+        <div className="flex flex-1 flex-col px-4 pb-4 pt-4">
           {/* Title leads — no floating category pill above it */}
           <div className="flex items-start justify-between gap-2">
             <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
@@ -92,7 +115,7 @@ export function DocumentCard({
           </p>
 
           {/* Plain-text meta — position says "secondary", no icon chorus */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground/80">
+          <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2.5 text-[11px] text-muted-foreground/80">
             {doc.uploader && (
               <>
                 <span className="font-medium text-foreground/80">{doc.uploader.name}</span>

@@ -48,7 +48,7 @@ export function OfficeReader({ documentId, fileType, blob }: OfficeReaderProps) 
 
   if (failed) {
     return (
-      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+      <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
         <FileText className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">Couldn&apos;t read this file</h2>
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
@@ -63,7 +63,7 @@ export function OfficeReader({ documentId, fileType, blob }: OfficeReaderProps) 
 
   if (text === null) {
     return (
-      <div className="paper-card flex h-72 items-center justify-center rounded-2xl">
+      <div className="paper-card flex h-72 items-center justify-center">
         <CircleNotch className="size-5 animate-spin text-muted-foreground" />
         <span className="ml-2 text-sm text-muted-foreground">Opening the document…</span>
       </div>

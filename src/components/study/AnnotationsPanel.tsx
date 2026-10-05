@@ -42,7 +42,7 @@ export function AnnotationsPanel({
   };
 
   return (
-    <div className="paper-card flex flex-col rounded-2xl">
+    <div className="paper-card flex flex-col">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <h3 className="font-serif text-base font-bold">Study notes</h3>
         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">

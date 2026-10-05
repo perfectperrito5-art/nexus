@@ -273,13 +273,13 @@ export default function DocumentViewer() {
       <div className="flex flex-col gap-4">
         <BackButton />
         {doc === undefined && online ? (
-          <div className="paper-card rounded-2xl p-6">
+          <div className="paper-card p-6">
             <Skeleton className="h-8 w-2/3" />
             <Skeleton className="mt-3 h-4 w-1/3" />
             <Skeleton className="mt-6 h-[60vh] w-full" />
           </div>
         ) : (
-          <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+          <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
             <WarningCircle className="size-10 text-muted-foreground" />
             <h1 className="font-serif text-2xl font-bold">
               {online ? "Document not available" : "Not saved for offline"}
@@ -416,7 +416,7 @@ export default function DocumentViewer() {
           }
         />
       ) : (
-        <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
           <FileText className="size-10 text-muted-foreground" />
           <h2 className="font-serif text-xl font-bold">Preview not supported in the browser</h2>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
@@ -521,7 +521,7 @@ function ReaderArea({
     reader = <ViewerSkeleton />;
   } else {
     reader = (
-      <div className="paper-card flex h-72 items-center justify-center rounded-2xl text-sm text-muted-foreground">
+      <div className="paper-card flex h-72 items-center justify-center text-sm text-muted-foreground">
         <WarningCircle className="mr-2 size-4" /> Could not load the document
       </div>
     );

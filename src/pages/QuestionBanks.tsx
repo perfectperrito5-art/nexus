@@ -69,7 +69,7 @@ export default function QuestionBanks() {
       {!banks ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="paper-card rounded-xl p-4">
+            <div key={i} className="paper-card p-4">
               <div className="flex items-center gap-2">
                 <Skeleton className="size-7 rounded-full" />
                 <Skeleton className="h-5 w-28" />
@@ -88,7 +88,7 @@ export default function QuestionBanks() {
           ))}
         </div>
       ) : banks.length === 0 ? (
-        <Empty className="paper-card rounded-2xl">
+        <Empty className="paper-card paper-card-dashed">
           <EmptyMedia variant="icon" className="!size-auto rounded-none bg-transparent">
             <GraduationCap className="!size-10 text-primary" weight="duotone" />
           </EmptyMedia>
@@ -109,7 +109,7 @@ export default function QuestionBanks() {
             <button
               key={bank._id}
               onClick={() => navigate(`/bank/${bank._id}`)}
-              className="paper-card group flex flex-col gap-3 rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5"
+              className="paper-card group flex flex-col gap-3 p-4 text-left transition-transform hover:-translate-y-0.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">

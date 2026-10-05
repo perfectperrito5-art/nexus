@@ -158,7 +158,7 @@ export default function BankViewer() {
     return (
       <div className="flex flex-col gap-4">
         <BackButton />
-        <div className="paper-card rounded-2xl p-6">
+        <div className="paper-card p-6">
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="mt-3 h-4 w-1/3" />
           <Skeleton className="mt-6 h-64 w-full" />
@@ -171,7 +171,7 @@ export default function BankViewer() {
     return (
       <div className="flex flex-col gap-4">
         <BackButton />
-        <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
           <WarningCircle className="size-10 text-muted-foreground" />
           <h1 className="font-serif text-2xl font-bold">Question bank not available</h1>
           <p className="max-w-sm text-sm text-muted-foreground">
@@ -467,7 +467,7 @@ function QuizQuestion({
   const answered = answer?.correct != null || answer?.revealed;
 
   return (
-    <div className="paper-card rounded-2xl p-6 sm:p-8">
+    <div className="paper-card p-6 sm:p-8">
       <div className="mb-5 flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           Question {index + 1} of {total}
@@ -630,7 +630,7 @@ function QuizSummary({
         : "Every attempt counts. Read the bank again, then retry.";
 
   return (
-    <div className="paper-card flex flex-col items-center gap-4 rounded-2xl px-6 py-12 text-center">
+    <div className="paper-card flex flex-col items-center gap-4 px-6 py-12 text-center">
       <span className="text-primary">
         <Trophy className="size-14" weight="duotone" />
       </span>

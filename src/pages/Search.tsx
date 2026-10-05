@@ -269,7 +269,7 @@ export default function SearchPage() {
 
       {/* Results — only the documents the member actually searched for */}
       {!hasActiveSearch ? (
-        <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-14 text-center">
+        <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-14 text-center">
           <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
@@ -283,7 +283,7 @@ export default function SearchPage() {
           ))}
         </div>
       ) : docs.length === 0 ? (
-        <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-16 text-center">
+        <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-16 text-center">
           <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Nothing found</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">

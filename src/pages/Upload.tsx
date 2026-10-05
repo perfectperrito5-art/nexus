@@ -257,7 +257,7 @@ export default function Upload() {
           acceptFiles(e.dataTransfer.files);
         }}
         onClick={() => inputRef.current?.click()}
-        className="paper-card notebook-margin group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors hover:border-ring"
+        className="paper-card paper-card-dashed group flex cursor-pointer flex-col items-center justify-center gap-3 border-2 px-6 py-14 text-center transition-colors hover:border-ring"
         style={dragOver ? { borderColor: "var(--ring)", background: "color-mix(in srgb, var(--ring) 6%, var(--card))" } : undefined}
       >
         <input
@@ -476,7 +476,7 @@ export default function Upload() {
         {!myUploads ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : myUploads.length === 0 ? (
-          <div className="paper-card rounded-xl border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+          <div className="paper-card paper-card-dashed px-6 py-10 text-center text-sm text-muted-foreground">
             You haven&apos;t uploaded anything yet. Your contribution starts here. 📚
           </div>
         ) : (
@@ -484,7 +484,7 @@ export default function Upload() {
             {myUploads.map((doc) => {
               const meta = categoryMeta(doc.category);
               return (
-                <div key={doc._id} className="paper-card flex items-center gap-4 rounded-xl p-4">
+                <div key={doc._id} className="paper-card flex items-center gap-4 p-4">
                   <span
                     className="nexus-ico-host inline-block shrink-0"
                     style={{ color: meta.color }}

@@ -77,7 +77,7 @@ export default function Landing() {
       </header>
 
       {/* ===== Hero ===== */}
-      <section className="paper-card notebook-margin relative mx-4 mt-8 overflow-hidden rounded-3xl sm:mx-6 lg:mx-auto lg:mt-12 lg:max-w-6xl">
+      <section className="paper-card notebook-margin relative mx-4 mt-8 overflow-hidden sm:mx-6 lg:mx-auto lg:mt-12 lg:max-w-6xl">
         <div className="ruled pointer-events-none absolute inset-0 opacity-60" />
         <div className="relative flex flex-col items-center px-6 py-20 text-center sm:py-28">
           <motion.div {...fadeUp} transition={{ duration: 0.5 }}>
@@ -156,7 +156,7 @@ export default function Landing() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="paper-card notebook-margin group relative overflow-hidden rounded-2xl p-7"
+            className="paper-card group relative overflow-hidden p-7"
           >
             <div className="flex items-center justify-between">
               <span className="nexus-ico-host text-primary">
@@ -197,7 +197,7 @@ export default function Landing() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="paper-card group relative overflow-hidden rounded-2xl border-dashed p-7 opacity-90"
+            className="paper-card paper-card-dashed group relative overflow-hidden p-7 opacity-90"
           >
             <div className="flex items-center justify-between">
               <span className="nexus-ico-host text-accent">
@@ -262,7 +262,7 @@ export default function Landing() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.45, delay: i * 0.08 }}
-              className="paper-card relative overflow-hidden rounded-2xl p-6"
+              className="paper-card relative overflow-hidden p-6"
             >
               <span className="absolute -right-2 -top-3 font-serif text-6xl font-extrabold text-muted-foreground/10">
                 {s.step}
@@ -279,8 +279,7 @@ export default function Landing() {
 
       {/* ===== Features ===== */}
       <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
-        <div className="paper-card relative overflow-hidden rounded-3xl p-8 sm:p-12">
-          <div className="ruled pointer-events-none absolute inset-0 opacity-40" />
+        <div className="paper-card relative overflow-hidden p-8 sm:p-12">
           <div className="relative grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>
               <p className="annotation text-xl text-muted-foreground">Built for KIUT</p>
@@ -320,7 +319,7 @@ export default function Landing() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.06 }}
-                  className="paper-card flex flex-col items-center gap-2 rounded-2xl p-5"
+                  className="paper-card flex flex-col items-center gap-2 p-5"
                 >
                   <span
                     className="h-14 w-14 rounded-xl border border-border shadow-inner"
@@ -336,7 +335,7 @@ export default function Landing() {
 
       {/* ===== CTA ===== */}
       <section className="mx-auto mt-16 max-w-6xl px-4 pb-20 sm:px-6">
-        <div className="notebook-margin paper-card flex flex-col items-center gap-5 rounded-3xl p-10 text-center sm:p-14">
+        <div className="paper-card flex flex-col items-center gap-5 p-10 text-center sm:p-14">
           <h2 className="max-w-xl font-serif text-3xl font-bold tracking-tight sm:text-4xl">
             Your campus knowledge, in one hub.
           </h2>

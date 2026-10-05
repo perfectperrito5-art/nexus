@@ -643,7 +643,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
   if (error) {
     return (
-      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+      <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
         <WarningCircle className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">Could not open this PDF</h2>
         <p className="max-w-md text-sm text-muted-foreground">{error}</p>
@@ -656,7 +656,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   return (
     <div
       ref={rootRef}
-      className="paper-card nexus-reader-root relative flex flex-col overflow-hidden rounded-2xl"
+      className="paper-card nexus-reader-root relative flex flex-col overflow-hidden"
     >
       {/* Viewer toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">

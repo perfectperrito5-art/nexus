@@ -35,7 +35,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
 
   if (status === "pending") {
     return (
-      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+      <div className="paper-card flex flex-col items-center gap-3 px-6 py-14 text-center">
         <span className="text-amber-600 dark:text-amber-300">
           <Hourglass className="size-11" weight="duotone" />
         </span>
@@ -51,7 +51,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
   }
 
   return (
-    <div className="paper-card flex flex-col items-center gap-4 rounded-2xl px-6 py-12 text-center">
+    <div className="paper-card flex flex-col items-center gap-4 px-6 py-12 text-center">
       <span className="text-primary">
         <LockKey className="size-14" weight="duotone" />
       </span>

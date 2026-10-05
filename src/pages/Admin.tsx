@@ -119,7 +119,7 @@ export default function Admin() {
 
   if (!isStaff) {
     return (
-      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+      <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
         <LockKey className="size-10 text-muted-foreground" />
         <h1 className="font-serif text-2xl font-bold">Admins only</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
@@ -133,7 +133,7 @@ export default function Admin() {
   // Admin dashboards are live by nature — no snapshots offline.
   if (!online) {
     return (
-      <div className="paper-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+      <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
         <Hourglass className="size-10 text-muted-foreground" />
         <h1 className="font-serif text-2xl font-bold">Admin panel needs a connection</h1>
         <p className="max-w-md text-sm text-muted-foreground">
@@ -405,7 +405,7 @@ function UserApprovals() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {pending.map((u) => (
-            <div key={u._id} className="paper-card flex flex-col gap-3 rounded-xl p-4">
+            <div key={u._id} className="paper-card flex flex-col gap-3 p-4">
               <div className="flex items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
                   {(u.name ?? "?").slice(0, 2).toUpperCase()}
@@ -487,7 +487,7 @@ function DocModeration() {
           {docs.map((d) => {
             const meta = categoryMeta(d.category);
             return (
-              <div key={d._id} className="paper-card flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center">
+              <div key={d._id} className="paper-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                 <span
                   className="nexus-ico-host inline-block shrink-0"
                   style={{ color: meta.color }}
@@ -631,7 +631,7 @@ function MembersTab() {
       ) : users.length === 0 ? (
         <EmptyNote text="No members yet." />
       ) : (
-        <div className="paper-card overflow-x-auto rounded-xl">
+        <div className="paper-card overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1301,7 +1301,7 @@ function FinanceTab() {
 
           {/* Storage vs revenue — the quiet signal that it's time to move
               document blobs to cheaper external storage (e.g. Cloudflare R2). */}
-          <div className="paper-card rounded-xl p-4">
+          <div className="paper-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-serif text-base font-semibold">Books storage vs revenue</p>
               {storage && (
@@ -1374,7 +1374,7 @@ function FinanceTab() {
             )}
           </div>
 
-          <div className="paper-card overflow-x-auto rounded-xl">
+          <div className="paper-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1426,7 +1426,7 @@ function FinanceTab() {
 
           {/* ClockCounterClockwise */}
           {f.history.length > 0 && (
-            <div className="paper-card overflow-x-auto rounded-xl">
+            <div className="paper-card overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -1911,7 +1911,7 @@ function CardLoader() {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="paper-card h-28 animate-pulse rounded-xl" />
+        <div key={i} className="paper-card h-28 animate-pulse" />
       ))}
     </div>
   );
@@ -1919,7 +1919,7 @@ function CardLoader() {
 
 function EmptyNote({ text }: { text: string }) {
   return (
-    <div className="paper-card rounded-xl border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+    <div className="paper-card paper-card-dashed px-6 py-10 text-center text-sm text-muted-foreground">
       {text}
     </div>
   );

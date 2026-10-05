@@ -48,6 +48,7 @@ ICONS = {
     "refresh":       ("heroicons", "arrow-path"),
     "theme":         ("bi", "palette-fill"),
     "history":       ("carbon", "execution-history"),
+    "arrow-right":   ("heroicons", "chevron-right"),
 }
 
 

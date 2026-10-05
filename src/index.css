@@ -42,6 +42,13 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* The arch silhouette — theme-independent (a shape, not a colour), so it
+   lives outside the per-theme blocks and is the single source of truth for
+   every surface radius in Nexus. */
+:root {
+  --arch: 18px 18px 8px 8px;
+}
+
 /* Fonts: Fraunces (academic serif) for headings, DM Sans for UI, Caveat for annotations */
 @theme {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -363,48 +370,17 @@ body::before {
   letter-spacing: 0.01em;
 }
 
-/* Dotted tab (like sticky notes / index tabs) */
-.tab-note {
-  position: relative;
-  overflow: hidden;
-}
-.tab-note::after {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 3rem;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--accent);
-}
-
-/* Subtle paper card elevation */
-.paper-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 18px 18px 8px 8px;
-  box-shadow:
-    0 1px 2px rgba(60, 48, 20, 0.06),
-    0 8px 24px -12px rgba(60, 48, 20, 0.12);
-}
-.paper-card:hover {
-  border-color: color-mix(in srgb, var(--ring) 45%, var(--border));
-}
-
 /* ==========================================================================
    THE ARCH — Nexus signature shape. Tall top radius like library archways,
-   gentler base below. Applied through standard border-radius tokens so every
-   card, button, input and popover shares the same silhouette.
+   gentler base below. Every surface in the app reads its radius from the two
+   variables below, so a card, a shelf item and a shadcn `Card` can never drift
+   apart. Element-level `rounded-*` utilities are deliberately NOT used on
+   paper surfaces — the arch is not a rounded rectangle.
    ========================================================================== */
 
-/* Cards: tall arch top, soft base */
+.paper-card,
 .arch-card {
-  border-radius: 18px 18px 8px 8px;
-}
-.arch-card-sm {
-  border-radius: 12px 12px 6px 6px;
+  border-radius: var(--arch);
 }
 
 /* Keyline glow on hover — a gold-tinted lift, not a generic dim */
@@ -421,9 +397,123 @@ body::before {
     0 0 0 3px color-mix(in srgb, var(--ring) 14%, transparent);
 }
 
-/* Popovers, dropdowns, dialogs share the arch too */
-.arch-pop {
-  border-radius: 14px 14px 8px 8px;
+/* --------------------------------------------------------------------------
+   THE TWO SURFACES. Nexus only has two kinds of box:
+
+   1. .paper-card        — content. Solid border, the standard elevation.
+   2. .paper-card-dashed — teaser / empty / dropzone. Same silhouette and
+                            elevation, dashed border so it reads as "not yet
+                            filled in" without introducing a third shape.
+
+   The dashed edge is declared here rather than as a `border-dashed` utility
+   because `.paper-card`'s border shorthand sets border-style: solid, and an
+   unlayered class beats a Tailwind utility — the utility alone would never
+   render. Hence the empty states were silently solid all along.
+   -------------------------------------------------------------------------- */
+
+.paper-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgba(60, 48, 20, 0.06),
+    0 8px 24px -12px rgba(60, 48, 20, 0.12);
+}
+.paper-card:hover {
+  border-color: color-mix(in srgb, var(--ring) 45%, var(--border));
+}
+.paper-card-dashed {
+  border-style: dashed;
+}
+
+/* ==========================================================================
+   SHELVES — horizontal document rails (Home only).
+   A rail is a grid that ran out of width. It never hides content behind a
+   carousel: it scrolls, it peeks the next card, and it says so with arrows on
+   pointer devices. Snapping is mandatory so a flick lands on a whole card.
+   ========================================================================== */
+
+.doc-rail {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 0.25rem;
+  padding: 0.25rem;
+  /* The global `* { scrollbar-width: thin }` is class-vs-universal, so this
+     wins; a rail signals itself with the peek + arrows, not with a bar. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.doc-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.doc-rail > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+/* A card that runs past the fold dissolves instead of being guillotined. This
+   is what separates a designed shelf from forgotten overflow. The mask is
+   driven by data-edge so a rail that fits entirely never fades its content. */
+.doc-rail[data-edge="start"] {
+  mask-image: linear-gradient(to right, transparent 0, #000 2.5rem);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.5rem);
+}
+.doc-rail[data-edge="end"] {
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 3rem),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 3rem),
+    transparent 100%
+  );
+}
+.doc-rail[data-edge="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 2.5rem,
+    #000 calc(100% - 3rem),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 2.5rem,
+    #000 calc(100% - 3rem),
+    transparent 100%
+  );
+}
+
+/* ==========================================================================
+   SMALL SHARED DETAILS
+   ========================================================================== */
+
+/* Hairline under a section title — turns the page into an index. */
+.section-rule {
+  height: 1px;
+  background: linear-gradient(to right, var(--border), transparent 70%);
+}
+
+/* Category index-tab: a filing-cabinet colour band along the card's top edge.
+   Painted in the category's own colour (meta.color), so the eye can sort by
+   category without reading a word. */
+.card-tab {
+  height: 3px;
+  flex: none;
+  opacity: 0.75;
+  transition: opacity 0.2s ease;
+}
+.paper-card:hover .card-tab,
+.paper-card:focus-within .card-tab {
+  opacity: 1;
 }
 
 /* Thin scrollbars that match the theme */

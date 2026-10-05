@@ -23,7 +23,7 @@ export default function Literature() {
         </span>
       </header>
 
-      <section className="paper-card notebook-margin relative overflow-hidden rounded-2xl px-6 py-16 text-center sm:px-10">
+      <section className="paper-card notebook-margin relative overflow-hidden px-6 py-16 text-center sm:px-10">
         <div className="ruled pointer-events-none absolute inset-0 opacity-60" />
         <div className="relative mx-auto flex max-w-xl flex-col items-center gap-4">
           <motion.span
@@ -48,7 +48,7 @@ export default function Literature() {
               { icon: Quotes, label: "Quotations" },
               { icon: Star, label: "Stories & novels" },
             ].map((f) => (
-              <div key={f.label} className="paper-card flex flex-col items-center gap-2 rounded-xl px-3 py-4">
+              <div key={f.label} className="paper-card flex flex-col items-center gap-2 px-3 py-4">
                 <f.icon className="size-5 text-primary" />
                 <span className="text-xs font-medium">{f.label}</span>
               </div>

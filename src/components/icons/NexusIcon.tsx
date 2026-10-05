@@ -33,6 +33,7 @@ import arrowPathIcon from "@iconify-icons/heroicons/arrow-path";
 import documentTextIcon from "@iconify-icons/heroicons/document-text";
 import arrowDownTrayIcon from "@iconify-icons/heroicons/arrow-down-tray";
 import bars3Icon from "@iconify-icons/heroicons/bars-3";
+import chevronRightIcon from "@iconify-icons/heroicons/chevron-right";
 import galaSearchIcon from "@iconify-icons/gala/search";
 import fluentDocSearchIcon from "@iconify-icons/fluent/document-search-16-filled";
 import fluentQuestionMarkIcon from "@iconify-icons/fluent/document-question-mark-24-filled";
@@ -72,7 +73,8 @@ export type NexusIconName =
   | "save"
   | "refresh"
   | "theme"
-  | "history";
+  | "history"
+  | "arrow-right";
 
 const REGISTRY: Record<NexusIconName, { icon: IconData; ink: Ink }> = {
   home:            { icon: homeIcon,            ink: [1.5, 1.966, 21.0, 19.784] },
@@ -96,6 +98,7 @@ const REGISTRY: Record<NexusIconName, { icon: IconData; ink: Ink }> = {
   refresh:         { icon: arrowPathIcon,       ink: [2.234, 3.28, 19.531, 17.441] },
   theme:           { icon: paletteIcon,         ink: [0.609, 0.609, 15.391, 15.391] },
   history:         { icon: executionHistoryIcon, ink: [3, 3, 26, 26] },
+  "arrow-right":   { icon: chevronRightIcon,    ink: [7.5, 3.75, 9, 16.5] },
 };
 
 export function NexusIcon({
