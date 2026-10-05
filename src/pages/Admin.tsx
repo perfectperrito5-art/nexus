@@ -216,7 +216,7 @@ function OverviewTab() {
   const cards = [
     { label: "Members", value: t.users, sub: `${t.approvedUsers} approved · ${t.pendingUsers} pending`, icon: Users, color: chart1 },
     { label: "Documents", value: t.documents, sub: `${t.approvedDocs} live · ${t.pendingDocs} pending`, icon: BookOpen, color: chart2 },
-    { label: "Total reads", value: t.views, sub: "across all documents", icon: Eye, color: chart3 },
+    { label: "Total reads", value: t.views, sub: "across all documents", icon: Medal, color: chart3 },
     { label: "Books saves", value: t.saves, sub: "offline-ready saves", icon: UserCheck, color: chart4 },
     {
       label: "Revenue (month)",

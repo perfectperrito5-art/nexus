@@ -91,7 +91,7 @@ export const CATEGORIES: {
   },
 ];
 
-export function categoryMeta(value: string) {
+export function categoryMeta(value: string): Omit<(typeof CATEGORIES)[number], "value" | "hint"> & { label: string } {
   const found = CATEGORIES.find((c) => c.value === value);
   return (
     found ?? {

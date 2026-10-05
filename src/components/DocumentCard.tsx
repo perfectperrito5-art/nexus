@@ -180,7 +180,7 @@ function CoverCardBody({
           ) : (
             <img
               src={doc.storageUrl}
-              alt={`Cover of ${doc.title}`}
+              alt={doc.title ? `Cover of ${doc.title}` : "Cover"}
               className="nexus-blurred"
               loading="lazy"
               decoding="async"
@@ -212,15 +212,16 @@ function CoverCardBody({
           {doc.description || "No description added."}
         </p>
 
-        {/* Catalog line — categories + course codes, quiet serif */}          <p className="mt-2.5 font-serif text-[13px] italic leading-none" style={{ color: meta.color }}>
-            {meta.label}
-            {courseCodes.length > 0 && (
-              <span className="text-muted-foreground">
-                {"  ·  "}
-                <span className="not-italic">{courseCodes.join(" · ")}</span>
-              </span>
-            )}
-          </p>
+        {/* Catalog line — categories + course codes, quiet serif */}
+        <p className="mt-2.5 font-serif text-[13px] italic leading-none" style={{ color: meta.color }}>
+          {meta.label}
+          {courseCodes.length > 0 && (
+            <span className="text-muted-foreground">
+              {"  ·  "}
+              <span className="not-italic">{courseCodes.join(" · ")}</span>
+            </span>
+          )}
+        </p>
 
         {/* Meta row — uploader + badge, time, saves, file size. (No views.)
             Layout mirror of the non-cover card so it still reads the same
@@ -351,7 +352,7 @@ function NexusCoverFallback({ kind, meta }: { kind: string; meta: ReturnType<typ
         className="flex size-[56px] items-center justify-center rounded-xl shadow-inner"
         style={{ backgroundColor: meta.color + "33", color: meta.color }}
       >
-        <NexusIcon name={meta.icon as NexusIconName | undefined ?? "file"} size={26} />
+        <NexusIcon name={meta.nexusIcon as any} size={26} />
       </span>
       <span className="font-serif text-sm font-semibold text-[inherit]" style={{ color: meta.color }}>
         {kind}

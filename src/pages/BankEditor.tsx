@@ -38,6 +38,7 @@ import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -511,7 +512,7 @@ export default function BankEditor() {
           {/* ===== Footer actions ===== */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <EyeIcon className="size-3.5" />
+              <Eye className="size-3.5" />
               {editing && ownerName ? `Authored by ${ownerName} · ` : ""}
               {questions.length} question{questions.length === 1 ? "" : "s"} ready
             </div>
