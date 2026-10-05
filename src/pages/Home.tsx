@@ -370,7 +370,7 @@ export default function HomePage() {
           />
           <DocRail label="Documents most saved in your courses">
             {forYou.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} variant="rail" />
+              <DocumentCard key={doc._id} doc={doc} variant="cover" />
             ))}
           </DocRail>
         </section>
@@ -394,7 +394,7 @@ export default function HomePage() {
           />
           <DocRail label="Documents trending this week">
             {trending.map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} variant="rail" />
+              <DocumentCard key={doc._id} doc={doc} variant="cover" />
             ))}
           </DocRail>
         </section>
@@ -421,7 +421,7 @@ export default function HomePage() {
         ) : (
           <DocRail label="Documents uploaded this week">
             {(newThisWeek.length > 0 ? newThisWeek : recent).map((doc) => (
-              <DocumentCard key={doc._id} doc={doc} variant="rail" />
+              <DocumentCard key={doc._id} doc={doc} variant="cover" />
             ))}
           </DocRail>
         )}
@@ -479,7 +479,7 @@ function ShelfSkeleton({ count = 5 }: { count?: number }) {
   return (
     <DocRail label="Loading documents">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="paper-card h-[188px] w-[248px] p-4 sm:w-[272px]">
+        <div key={i} className="paper-card h-[240px] w-[300px] p-4 sm:w-[400px]">
           <Skeleton className="h-5 w-24" />
           <Skeleton className="mt-3 h-4 w-full" />
           <Skeleton className="mt-2 h-4 w-3/4" />

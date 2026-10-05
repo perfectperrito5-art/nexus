@@ -5,11 +5,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { useNavigate } from "react-router";
 import { categoryMeta, fileKindLabel, formatBytes, timeAgo } from "@/lib/constants";
-import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { shareNexus } from "@/lib/share";
 import type { DocumentRow } from "@/lib/types";
 import { toast } from "sonner";
+import { useState } from "react";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "pending") {
@@ -81,7 +82,7 @@ export function DocumentCard({
         variant === "rail"
           ? "paper-card group h-full w-[248px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[272px]"
           : variant === "cover"
-            ? "paper-card group h-full cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5"
+            ? "paper-card group h-full w-[300px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[400px]"
             : "paper-card group h-full cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5"
       }
       onClick={() => navigate(`/doc/${doc._id}`)}
@@ -144,6 +145,15 @@ function CoverCardBody({
   fileMissing,
   trailing,
 }: CoverCardBodyProps) {
+  // A cover URL that resolves to nothing must still leave a card with a face,
+  // so a failed image falls back to the category placeholder rather than a hole.
+  const [coverFailed, setCoverFailed] = useState(false);
+  // Only an image document can actually paint a cover: a PDF/Word/text blob in
+  // an <img> is a guaranteed decode failure. Gating on the MIME type means a
+  // shelf never fires a doomed request per card (30 wasted fetches per Home
+  // load otherwise) and the placeholder appears immediately instead of after a
+  // round-trip. Real thumbnails for PDFs are the upgrade path.
+  const coverUrl = doc.fileType.startsWith("image/") ? doc.storageUrl : null;
   return (
     <div className="flex gap-0 overflow-hidden">
       {/* ====================== Cover column ======================== */}
@@ -173,17 +183,22 @@ function CoverCardBody({
           className="doc-cover aspect-[3/4] md:aspect-[5/3.2]"
           style={{ backgroundColor: meta.color + "22" }}
         >
-          {fileMissing ? (
+          {!coverUrl || coverFailed ? (
             <div className="doc-cover-placeholder">
               <NexusCoverFallback kind={kind} meta={meta} />
             </div>
           ) : (
             <img
-              src={doc.storageUrl}
+              src={coverUrl}
               alt={doc.title ? `Cover of ${doc.title}` : "Cover"}
               className="nexus-blurred"
               loading="lazy"
               decoding="async"
+              // The CSS parks the cover at opacity 0 until it resolves, so this
+              // handler is the only thing that reveals it — never drop it.
+              onLoad={(e) => e.currentTarget.classList.add("nexus-sharp")}
+              // A storage URL that 404s must not leave a blank hole in the card.
+              onError={() => setCoverFailed(true)}
             />
           )}
           {/* Seam: soft corner fade into the details side. Positioned inside the
@@ -352,7 +367,7 @@ function NexusCoverFallback({ kind, meta }: { kind: string; meta: ReturnType<typ
         className="flex size-[56px] items-center justify-center rounded-xl shadow-inner"
         style={{ backgroundColor: meta.color + "33", color: meta.color }}
       >
-        <NexusIcon name={meta.nexusIcon as any} size={26} />
+        <NexusIcon name={meta.nexusIcon} size={26} />
       </span>
       <span className="font-serif text-sm font-semibold text-[inherit]" style={{ color: meta.color }}>
         {kind}
