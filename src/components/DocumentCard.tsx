@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { useNavigate } from "react-router";
 import { categoryMeta, fileKindLabel, formatBytes, timeAgo } from "@/lib/constants";
-import { NexusIcon } from "@/components/icons/NexusIcon";
+import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { shareNexus } from "@/lib/share";
 import type { DocumentRow } from "@/lib/types";
