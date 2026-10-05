@@ -7,6 +7,17 @@
       "dependencies": {
         "@convex-dev/auth": "^0.0.90",
         "@hookform/resolvers": "^5.2.2",
+        "@iconify-icons/bi": "^2.0.1",
+        "@iconify-icons/carbon": "^2.0.3",
+        "@iconify-icons/clarity": "^2.0.0",
+        "@iconify-icons/fluent": "^2.0.4",
+        "@iconify-icons/gala": "^2.0.0",
+        "@iconify-icons/game-icons": "^2.0.0",
+        "@iconify-icons/heroicons": "^2.0.1",
+        "@iconify-icons/hugeicons": "^2.0.2",
+        "@iconify-icons/iconoir": "^2.0.0",
+        "@iconify-icons/streamline-freehand": "^2.0.0",
+        "@iconify-icons/streamline-ultimate": "^2.0.0",
         "@jridgewell/trace-mapping": "^0.3.31",
         "@oslojs/crypto": "^1.0.1",
         "@phosphor-icons/react": "^2.1.10",
@@ -231,6 +242,30 @@
     "@humanwhocodes/module-importer": ["@humanwhocodes/module-importer@1.0.1", "", {}, "sha512-bxveV4V8v5Yb4ncFTT3rPSgZBOpCkjfK0y4oVVVJwIuDVBRMDXrPyXRL988i5ap9m9bnyEEjWfm5WkBmtffLfA=="],
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
+
+    "@iconify-icons/bi": ["@iconify-icons/bi@2.0.1", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-tjvhwyTZYh/Fuzp6v97/9k15vnudGRPOWOdohok+AUnXyXmL6jmFQHy2kVoX1TBEg9+BZQYFu1jcz1IL5KFu8Q=="],
+
+    "@iconify-icons/carbon": ["@iconify-icons/carbon@2.0.3", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-Y1r+p2j+YV/RnTSryyZpsMylo9lEzxQ62Hms6q8PpyhDK0i/cqh4cx5tMB91sA1cgnLYmKXxZRbfEFQUPwg0Rw=="],
+
+    "@iconify-icons/clarity": ["@iconify-icons/clarity@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-L9ivbJ5bAOGGTDpGerRm/+xM0yINjBlc4J8sCytGU+dP/RaJkWu0Ka/jIWcowjbmywpwBWIWWT+hGF7y4mAlWw=="],
+
+    "@iconify-icons/fluent": ["@iconify-icons/fluent@2.0.4", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-q0NlRLAOpa5Q47f31qARS6ALcKxkLSWnHndnUHWW/nXez86rBcoG7MDdMD3MWbExyRUtgPNkl6nZAs7AIDH+Zg=="],
+
+    "@iconify-icons/gala": ["@iconify-icons/gala@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-r89+eB0/s1vM3ZPM38rx70yCPlfHS7bY93p0eRWum7wEXatchFqE1ApAWCJ9AvhYoIk++V8jJrcl2bluRol4kw=="],
+
+    "@iconify-icons/game-icons": ["@iconify-icons/game-icons@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-ie5dHDsK2kdIhe1Xp6lPf+ae3mZhwpv7mBlBoyx3su3JWU4oZPIpm2bLnt6xZhSfOzAQehh3Irjunt0cLoJiFg=="],
+
+    "@iconify-icons/heroicons": ["@iconify-icons/heroicons@2.0.1", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-v0aP4WHbx4LEu/zESOB1efXLgAJoKUYBjJrPaeDt/SRG6ITyf8LYmMbTxZC0utm4KIYx8iwgHlY6MWEh/UL6rg=="],
+
+    "@iconify-icons/hugeicons": ["@iconify-icons/hugeicons@2.0.2", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-NGervUGXqntEK1PKxYjN99Q8A0F5K3TdH207SQBiokc59amn3RrHWOFWn/8h2qh7QVkQh05p/D5CCaWibGumSw=="],
+
+    "@iconify-icons/iconoir": ["@iconify-icons/iconoir@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-yAWi6jPny1mlrbZPKAwq3+SJr/tdNQ96czbsUJe8mfkLjwGzMC/DTeAsDVgIIIcYtGsJZEFtiuBIDTXhTdASIQ=="],
+
+    "@iconify-icons/streamline-freehand": ["@iconify-icons/streamline-freehand@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-dtOcVPkeP4duZevBD5bEcp5RiSXNQ749xuInnYRO/YHDbLCcNZ9FKqGU4zo9zBWhbSUHwI7z2qinhtDq7cWDIA=="],
+
+    "@iconify-icons/streamline-ultimate": ["@iconify-icons/streamline-ultimate@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-S1DFMjlUEWDwSxU1+dXRON36lF8pId4QNUKJ4TKGs8665VvBj8Q+Z3SpLrvi4hAia3Jlu3Tkcjh7gK84XvXtqg=="],
+
+    "@iconify/types": ["@iconify/types@2.0.0", "", {}, "sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

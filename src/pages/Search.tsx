@@ -13,7 +13,7 @@ import {
 import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
-import { FileMagnifyingGlass } from "@phosphor-icons/react/dist/csr/FileMagnifyingGlass";
+
 import { ClockCounterClockwise } from "@phosphor-icons/react/dist/csr/ClockCounterClockwise";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { FadersHorizontal } from "@phosphor-icons/react/dist/csr/FadersHorizontal";
@@ -270,7 +270,7 @@ export default function SearchPage() {
       {/* Results — only the documents the member actually searched for */}
       {!hasActiveSearch ? (
         <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-14 text-center">
-          <FileMagnifyingGlass className="size-10 text-muted-foreground" />
+          <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
             Type above — a course code, a book description, a lecturer&apos;s name —  Your searches are kept under “Previous searches” so you can return to them in one tap.
@@ -284,7 +284,7 @@ export default function SearchPage() {
         </div>
       ) : docs.length === 0 ? (
         <div className="paper-card flex flex-col items-center gap-3 rounded-xl border-dashed px-6 py-16 text-center">
-          <FileMagnifyingGlass className="size-10 text-muted-foreground" />
+          <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Nothing found</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
             No approved documents match your search yet. Try different keywords,
