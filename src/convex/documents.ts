@@ -387,7 +387,7 @@ export const listNewForMember = query({
       if (u) uploaderYears.set(u._id, u.yearOfStudy);
     });
     const yearOf = (d: (typeof docs)[number]) =>
-      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy), d.title, d.description);
+      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy));
 
     let pool = docs;
     if (me?.course) {
@@ -540,7 +540,7 @@ export const listForYou = query({
       if (u) uploaderYears.set(u._id, u.yearOfStudy);
     });
     const yearOf = (d: (typeof docs)[number]) =>
-      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy), d.title, d.description);
+      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy));
 
     let pool = docs;
     if (me?.course) {

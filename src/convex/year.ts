@@ -1,20 +1,21 @@
 /**
  * Study-year resolution.
  *
- * Academix shelves are scoped by year of study, but a document rarely states it
- * cleanly: the uploader may not pick it, their profile may be blank, and a title
- * like "BMLS 2" or "Intro to Anatomy — 3rd year" carries the answer in prose.
+ * Academix shelves are scoped by year of study, so a document needs a year.
+ * Only two sources are trusted, both of them things a person actually stated:
  *
- * Rather than trust one source, the year for a document is resolved in three
- * steps, strongest evidence first:
+ *   1. `yearOfStudy` chosen at upload time — the member said so outright.
+ *   2. The uploader's profile year — they declared their own year.
  *
- *   1. `yearOfStudy` chosen at upload time — the member stated it outright.
- *   2. The uploader's profile year — they told us who they are.
- *   3. A read of the title and description for the usual shorthand.
+ * A third source — guessing a year out of the title or description ("BMLS 2",
+ * "3rd year", "BBA II") — was built and then removed. It generalises only when
+ * the programme code happens to be typed in capitals, it misfires on module
+ * codes ("CSC 3"), and a wrongly filed past paper is worse than an unfiled one.
+ * Guessing is not worth a member hunting for their own exam.
  *
- * A document whose year cannot be determined is deliberately treated as a
- * wildcard rather than excluded: a wrongly-hidden past paper is a worse failure
- * than one shown a year too early.
+ * A document whose year cannot be determined is deliberately a wildcard rather
+ * than excluded: an extra paper shown is a far cheaper mistake than a paper
+ * that vanished from someone's year.
  */
 
 /** Canonical years, mirroring YEARS_OF_STUDY in src/lib/constants.ts. */
@@ -52,8 +53,9 @@ const NUM_TO_YEAR: Record<string, string> = {
 const ORDINALS = "1st|2nd|3rd|4th|5th|6th";
 
 /**
- * Coerce any of the shapes a year arrives in ("year 2", "2nd year", "YEAR II")
- * into the canonical form. Returns undefined when nothing matches.
+ * Coerce any of the shapes a year arrives in — "Year 2", "year two", "2nd year",
+ * "YEAR II" — into the canonical form. Returns undefined when nothing matches,
+ * which is the normal case for a member who never filled the field in.
  */
 export function normalizeStudyYear(raw: string | null | undefined): string | undefined {
   if (!raw) return undefined;
@@ -64,15 +66,30 @@ export function normalizeStudyYear(raw: string | null | undefined): string | und
   if (text === "staff") return "Staff";
 
   // "year 2" / "year two" / "yr 3"
-  const prefixed = text.match(/\b(?:year|yr)\s+([1-6]|one|two|three|four|five|six|first|second|third|fourth|fifth|sixth)\b/);
+  const prefixed = text.match(
+    /\b(?:year|yr)\s+([1-6]|one|two|three|four|five|six|first|second|third|fourth|fifth|sixth)\b/,
+  );
   if (prefixed) return NUM_TO_YEAR[prefixed[1]];
 
   // "2nd year" / "3rd year"
   const suffixed = text.match(new RegExp(`\\b([1-6]|${ORDINALS})\\s*(?:year|yr)\\b`));
   if (suffixed) {
-    const raw_ = suffixed[1];
-    const stripped = raw_.replace(/(st|nd|rd|th)$/, "");
-    return NUM_TO_YEAR[stripped] ?? NUM_TO_YEAR[raw_];
+    const stripped = suffixed[1].replace(/(st|nd|rd|th)$/, "");
+    return NUM_TO_YEAR[stripped] ?? NUM_TO_YEAR[suffixed[1]];
+  }
+
+  // "Year II"
+  const roman = text.match(/\b(?:year|yr)\s+(i|ii|iii|iv|v|vi)\b/);
+  if (roman) {
+    const map: Record<string, string> = {
+      i: "Year 1",
+      ii: "Year 2",
+      iii: "Year 3",
+      iv: "Year 4",
+      v: "Year 5",
+      vi: "Year 6",
+    };
+    return map[roman[1]];
   }
 
   // A bare "2" that survived normalisation on its own.
@@ -82,84 +99,21 @@ export function normalizeStudyYear(raw: string | null | undefined): string | und
 }
 
 /**
- * Read a year out of free text — "BMLS 2", "BCS 3rd year", "Year one notes",
- * "Human Anatomy (2nd year)". Deliberately conservative: it only fires on
- * patterns that state a year, never on a bare digit in running prose.
- */
-export function inferStudyYearFromText(...texts: (string | null | undefined)[]): string | undefined {
-  for (const raw of texts) {
-    if (!raw) continue;
-    const text = raw.toLowerCase();
-
-    const prefixed = text.match(/\b(?:year|yr)\s+([1-6]|one|two|three|four|five|six|first|second|third|fourth|fifth|sixth)\b/);
-    if (prefixed) return NUM_TO_YEAR[prefixed[1]];
-
-    const suffixed = text.match(new RegExp(`\\b([1-6]|${ORDINALS})\\s*(?:year|yr)\\b`));
-    if (suffixed) {
-      const stripped = suffixed[1].replace(/(st|nd|rd|th)$/, "");
-      return NUM_TO_YEAR[stripped] ?? NUM_TO_YEAR[suffixed[1]];
-    }
-
-    // Roman numerals are common on course codes ("BBA II"). Requiring an
-    // all-caps programme code in front — checked case-sensitively, so it can't
-    // fire on the word "i" or on "Part II" of a book title.
-    const roman = raw.match(/\b[A-Z]{2,6}\s+(I|II|III|IV|V|VI)\b/);
-    if (roman) {
-      const map: Record<string, string> = {
-        I: "Year 1",
-        II: "Year 2",
-        III: "Year 3",
-        IV: "Year 4",
-        V: "Year 5",
-        VI: "Year 6",
-      };
-      return map[roman[1]];
-    }
-    // "Year II" spelled out.
-    const romanYear = text.match(/\b(?:year|yr)\s+(i|ii|iii|iv|v|vi)\b/);
-    if (romanYear) {
-      const map: Record<string, string> = {
-        i: "Year 1",
-        ii: "Year 2",
-        iii: "Year 3",
-        iv: "Year 4",
-        v: "Year 5",
-        vi: "Year 6",
-      };
-      return map[romanYear[1]];
-    }
-
-    // A year digit trailing a programme code: "BMLS 2", "BCS 3".
-    const codeSuffix = raw.match(/\b[A-Z]{2,6}\s*([1-6])\b/);
-    if (codeSuffix) return NUM_TO_YEAR[codeSuffix[1]];
-  }
-  return undefined;
-}
-
-/**
- * The year a document should be filed under, or undefined when unknown.
- * `explicit` is what the uploader chose; `uploaderYear` is their profile;
- * the title/description are the last resort.
+ * The year a document is filed under, or undefined when nobody has said.
+ * The uploader's own year stands in when they did not pick one at upload.
  */
 export function resolveDocumentYear(
   explicit: string | null | undefined,
   uploaderYear: string | null | undefined,
-  title?: string | null,
-  description?: string | null,
 ): string | undefined {
-  return (
-    normalizeStudyYear(explicit) ??
-    normalizeStudyYear(uploaderYear) ??
-    inferStudyYearFromText(title, description)
-  );
+  return normalizeStudyYear(explicit) ?? normalizeStudyYear(uploaderYear);
 }
 
 /**
  * Does this document belong in a member's year?
  *
- * Unknown document year matches everyone — see the note at the top of the file.
- * A member who has not set their own year also matches everything, so an
- * incomplete profile never produces an empty shelf.
+ * Unknown document year matches everyone, and so does a member who has not set
+ * their own year — an incomplete profile must never produce an empty shelf.
  */
 export function matchesMemberYear(
   documentYear: string | null | undefined,
