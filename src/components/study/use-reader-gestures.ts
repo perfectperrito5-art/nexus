@@ -33,6 +33,17 @@ interface UseReaderGesturesOptions {
   clampZoom: (zoom: number) => number;
   isDrawMode: () => boolean;
   onDoubleTap?: () => void;
+  /**
+   * Optional live preview channel, receiving the in-progress zoom (and null on
+   * release). A reader that implements this writes the *same* style its commit
+   * uses, rather than faking it with a transform.
+   *
+   * That distinction is the whole ballgame on release: a transform clears back
+   * to the pre-pinch size for a frame, so the page visibly shrinks while the
+   * percentage already shows the new zoom. A same-channel preview clears back to
+   * the value React is about to commit, so there is nothing to snap away from.
+   */
+  onZoomPreview?: (zoom: number | null) => void;
 }
 
 export function useReaderGestures(opts: UseReaderGesturesOptions) {
@@ -92,14 +103,18 @@ export function useReaderGestures(opts: UseReaderGesturesOptions) {
 
     const endPinch = (committed: number) => {
       host.style.touchAction = "pan-y";
+      const next = live.current.clampZoom(committed);
+      if (Math.abs(next - live.current.zoom) > 0.005) live.current.onZoom(next);
+      // Drop the preview AFTER the commit is queued. With a same-channel
+      // preview the worst case is one frame at the value we are committing to,
+      // rather than a visible snap back to the old size.
+      if (live.current.onZoomPreview) live.current.onZoomPreview(null);
       const el = pageEl();
       if (el) {
         el.style.transform = "";
         el.style.transformOrigin = "";
         el.style.transition = "";
       }
-      const next = live.current.clampZoom(committed);
-      if (Math.abs(next - live.current.zoom) > 0.005) live.current.onZoom(next);
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -117,7 +132,7 @@ export function useReaderGestures(opts: UseReaderGesturesOptions) {
         const fx = (a.x + b.x) / 2;
         const fy = (a.y + b.y) / 2;
         const el = pageEl();
-        if (el) {
+        if (el && !live.current.onZoomPreview) {
           const r = el.getBoundingClientRect();
           el.style.transition = "none";
           el.style.transformOrigin = `${fx - r.left}px ${fy - r.top}px`;
@@ -151,8 +166,13 @@ export function useReaderGestures(opts: UseReaderGesturesOptions) {
         const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
         const ratio = dist / pinchStartDist;
         pinchZoomNow = live.current.clampZoom(pinchStartZoom * ratio);
-        const el = pageEl();
-        if (el) el.style.transform = `scale(${pinchZoomNow / pinchStartZoom})`;
+        const preview = live.current.onZoomPreview;
+        if (preview) {
+          preview(pinchZoomNow);
+        } else {
+          const el = pageEl();
+          if (el) el.style.transform = `scale(${pinchZoomNow / pinchStartZoom})`;
+        }
         return;
       }
       if (mode !== "swipe") return;
