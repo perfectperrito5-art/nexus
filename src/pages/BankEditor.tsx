@@ -33,7 +33,6 @@ import { useMutation, useQuery } from "convex/react";
 import { ArrowDown } from "@phosphor-icons/react/dist/csr/ArrowDown";
 import { ArrowUp } from "@phosphor-icons/react/dist/csr/ArrowUp";
 import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
@@ -512,7 +511,7 @@ export default function BankEditor() {
           {/* ===== Footer actions ===== */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Eye className="size-3.5" />
+              <EyeIcon className="size-3.5" />
               {editing && ownerName ? `Authored by ${ownerName} · ` : ""}
               {questions.length} question{questions.length === 1 ? "" : "s"} ready
             </div>

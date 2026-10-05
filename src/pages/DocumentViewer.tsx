@@ -26,7 +26,6 @@ import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
@@ -346,7 +345,7 @@ export default function DocumentViewer() {
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
-              <Eye className="size-3.5" /> {doc.views} views
+              {doc.views} views
             </span>
             <span className="flex items-center gap-1">
               <FileText className="size-3.5" /> {formatBytes(doc.fileSize)}

@@ -38,7 +38,6 @@ import { useEffect, useMemo, useState } from "react";
 import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
@@ -175,7 +174,7 @@ export default function Profile() {
     { label: "Approved", value: stats?.approved ?? 0, icon: SealCheck, tint: "text-emerald-500" },
     { label: "Question banks", value: myBanks?.length ?? 0, icon: GraduationCap, tint: "text-accent" },
     { label: "Saved", value: stats?.saved ?? 0, icon: BookmarkSimple, tint: "text-sky-500" },
-    { label: "Views received", value: stats?.viewsReceived ?? 0, icon: Eye, tint: "text-violet-500" },
+    { label: "Library", value: stats?.saved ?? 0, icon: BookmarkSimple, tint: "text-sky-500" },
   ];
 
   return (

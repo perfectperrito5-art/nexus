@@ -516,6 +516,79 @@ body::before {
   opacity: 1;
 }
 
+/* --------------------------------------------------------------------------
+   COVER IMAGE — the file's own rendered page, shown as the document's face on
+   Home shelves. Option 1 of the cover plan: the cover is the stored file itself
+   (already the image the reader renders), so every live document has a cover
+   today. Upgrade path (uploader-recommended page) is a future field.
+
+   The card splits into a cover column and a details column. On desktop they sit
+   side by side (image-left is the stronger scan direction); on mobile they stack
+   with the cover on top so the seam survives as the card's top-right corner.
+
+   The seam is a soft corner gradient at the image's top-right, tinted by the
+   theme so the two halves read as one surface instead of two pasted boxes.
+   -------------------------------------------------------------------------- */
+
+.doc-cover {
+  position: relative;
+  overflow: hidden;
+  /* Don't stretch the image past its pixels — leave its own aspect. */
+  background: var(--card);
+}
+.doc-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Soft blur that fades in as the image resolves — a quiet hint, not a flash.
+   Reasonable sizes so the placeholder holds the real card shape on data.
+   Note: `object-fit: cover` already keeps the source image perfectly sharp;
+   this blur sits on top of it, not the source. */
+.doc-cover img.nexus-blurred {
+  filter: blur(.45px) saturate(.5);
+  transition: filter .5s ease, opacity .5s ease;
+  opacity: 0;
+}
+.doc-cover img.nexus-blurred.nexus-sharp {
+  filter: blur(0) saturate(1);
+  opacity: 1;
+}
+
+/* Cover placeholder when the stored image is missing (shouldn't happen on live
+   docs, but defensive — keep the silhouette and the category identity). */
+.doc-cover-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--muted) 55%, var(--primary) 6%);
+}
+
+/* Seam: a soft corner fade where the cover meets the details. Rendered as a
+   small gradient wedge whose own overlay inherits the theme's base so the join
+   never clashes with the image or the text. On desktop the wedge sits in the
+   top-right corner of the cover column; on mobile it stays at the card's
+   top-right corner. The wedge is cleaner than a hard rule — there is no line
+   to maintain, just an easing colour. */
+.doc-seam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top right,
+    transparent 50%,
+    color-mix(in srgb, var(--card) 65%, transparent) 64% 80%,
+    color-mix(in srgb, var(--card) 95%, transparent) 76% 100%
+  );
+}
+
+
 /* Thin scrollbars that match the theme */
 * {
   scrollbar-width: thin;

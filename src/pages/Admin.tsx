@@ -62,7 +62,6 @@ import { Prohibit } from "@phosphor-icons/react/dist/csr/Prohibit";
 import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { CrownSimple } from "@phosphor-icons/react/dist/csr/CrownSimple";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
 import { FileX } from "@phosphor-icons/react/dist/csr/FileX";
 import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
@@ -217,7 +216,7 @@ function OverviewTab() {
   const cards = [
     { label: "Members", value: t.users, sub: `${t.approvedUsers} approved · ${t.pendingUsers} pending`, icon: Users, color: chart1 },
     { label: "Documents", value: t.documents, sub: `${t.approvedDocs} live · ${t.pendingDocs} pending`, icon: BookOpen, color: chart2 },
-    { label: "Total views", value: t.views, sub: "across all documents", icon: Eye, color: chart3 },
+    { label: "Total reads", value: t.views, sub: "across all documents", icon: Eye, color: chart3 },
     { label: "Books saves", value: t.saves, sub: "offline-ready saves", icon: UserCheck, color: chart4 },
     {
       label: "Revenue (month)",

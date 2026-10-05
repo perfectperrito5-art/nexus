@@ -7,7 +7,6 @@ import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { timeAgo } from "@/lib/constants";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
@@ -137,7 +136,7 @@ export default function QuestionBanks() {
                   <BookmarkSimple className="size-3" /> {bank.saveCount}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Eye className="size-3" /> {bank.views}
+                  {bank.views}
                 </span>
               </div>
               <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground">

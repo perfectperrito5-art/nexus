@@ -13,7 +13,6 @@ import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
-import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { Link } from "@phosphor-icons/react/dist/csr/Link";
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
@@ -222,7 +221,7 @@ export default function BankViewer() {
               <CheckCircle className="size-3.5" /> {questions.length} questions
             </span>
             <span className="flex items-center gap-1">
-              <Eye className="size-3.5" /> {bank.views} views
+              {bank.views} views
             </span>
             <span className="flex items-center gap-1">
               <BookmarkSimple className="size-3.5" /> {bank.saveCount} saved

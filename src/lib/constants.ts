@@ -92,11 +92,20 @@ export const CATEGORIES: {
 ];
 
 export function categoryMeta(value: string) {
+  const found = CATEGORIES.find((c) => c.value === value);
   return (
-    CATEGORIES.find((c) => c.value === value) ?? {
+    found ?? {
       ...CATEGORIES[3],
       label: "File",
     }
+  );
+}
+
+/** Short, display-friendly label for a document's kind: Past Papers, Reference
+    Books, Lecture Notes or Other. Used on the cover card's kind stamp. */
+export function fileKindLabel(value: string) {
+  return (
+    CATEGORIES.find((c) => c.value === value)?.label ?? "Other"
   );
 }
 
