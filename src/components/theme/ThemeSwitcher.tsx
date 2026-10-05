@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { THEMES } from "@/lib/constants";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
-import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { useTheme } from "./ThemeProvider";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ export function ThemeSwitcher({
           title="Theme"
           className={triggerClassName}
         >
-          <Palette className="size-[26px]" />
+          <NexusIcon name="theme" size={26} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

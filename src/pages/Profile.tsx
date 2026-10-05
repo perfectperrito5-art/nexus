@@ -1,6 +1,7 @@
 import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { BadgeChip } from "@/components/BadgeChip";
 import { ProfileSkeleton } from "@/components/skeletons";
+import { NexusIcon } from "@/components/icons/NexusIcon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import {
   AlertDialog,
@@ -42,7 +43,7 @@ import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
-import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
+
 import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
@@ -351,7 +352,7 @@ export default function Profile() {
           <Card className="paper-card shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-lg">
-                <Palette className="size-5 text-primary" /> Notebook theme
+                <NexusIcon name="theme" size={20} className="text-primary" /> Notebook theme
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
