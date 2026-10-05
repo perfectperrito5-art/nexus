@@ -70,6 +70,13 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     zoom,
     onFlip: () => {},
     onZoom: setZoomRaw,
+    // Same channel as the commit (font-size), so releasing the pinch clears to
+    // the committed zoom rather than snapping back a frame first.
+    onZoomPreview: (z) => {
+      const el = containerRef.current;
+      if (!el) return;
+      el.style.fontSize = z === null ? "" : `${Math.round(15 * z)}px`;
+    },
     clampZoom,
     isDrawMode: () => false,
     onDoubleTap: toggle,
