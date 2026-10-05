@@ -483,7 +483,7 @@ function ShelfSkeleton({ count = 5 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="paper-card flex h-[13rem] w-[300px] flex-col overflow-hidden md:flex-row sm:w-[400px]"
+          className="paper-card flex h-[13rem] w-[19rem] flex-col overflow-hidden sm:w-[22rem] md:flex-row"
         >
           <div className="doc-cover opacity-60" />
           <div className="flex flex-1 flex-col px-4 py-3.5">

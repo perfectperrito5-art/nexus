@@ -106,6 +106,7 @@ export function NexusIcon({
   className,
   size = 24,
   active = false,
+  style,
 }: {
   name: NexusIconName;
   className?: string;
@@ -116,6 +117,8 @@ export function NexusIcon({
    * lift so the cue is never colour alone.
    */
   active?: boolean;
+  /** Escape hatch for the rare call site that must paint a specific colour. */
+  style?: React.CSSProperties;
 }) {
   const { icon, ink } = REGISTRY[name];
   return (
@@ -124,7 +127,7 @@ export function NexusIcon({
       width={size}
       height={size}
       className={cn("nexus-icon shrink-0", className)}
-      style={active ? { scale: "1.06" } : undefined}
+      style={{ ...(active ? { scale: "1.06" } : null), ...style }}
       aria-hidden="true"
       focusable="false"
       dangerouslySetInnerHTML={{ __html: icon.body }}

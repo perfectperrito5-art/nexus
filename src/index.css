@@ -47,6 +47,8 @@
    every surface radius in Nexus. */
 :root {
   --arch: 18px 18px 8px 8px;
+  --arch-sm: 12px 12px 6px 6px;
+  --arch-xs: 9px 9px 4px 4px;
 }
 
 /* Fonts: Fraunces (academic serif) for headings, DM Sans for UI, Caveat for annotations */
@@ -383,6 +385,17 @@ body::before {
   border-radius: var(--arch);
 }
 
+/* Smaller arch scales for the small clickable enclosures that dot the app —
+   the bell, the theme trigger, the avatar, an icon button. The arch reads at
+   this size too; it is the signature, and a rounded rect or a circle sitting
+   next to an arch card is exactly the inconsistency we are removing. */
+.arch-sm {
+  border-radius: var(--arch-sm);
+}
+.arch-xs {
+  border-radius: var(--arch-xs);
+}
+
 /* Keyline glow on hover — a gold-tinted lift, not a generic dim */
 .arch-hover {
   transition:
@@ -506,9 +519,9 @@ body::before {
    Painted in the category's own colour (meta.color), so the eye can sort by
    category without reading a word. */
 .card-tab {
-  height: 3px;
+  height: 2px;
   flex: none;
-  opacity: 0.75;
+  opacity: 0.7;
   transition: opacity 0.2s ease;
 }
 .paper-card:hover .card-tab,

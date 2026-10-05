@@ -82,7 +82,7 @@ export function DocumentCard({
         variant === "rail"
           ? "paper-card group h-full w-[248px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[272px]"
           : variant === "cover"
-            ? "paper-card group h-full w-[300px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[400px]"
+            ? "paper-card group h-[13rem] w-[19rem] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[22rem]"
             : "paper-card group h-full cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5"
       }
       onClick={() => navigate(`/doc/${doc._id}`)}
@@ -193,7 +193,7 @@ function CoverCardBody({
         <Button
           variant="ghost"
           size="icon"
-          className="absolute right-1 top-1 size-7 shrink-0 bg-card/70 text-foreground/70 backdrop-blur-[2px] hover:text-primary focus-visible:opacity-100"
+          className="arch-xs absolute right-1 top-1 size-7 shrink-0 bg-card/70 text-foreground/70 backdrop-blur-[2px] hover:text-primary focus-visible:opacity-100"
           onClick={handleShare}
           aria-label={`Share ${doc.title}`}
         >
@@ -213,7 +213,7 @@ function CoverCardBody({
           and everything else runs to the edges. Detail is progressively dropped
           as the card narrows rather than being squeezed — the title and the meta
           row are the last things standing. */}
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-3.5">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-4 py-3.5">
         <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
           {doc.title}
         </h3>
@@ -231,17 +231,21 @@ function CoverCardBody({
           </p>
         )}
 
-        {/* Meta row — uploader + badge, time, saves, file size. (No views.)
-            Layout mirror of the non-cover card so it still reads the same
-            across shelves. */}
-        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2.5 text-[11px] text-muted-foreground/80">
+        {/* ===== Attribution, then the plain numbers =====
+            Two short rows that sit directly under the description rather than
+            being pushed to the floor: the reader should never have to hunt for
+            who sent it or how big it is. */}
+        <div className="mt-3 flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground/80">
           {doc.uploader && (
             <>
-              <span className="font-medium text-foreground/80">{doc.uploader.name}</span>
-              <span className="text-muted-foreground/40">·</span>
+              <span className="truncate font-medium text-foreground/80">
+                {doc.uploader.name}
+              </span>
               <BadgeChip badge={doc.uploader.badge} customBadge={doc.uploader.customBadge} />
             </>
           )}
+        </div>
+        <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-muted-foreground/70">
           <span>{timeAgo(doc.createdAt)}</span>
           <span className="text-muted-foreground/40">·</span>
           <span>{fileMissing ? "no file" : formatBytes(doc.fileSize)}</span>
@@ -252,7 +256,8 @@ function CoverCardBody({
             </>
           )}
         </div>
-      </div>
+
+        </div>
 
       {/* Admin-only trailing controls ride at the foot of the details column. */}
       {showStatus && trailing && (
@@ -354,13 +359,11 @@ function NonCoverBody({
     category-tinted, so the fallback never fights a real image. */
 function NexusCoverFallback({ kind, meta }: { kind: string; meta: ReturnType<typeof categoryMeta> }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center">
-      <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl shadow-inner"
-        style={{ backgroundColor: meta.color + "33", color: meta.color }}
-      >
-        <NexusIcon name={meta.nexusIcon} size={22} />
-      </span>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-2 text-center">
+      {/* The glyph stands on its own — no plate, no ring. The ruled paper
+          behind it is already the container; a second box inside a box is the
+          boundary clutter we just removed everywhere else. */}
+      <NexusIcon name={meta.nexusIcon} size={34} style={{ color: meta.color }} />
       <span
         className="line-clamp-2 font-serif text-[13px] font-semibold leading-tight"
         style={{ color: meta.color }}

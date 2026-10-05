@@ -31,7 +31,7 @@ export function ThemeSwitcher({
           size="icon"
           aria-label="Change theme"
           title="Theme"
-          className={triggerClassName}
+          className={cn("arch-sm", triggerClassName)}
         >
           <NexusIcon name="theme" size={26} />
         </Button>

@@ -262,7 +262,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         )}
       >
         <NotificationBell size={26} />
-        <ThemeSwitcher triggerClassName="size-12 bg-transparent shadow-none hover:bg-transparent focus-visible:bg-transparent" />
+        <ThemeSwitcher triggerClassName="arch-sm size-12 bg-transparent shadow-none hover:bg-sidebar-accent/50 focus-visible:bg-transparent" />
       </div>
 
       {/* ===== Mobile top bar ===== */}
@@ -427,7 +427,7 @@ function NotificationBell({ size = 22 }: { size?: number }) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative bg-transparent shadow-none outline-none hover:bg-transparent hover:text-foreground focus-visible:bg-transparent"
+          className="arch-sm relative bg-transparent shadow-none outline-none hover:bg-sidebar-accent/50 hover:text-foreground focus-visible:bg-transparent"
           aria-label="Notifications"
         >
           <span className="nexus-ico-host flex items-center">
@@ -522,9 +522,9 @@ function UserMenu({
             type="button"
             aria-label="Account menu"
             title={name}
-            className="flex size-12 items-center justify-center rounded-full transition-colors hover:bg-sidebar-accent/60"
+            className="arch-sm flex size-12 items-center justify-center transition-colors hover:bg-sidebar-accent/60"
           >
-            <span className="flex size-11 items-center justify-center rounded-full bg-sidebar-primary/12 font-semibold text-sidebar-primary ring-1 ring-sidebar-ring/25">
+            <span className="arch-sm flex size-11 items-center justify-center bg-sidebar-primary/12 font-semibold text-sidebar-primary ring-1 ring-sidebar-ring/25">
               {initials(name)}
             </span>
           </button>
@@ -548,7 +548,7 @@ function UserMenu({
           type="button"
           className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-sidebar-accent/60"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary/10 font-semibold text-sidebar-primary">
+          <span className="arch-xs flex size-9 shrink-0 items-center justify-center bg-sidebar-primary/10 font-semibold text-sidebar-primary">
             {initials(name)}
           </span>
           <span className="min-w-0 flex-1">
