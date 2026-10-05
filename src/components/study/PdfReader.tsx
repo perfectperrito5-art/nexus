@@ -2,6 +2,7 @@ import { softBg, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
 import { useReaderGestures } from "./use-reader-gestures";
+import { clampZoom, useZoomState } from "./use-zoom";
 import { Button } from "@/components/ui/button";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -45,13 +46,7 @@ const PEN_COLORS = [
   { value: "#60a5fa", label: "Sky" },
   { value: "#34d399", label: "Mint" },
 ];
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 3;
 const HOST_PADDING = 32; // p-4 on both sides of the scroll host
-
-function clampZoom(z: number) {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
-}
 
 function loadStrokes(documentId: string): PageStrokes {
   try {
@@ -85,7 +80,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(true);
-  const [zoom, setZoom] = useState(1);
+  const { zoom, setZoom, setZoomRaw } = useZoomState();
   const [pageInput, setPageInput] = useState(String(page));
   const [drawMode, setDrawMode] = useState(false);
   const [penColor, setPenColor] = useState(PEN_COLORS[0].value);
@@ -474,12 +469,12 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     pageCount: numPages,
     onFlip: (dir) => goTo(page + dir),
     zoom,
-    onZoom: setZoom,
+    onZoom: setZoomRaw,
     clampZoom,
     isDrawMode: () => drawModeRef.current,
     onDoubleTap: () => {
       if (!drawModeRef.current) {
-        setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1));
+        setZoom(Math.abs(zoom - 1) < 0.02 ? 2 : 1);
       }
     },
   });
@@ -568,12 +563,12 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         case "+":
         case "=":
           e.preventDefault();
-          setZoom((z) => clampZoom(z + 0.15));
+          setZoom(zoom + 0.1);
           break;
         case "-":
         case "_":
           e.preventDefault();
-          setZoom((z) => clampZoom(z - 0.15));
+          setZoom(zoom - 0.1);
           break;
         case "0":
           e.preventDefault();
@@ -724,7 +719,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             variant="ghost"
             size="icon-sm"
             disabled={!pdf}
-            onClick={() => setZoom((z) => clampZoom(z - 0.15))}
+            onClick={() => setZoom(zoom - 0.1)}
             aria-label="Zoom out"
           >
             <MagnifyingGlassMinus className="size-4" />
@@ -737,7 +732,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             variant="ghost"
             size="icon-sm"
             disabled={!pdf}
-            onClick={() => setZoom((z) => clampZoom(z + 0.15))}
+            onClick={() => setZoom(zoom + 0.1)}
             aria-label="Zoom in"
           >
             <MagnifyingGlassPlus className="size-4" />

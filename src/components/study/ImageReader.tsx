@@ -1,4 +1,5 @@
 import { useReaderGestures } from "./use-reader-gestures";
+import { clampZoom, useZoomState } from "./use-zoom";
 import { Button } from "@/components/ui/button";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
@@ -11,12 +12,6 @@ import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGl
 import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 4;
-
-function clampZoom(z: number) {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
-}
 
 /** One page of a photo document: its storage URL + the fetched bytes. */
 export interface ImagePage {
@@ -43,7 +38,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const { zoom, setZoom, setZoomRaw, isEased } = useZoomState();
   // The current page's object URL, keyed by page so a flipped page can never
   // briefly show the previous page's photo while its blob is still arriving.
   const [blobUrl, setBlobUrl] = useState<{ key: string; url: string } | null>(null);
@@ -159,10 +154,10 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
     pageCount: numPages,
     onFlip: (dir) => goTo(page + dir),
     zoom,
-    onZoom: setZoom,
+    onZoom: setZoomRaw,
     clampZoom,
     isDrawMode: () => false,
-    onDoubleTap: () => setZoom((z) => clampZoom(Math.abs(z - 1) < 0.02 ? 1.8 : 1)),
+    onDoubleTap: () => setZoom(Math.abs(zoom - 1) < 0.02 ? 2 : 1),
   });
 
   // Keyboard navigation: arrows flip, House/End jump, +/- zoom, 0 resets, F
@@ -195,12 +190,12 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
         case "+":
         case "=":
           e.preventDefault();
-          setZoom((z) => clampZoom(z + 0.15));
+          setZoom(zoom + 0.1);
           break;
         case "-":
         case "_":
           e.preventDefault();
-          setZoom((z) => clampZoom(z - 0.15));
+          setZoom(zoom - 0.1);
           break;
         case "0":
           e.preventDefault();
@@ -326,7 +321,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             type="button"
             variant="ghost"
             size="icon-sm"
-            onClick={() => setZoom((z) => clampZoom(z - 0.15))}
+            onClick={() => setZoom(zoom - 0.1)}
             aria-label="Zoom out"
           >
             <MagnifyingGlassMinus className="size-4" />
@@ -338,7 +333,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             type="button"
             variant="ghost"
             size="icon-sm"
-            onClick={() => setZoom((z) => clampZoom(z + 0.15))}
+            onClick={() => setZoom(zoom + 0.1)}
             aria-label="Zoom in"
           >
             <MagnifyingGlassPlus className="size-4" />
@@ -378,7 +373,13 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             }
             draggable={false}
             className="nexus-img-page block"
-            style={{ width: `${displayW}px`, height: "auto" }}
+            style={{
+              width: `${displayW}px`,
+              height: "auto",
+              // Direct pinch must track the fingers with no lag, so the
+              // transition only arms for control/keyboard-driven changes.
+              transition: isEased ? "width .18s ease-out" : "none",
+            }}
             alt={`Page ${page} of ${numPages}`}
           />
         )}

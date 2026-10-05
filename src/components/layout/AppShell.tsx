@@ -102,14 +102,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const [contentZoom, setContentZoom] = useState(1);
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches === false) return;
-    const clamp = (z: number) => Math.min(2, Math.max(0.75, Math.round(z * 20) / 20));
+    const clamp = (z: number) => Math.min(2, Math.max(0.75, Math.round(z * 100) / 100));
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       // Only the content column zooms — over the sidebar the browser's
       // native page zoom still applies.
       if (!contentRef.current?.contains(e.target as Node)) return;
       e.preventDefault();
-      setContentZoom((z) => clamp(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+      setContentZoom((z) => clamp(z * (e.deltaY < 0 ? 1.05 : 1 / 1.05)));
     };
     document.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -124,6 +124,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
     const onTouchStart = (e: TouchEvent) => {
       // The PDF reader manages its own pinch — never double-zoom there.
       const t = e.target as HTMLElement;
+      // Any reader that owns its zoom handles the pinch itself. Text and Word
+      // documents only started doing so once they grew real zoom support —
+      // before that this guard let a page-level pinch fight them.
       if (t.closest(".nexus-pdf-host, .nexus-reader-root")) {
         dist = 0;
         return;
@@ -138,7 +141,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       e.preventDefault();
       const [a, b] = [e.touches[0], e.touches[1]];
       const next = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      setContentZoom((z) => Math.min(2, Math.max(0.75, Math.round(z * (next / dist) * 20) / 20)));
+      setContentZoom((z) => Math.min(2, Math.max(0.75, Math.round(z * (next / dist) * 100) / 100)));
       dist = next;
     };
     const onTouchEnd = () => {
@@ -156,6 +159,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const resetZoom = () => {
     setContentZoom(1);
   };
+
+  // Zoom is a gesture over one page, not a preference. Without this a member
+  // who pinch-zooms Search lands on Home still zoomed with no visible control
+  // to undo it, and the layout stays in whatever reflow that scale caused.
+  useEffect(() => {
+    setContentZoom(1);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!user || didEnsure.current || !online) return;

@@ -4,6 +4,8 @@ import { useAnnotations } from "./use-annotations";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useReaderGestures } from "./use-reader-gestures";
+import { clampZoom, useZoomState } from "./use-zoom";
 
 const MAX_RENDER_CHARS = 1_500_000;
 
@@ -17,6 +19,16 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
   const [text, setText] = useState<string | null>(null);
+  const {
+    zoom,
+    setZoom,
+    setZoomRaw,
+    isEased,
+    zoomIn,
+    zoomOut,
+    reset,
+    toggle,
+  } = useZoomState();
 
   useEffect(() => {
     let alive = true;
@@ -46,6 +58,22 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     document.addEventListener("scroll", clear, true);
     return () => document.removeEventListener("scroll", clear, true);
   }, []);
+
+  // Text and Word documents get the same direct manipulation as PDF and images:
+  // pinch, double-tap and keyboard. A document is a single page, so swipes have
+  // nothing to flip and page turning is a no-op — the gesture space belongs to
+  // zoom and to the text selection above it.
+  useReaderGestures({
+    hostRef: containerRef,
+    page: 1,
+    pageCount: 1,
+    zoom,
+    onFlip: () => {},
+    onZoom: setZoomRaw,
+    clampZoom,
+    isDrawMode: () => false,
+    onDoubleTap: toggle,
+  });
 
   if (text === null) {
     return (
@@ -99,14 +127,43 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
   };
 
   return (
-    <div className="paper-card relative overflow-hidden">
+    <div className="paper-card nexus-reader-root relative overflow-hidden">
+      {/* Zoom strip — the same affordance the PDF and image readers carry, so
+          a Word document is not the one format you cannot get closer in. */}
+      <div className="flex items-center justify-end gap-1 border-b border-border px-2 py-1.5">
+        <ZoomButton label="Zoom out" onClick={zoomOut} disabled={zoom <= 0.5}>
+          −
+        </ZoomButton>
+        <button
+          type="button"
+          onClick={reset}
+          title="Reset to 100% (or double-tap the text)"
+          className="min-w-[3.5rem] rounded-md px-1.5 py-1 text-xs tabular-nums text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <ZoomButton label="Zoom in" onClick={zoomIn} disabled={zoom >= 5}>
+          +
+        </ZoomButton>
+      </div>
+
       <div
         ref={containerRef}
-        className="max-h-[75vh] overflow-y-auto bg-white px-6 py-6 text-[15px] leading-7 text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200 sm:px-10"
+        className="max-h-[75vh] overflow-y-auto bg-white px-6 py-6 leading-7 text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200 sm:px-10"
         onMouseUp={handleMouseUp}
-        style={{ userSelect: "text", whiteSpace: "pre-wrap", wordBreak: "break-word" }}
+        style={{
+          userSelect: "text",
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-word",
+          // Zoom scales the type itself rather than applying a CSS transform, so
+          // the text reflows and stays selectable and highlightable at any size.
+          fontSize: `${Math.round(15 * zoom)}px`,
+          transition: isEased ? "font-size .18s ease-out" : "none",
+        }}
       >
-        {renderHighlightedText(text, ranges)}
+        <div className="mx-auto max-w-[68ch]">
+          {renderHighlightedText(text, ranges)}
+        </div>
       </div>
 
       {sel && (
@@ -132,5 +189,28 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
         </div>
       )}
     </div>
+  );
+}
+function ZoomButton({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="flex size-7 items-center justify-center rounded-md text-base leading-none text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+    >
+      {children}
+    </button>
   );
 }
