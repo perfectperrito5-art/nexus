@@ -623,7 +623,7 @@ function QuizSummary({
   const pct = score.total > 0 ? Math.round((score.correct / score.total) * 100) : 0;
   const message =
     pct >= 80
-      ? "Outstanding! You know this material cold."
+      ? "Outstanding! You know this material cold. 🔥"
       : pct >= 50
         ? "Solid effort — review the ones you missed and go again."
         : "Every attempt counts. Read the bank again, then retry.";

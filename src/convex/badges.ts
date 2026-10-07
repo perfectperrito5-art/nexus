@@ -45,15 +45,11 @@ export const createBadge = mutation({
   handler: async (ctx, args) => {
     const admin = await getCurrentUser(ctx);
     requireAdmin(admin);
-    // The badge's mark is the admin's own symbol — fail closed on an empty
-    // field rather than planting a default one behind their back.
-    const emoji = args.emoji.trim().slice(0, 8);
-    if (!emoji) throw new Error("Choose a symbol for this badge");
     const name = args.name.trim().slice(0, 40);
     if (name.length < 2) throw new Error("Badge name must be at least 2 characters");
     const id = await ctx.db.insert("badges", {
       name,
-      emoji,
+      emoji: args.emoji.trim().slice(0, 8) || "🏅",
       description: args.description.trim().slice(0, 200),
       criteria: args.criteria.trim().slice(0, 200),
       color: /^#[0-9a-fA-F]{6}$/.test(args.color.trim()) ? args.color.trim() : "#b45309",
@@ -106,9 +102,7 @@ export const awardBadge = mutation({
     await notifyUser(ctx, {
       userId: args.userId,
       kind: "badge",
-      title: badge.emoji
-        ? `You earned a badge: ${badge.emoji} ${badge.name}`
-        : `You earned a badge: ${badge.name}`,
+      title: `You earned a badge: ${badge.emoji} ${badge.name}`,
       body: badge.description,
       link: "/profile",
     });

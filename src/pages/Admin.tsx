@@ -400,7 +400,7 @@ function UserApprovals() {
       {!pending ? (
         <CardLoader />
       ) : pending.length === 0 ? (
-        <EmptyNote text="No pending accounts — everyone is in." />
+        <EmptyNote text="No pending accounts — everyone is in. 🎉" />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {pending.map((u) => (
@@ -1003,7 +1003,7 @@ function BadgesTab() {
   const revokeBadge = useMutation(api.badges.revokeBadge);
 
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("");
+  const [emoji, setEmoji] = useState("🏅");
   const [description, setDescription] = useState("");
   const [criteria, setCriteria] = useState("");
   const [color, setColor] = useState("#b45309");
@@ -1014,12 +1014,6 @@ function BadgesTab() {
   const handleCreate = async () => {
     setBusy(true);
     try {
-      // A badge's mark is the admin's choice, not an app default — never
-      // silently plant one (empty field is rejected before the create).
-      if (!emoji.trim()) {
-        toast.error("Pick a symbol for this badge");
-        return;
-      }
       await createBadge({ name, emoji, description, criteria, color });
       toast.success(`Badge “${name.trim()}” created`);
       setName("");

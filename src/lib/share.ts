@@ -2,7 +2,7 @@ import { copyText } from "./constants";
 
 /** The social copy that travels with a shared Nexus link. */
 export function shareText(title: string): string {
-  return `Check “${title}” on Nexus — the KIUT study hub.`;
+  return `Check “${title}” on Nexus — KIUT study hub 📚`;
 }
 
 export function nexusUrl(path: string): string {
