@@ -156,7 +156,7 @@ export const adminSetPayment = mutation({
     if (target) {
       const label =
         args.status === "paid"
-          ? "Payment confirmed — full access unlocked 🎉"
+          ? "Payment confirmed — full access unlocked."
           : args.status === "waived"
             ? "Your monthly charge was waived"
             : "Payment status updated";

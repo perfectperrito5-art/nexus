@@ -321,7 +321,7 @@ export default function Upload() {
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {draft.files.length > 1 && (
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                📷 Your {draft.files.length} images/pages are in one document.
+                Your {draft.files.length} images/pages are in one document.
               </p>
             )}
             <div className="sm:col-span-2">
@@ -501,7 +501,7 @@ export default function Upload() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : myUploads.length === 0 ? (
           <div className="paper-card paper-card-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-            You haven&apos;t uploaded anything yet. Your contribution starts here. 📚
+            You haven&apos;t uploaded anything yet. Your contribution starts here.
           </div>
         ) : (
           <div className="flex flex-col gap-3">
