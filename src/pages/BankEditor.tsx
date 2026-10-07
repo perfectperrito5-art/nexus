@@ -327,8 +327,8 @@ export default function BankEditor() {
             {editing ? "Edit question bank" : "Create a question bank"}
           </h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Craft revision questions for your course — multiple choice, true/false,
-            fill-in-the-blank, short answers or essays — style them with a font
+            Craft revision questions for your course : multiple choice, true/false,
+            fill-in-the-blank, short answers or essays : style them with a font
             and paper, then publish so the whole campus can revise.
           </p>
         </div>
@@ -362,7 +362,7 @@ export default function BankEditor() {
                   id="qb-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Data Structures — Midterm Revision"
+                  placeholder="e.g. Data Structures : Midterm Revision"
                   className="mt-1.5"
                 />
               </div>
@@ -406,9 +406,9 @@ export default function BankEditor() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="published">Published — anyone can find it</SelectItem>
-                    <SelectItem value="shared">Shared — only people with the link</SelectItem>
-                    <SelectItem value="private">Private — just me</SelectItem>
+                    <SelectItem value="published">Published : anyone can find it</SelectItem>
+                    <SelectItem value="shared">Shared : only people with the link</SelectItem>
+                    <SelectItem value="private">Private : just me</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -491,7 +491,7 @@ export default function BankEditor() {
             <CardContent className="flex flex-col gap-4">
               {questions.length === 0 && (
                 <div className="rounded-xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                  No questions yet — add your first one above. You can mix any
+                  No questions yet : add your first one above. You can mix any
                   question types in one bank, just like a real exam paper.
                 </div>
               )}
@@ -719,7 +719,7 @@ function QuestionCard({
           <Textarea
             value={q.guidingPoints}
             onChange={(e) => onChange({ guidingPoints: e.target.value })}
-            placeholder="Points to guide the writer — structure, key ideas, examples…"
+            placeholder="Points to guide the writer : structure, key ideas, examples…"
             className="mt-1.5 min-h-16"
           />
         </div>

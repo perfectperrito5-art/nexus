@@ -70,7 +70,7 @@ export function SplashGate({ children }: { children: ReactNode }) {
     {
       kicker: "Welcome to",
       title: "Nexus",
-      sub: "Past papers, lecture notes & reference books — read online, saved offline. No downloads, no data worries.",
+      sub: "Past papers, lecture notes & reference books : read online, saved offline. No downloads, no data worries.",
       logo: logo,
       badge: null,
       accent: "var(--primary)",

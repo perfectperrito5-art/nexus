@@ -217,7 +217,7 @@ export default function SearchPage() {
         </div>
       </div>
 
-      {/* Previous searches — the member's own history, one tap to re-run */}
+      {/* Previous searches : the member's own history, one tap to re-run */}
       {history.length > 0 && (
         <section>
           <div className="mb-2 flex items-center justify-between">
@@ -267,13 +267,13 @@ export default function SearchPage() {
         </section>
       )}
 
-      {/* Results — only the documents the member actually searched for */}
+      {/* Results : only the documents the member actually searched for */}
       {!hasActiveSearch ? (
         <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-14 text-center">
           <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
-            Type above — a course code, a book description, a lecturer&apos;s name —  Your searches are kept under “Previous searches” so you can return to them in one tap.
+            Type above : a course code, a book description, a lecturer&apos;s name : Your searches are kept under “Previous searches” so you can return to them in one tap.
           </p>
         </div>
       ) : !docs ? (
@@ -342,7 +342,7 @@ function SearchInput({
         aria-label={placeholders[0]}
         className="peer pl-9"
       />
-      {/* Rotating personalized placeholder — hidden while typing. */}
+      {/* Rotating personalized placeholder : hidden while typing. */}
       {!typed && (
         <RotatingPlaceholder
           placeholders={placeholders}

@@ -56,7 +56,7 @@ export async function enablePush(
   if (pushSupport() !== "supported") {
     throw new Error("This browser doesn't support push notifications.");
   }
-  if (!vapidKey) throw new Error("Push isn't configured yet — try again later.");
+  if (!vapidKey) throw new Error("Push isn't configured yet : try again later.");
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return "denied";

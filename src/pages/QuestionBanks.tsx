@@ -35,7 +35,7 @@ export default function QuestionBanks() {
           </p>
           <h1 className="font-serif text-3xl font-bold tracking-tight">Question banks</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Revision papers written by fellow students and lecturers — multiple
+            Revision papers written by fellow students and lecturers : multiple
             choice, true/false, fill-in-the-blank, short answers and essays.
             Quiz yourself, then author your own for the course.
           </p>
@@ -94,7 +94,7 @@ export default function QuestionBanks() {
           <EmptyHeader>
             <EmptyTitle>No question banks yet</EmptyTitle>
             <EmptyDescription>
-              Revision questions are the fastest way to prepare — write the
+              Revision questions are the fastest way to prepare : write the
               first bank for your course and watch classmates benefit.
             </EmptyDescription>
           </EmptyHeader>
@@ -155,7 +155,7 @@ export default function QuestionBanks() {
 
       {banks !== undefined && banks.length > 0 && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          Tip: question banks never leave Nexus — quiz yourself here, anytime.
+          Tip: question banks never leave Nexus : quiz yourself here, anytime.
         </p>
       )}
     </div>

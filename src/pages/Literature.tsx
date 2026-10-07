@@ -37,8 +37,7 @@ export default function Literature() {
             Where words take flight
           </h2>
           <p className="text-sm leading-7 text-muted-foreground">
-            Nexus v1 is all about <span className="font-semibold text-foreground">Academix</span> —
-            the study side. In v2, the same hub grows a second wing for poetry,
+            Nexus v1 is all about <span className="font-semibold text-foreground">Academix</span> :             the study side. In v2, the same hub grows a second wing for poetry,
             quotations, short stories and novels, written and shared by KIUT
             students.
           </p>
@@ -56,7 +55,7 @@ export default function Literature() {
           </div>
           <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
             <Sparkle className="size-3.5" />
-            Its container is already reserved inside Nexus — same library, same
+            Its container is already reserved inside Nexus : same library, same
             offline reading, new world.
           </p>
           <Button onClick={() => navigate("/home")} className="mt-4">

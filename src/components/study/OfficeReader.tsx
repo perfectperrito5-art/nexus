@@ -52,8 +52,7 @@ export function OfficeReader({ documentId, fileType, blob }: OfficeReaderProps) 
         <FileText className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">Couldn&apos;t read this file</h2>
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
-          Nexus opens Word, PowerPoint and web pages directly in the reader —
-          but this one is password-protected, corrupted, or an older binary
+          Nexus opens Word, PowerPoint and web pages directly in the reader :           but this one is password-protected, corrupted, or an older binary
           format. Re-save it as a PDF or the modern .docx / .pptx format and
           upload it again.
         </p>

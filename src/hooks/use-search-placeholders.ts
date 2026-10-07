@@ -27,7 +27,7 @@ export function useSearchPlaceholders(): string[] {
   return useMemo(() => {
     const generic = [
       "Search past papers, lecturer notes, reference books…",
-      "Try a course code — “BCS 2201”, “DBMS past paper”…",
+      "Try a course code : “BCS 2201”, “DBMS past paper”…",
       "What are you studying today?",
     ];
 
@@ -55,10 +55,10 @@ export function useSearchPlaceholders(): string[] {
 
     const extras: string[] = [];
     for (const t of fresh) {
-      if (t) extras.push(`${trim(t)} — just uploaded`);
+      if (t) extras.push(`${trim(t)} : just uploaded`);
     }
     for (const t of mostViewed) {
-      if (t) extras.push(`${trim(t)} — your coursemates are reading this`);
+      if (t) extras.push(`${trim(t)} : your coursemates are reading this`);
     }
 
     return [...generic, ...extras];

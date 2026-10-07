@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
 /* ==========================================================================
-   NEXUS ICON SET — Iconify components, optically normalised.
+   NEXUS ICON SET : Iconify components, optically normalised.
 
    Icons come from several collections on purpose (heroicons, gala, fluent,
    game-icons, iconoir, bi, hugeicons, clarity, streamline-*). Their native
-   grids differ enormously — bi is 16×16, heroicons 24×24, gala 256×256,
-   game-icons 512×512 — so rendering them all at the same pixel size would make
+   grids differ enormously : bi is 16×16, heroicons 24×24, gala 256×256,
+   game-icons 512×512 : so rendering them all at the same pixel size would make
    some look heavy and others lost inside their own padding.
 
    The fix is the INK table below: each icon's viewBox is set to its *ink*

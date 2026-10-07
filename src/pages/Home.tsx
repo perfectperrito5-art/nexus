@@ -153,7 +153,7 @@ export default function HomePage() {
               )}
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The KIUT study hub by the Digital Club — past papers, lecture notes
+              The KIUT study hub by the Digital Club : past papers, lecture notes
               ,reference books.. Academix
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -205,13 +205,13 @@ export default function HomePage() {
           </p>
           <h2 className="mt-1.5 font-serif text-xl font-bold tracking-tight">
             {myCourseNew.length > 0
-              ? `${newThisWeek.length} new materials hit Academix — ${myCourseNew.length} for ${user?.course}.`
+              ? `${newThisWeek.length} new materials hit Academix : ${myCourseNew.length} for ${user?.course}.`
               : `${newThisWeek.length} new materials landed in Academix this week.`}
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
             {myCourseNew.length > 0
-              ? `Start with “${myCourseNew[0].title}” — fresh for your course, readable online, savable offline.`
-              : "Browse what's fresh below — past papers, notes and books uploaded by fellow members."}
+              ? `Start with “${myCourseNew[0].title}” : fresh for your course, readable online, savable offline.`
+              : "Browse what's fresh below : past papers, notes and books uploaded by fellow members."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => navigate("/search?sort=recent")}>
@@ -319,7 +319,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ===== Categories — navigation, not a shelf, so this stays a grid ===== */}
+      {/* ===== Categories : navigation, not a shelf, so this stays a grid ===== */}
       <section>
         <SectionHead
           title="Browse Academix"
@@ -361,7 +361,7 @@ export default function HomePage() {
             title={
               user?.course ? `Most saved in ${user.course}` : "Most saved across campus"
             }
-            subtitle="What your classmates save the most — usually worth a look."
+            subtitle="What your classmates save the most : usually worth a look."
             action={
               <SeeMore
                 onClick={() => navigate("/search?sort=most-saved")}
@@ -406,7 +406,7 @@ export default function HomePage() {
       <section>
         <SectionHead
           title="New this week"
-          subtitle={`The latest uploads from members — ${newThisWeek.length} this week${
+          subtitle={`The latest uploads from members : ${newThisWeek.length} this week${
             myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""
           }.`}
           action={<SeeMore onClick={() => navigate("/search?sort=recent")} />}
@@ -443,7 +443,7 @@ export default function HomePage() {
               </span>
             </div>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Poetry, quotations, novels and stories — the creative wing of Nexus.
+              Poetry, quotations, novels and stories : the creative wing of Nexus.
               It&apos;s being designed right now, so for v1 all your study energy
               lives in Academix.
             </p>
@@ -478,7 +478,7 @@ export default function HomePage() {
 /** Loading placeholder shaped like the shelf it stands in for, so the page
     does not reflow when the query resolves. */
 /** Loading placeholder shaped like the cover card it stands in for — same split,
-    same breakpoints — so the shelf never reflows when the query resolves. */
+    same breakpoints : so the shelf never reflows when the query resolves. */
 function ShelfSkeleton({ count = 5 }: { count?: number }) {
   return (
     <DocRail label="Loading documents">

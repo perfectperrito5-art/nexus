@@ -193,7 +193,7 @@ export default function Profile() {
           <Card key={s.label} className="paper-card shadow-none">
             <CardContent className="flex flex-col gap-1.5 p-4">
               <s.icon className={`size-5 ${s.tint}`} />
-              <p className="font-serif text-2xl font-bold">{s.value ?? "—"}</p>
+              <p className="font-serif text-2xl font-bold">{s.value ?? ""}</p>
               <p className="text-xs text-muted-foreground">{s.label}</p>
             </CardContent>
           </Card>
@@ -260,7 +260,7 @@ export default function Profile() {
                       {c}
                     </SelectItem>
                   ))}
-                  <SelectItem value="__custom">Other — type it…</SelectItem>
+                  <SelectItem value="__custom">Other : type it…</SelectItem>
                 </SelectContent>
               </Select>
               {customCourseOpen && (
@@ -289,7 +289,7 @@ export default function Profile() {
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none">—</SelectItem>
+                  <SelectItem value="__none">None</SelectItem>
                   {YEARS_OF_STUDY.map((y) => (
                     <SelectItem key={y} value={y}>
                       {y}
@@ -355,7 +355,7 @@ export default function Profile() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
-              <p>Your Nexus travels with you — pick Paper, Midnight, Golden or Digital Club-Neon or KIUT.</p>
+              <p>Your Nexus travels with you : pick Paper, Midnight, Golden or Digital Club-Neon or KIUT.</p>
               <ThemeSwitcher compact />
             </CardContent>
           </Card>
@@ -394,9 +394,9 @@ export default function Profile() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="chime">Chime — soft &amp; gentle</SelectItem>
-                      <SelectItem value="pop">Pop — short &amp; playful</SelectItem>
-                      <SelectItem value="bell">BellSimple — classic school bell</SelectItem>
+                      <SelectItem value="chime">Chime : soft &amp; gentle</SelectItem>
+                      <SelectItem value="pop">Pop : short &amp; playful</SelectItem>
+                      <SelectItem value="bell">BellSimple : classic school bell</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button
@@ -653,7 +653,7 @@ function DevicePushCard() {
         ) : (
           <p className="text-xs leading-5 text-muted-foreground">
             {unsupportedCopy[support] ??
-              "Push is being set up — check back soon."}
+              "Push is being set up : check back soon."}
           </p>
         )}
       </CardContent>

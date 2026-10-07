@@ -220,12 +220,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </div>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
             Welcome to {APP_NAME}! An admin needs to verify your account before
-            you can browse the study hub. This usually takes a few minutes —
-            check back soon.
+            you can browse the study hub. This usually takes a few minutes :             check back soon.
           </p>
           <div className="mt-6 flex items-center justify-between">
             <span className="annotation text-lg text-muted-foreground">
-              — the {APP_NAME} team
+              the {APP_NAME} team
             </span>
             <Button variant="outline" onClick={handleSignOut}>
               <SignOut className="mr-2 size-4" /> Sign out
@@ -261,7 +260,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
       {/* ===== Desktop floating cluster: notifications + theme, top-right =====
           While the page is scrolling the cluster gently fades back (the
-          user's eyes are moving — chrome steps aside), then eases back to
+          user's eyes are moving : chrome steps aside), then eases back to
           full visibility ~600ms after scrolling stops. Interaction-only,
           never looping. */}
       <div
@@ -328,7 +327,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       >
         {!online && (
           <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
-            You&apos;re offline — showing your latest saved Nexus data. Only
+            You&apos;re offline : showing your latest saved Nexus data. Only
             documents you saved for offline are readable right now.
           </div>
         )}

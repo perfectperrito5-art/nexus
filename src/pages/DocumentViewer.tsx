@@ -209,7 +209,7 @@ export default function DocumentViewer() {
     toast.dismiss("offline-save");
     if (ok) {
       setIsOffline(true);
-      toast.success("Saved for offline — reads with zero data now.");
+      toast.success("Saved for offline : reads with zero data now.");
     } else {
       toast.error("Could not save offline", {
         description: "Check your connection and try again.",
@@ -242,7 +242,7 @@ export default function DocumentViewer() {
     if (!doc) return;
     const res = await shareNexus(doc.title, `/doc/${doc._id}`);
     if (res === "shared") {
-      toast.success("Shared — friends need a Nexus account to open it");
+      toast.success("Shared : friends need a Nexus account to open it");
     } else if (res === "copied") {
       toast.success("Link copied", {
         description: "Friends need a Nexus account to view it.",
@@ -421,8 +421,7 @@ export default function DocumentViewer() {
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
             This is an older{" "}
             {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document in the legacy
-            binary format. Nexus reads modern .docx / .pptx files right in the reader —
-            re-save this one as .docx / .pptx (or PDF) and upload it again. Nexus never
+            binary format. Nexus reads modern .docx / .pptx files right in the reader :             re-save this one as .docx / .pptx (or PDF) and upload it again. Nexus never
             downloads files.
           </p>
           <div className="mt-1 flex gap-2">

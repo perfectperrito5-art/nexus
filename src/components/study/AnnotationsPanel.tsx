@@ -54,7 +54,7 @@ export function AnnotationsPanel({
         {annotations.length === 0 ? (
           <p className="px-2 py-6 text-center text-xs leading-5 text-muted-foreground">
             {offline
-              ? "You're offline — notes and highlights you saved on this device will appear here."
+              ? "You're offline : notes and highlights you saved on this device will appear here."
               : "No notes yet. Select any text to highlight it, or add a note below."}
           </p>
         ) : (
@@ -114,7 +114,7 @@ export function AnnotationsPanel({
       <div className="border-t border-border p-3">
         {offline ? (
           <p className="px-3 py-2.5 text-center text-[11px] leading-4 text-muted-foreground">
-            You&apos;re offline — new notes sync once you&apos;re back online.
+            You&apos;re offline : new notes sync once you&apos;re back online.
           </p>
         ) : open ? (
           <div className="flex flex-col gap-2">

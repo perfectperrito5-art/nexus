@@ -254,7 +254,7 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
         <WarningCircle className="size-10 text-muted-foreground" />
         <h2 className="font-serif text-xl font-bold">This photo document has no pages</h2>
         <p className="max-w-md text-sm text-muted-foreground">
-          It may still be processing — try reloading the page.
+          It may still be processing : try reloading the page.
         </p>
       </div>
     );

@@ -632,7 +632,7 @@ export const reviewDocument = mutation({
     // directly in the Convex dashboard) — it would go live unreadable.
     if (args.status === "approved" && !(await ctx.storage.getUrl(doc.storageId))) {
       throw new Error(
-        "The file's data is missing — it was likely deleted from the database directly. Remove it and ask the uploader to upload again.",
+        "The file's data is missing : it was likely deleted from the database directly. Remove it and ask the uploader to upload again.",
       );
     }
 
@@ -682,7 +682,7 @@ export const reviewDocument = mutation({
           kind: "approval",
           title: "Your upload was not approved",
           body: args.reason
-            ? `${doc.title} — ${args.reason}`
+            ? `${doc.title} : ${args.reason}`
             : doc.title,
           link: "/upload",
         });

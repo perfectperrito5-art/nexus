@@ -152,7 +152,7 @@ export default function Admin() {
             <SquaresFour className="size-7 text-primary" /> Admin panel
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Oversee every progression in Nexus — accounts, content, finance &amp; growth.
+            Oversee every progression in Nexus : accounts, content, finance &amp; growth.
           </p>
         </div>
         <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} className="!text-sm !px-3 !py-1.5" />
@@ -220,7 +220,7 @@ function OverviewTab() {
     { label: "Books saves", value: t.saves, sub: "offline-ready saves", icon: UserCheck, color: chart4 },
     {
       label: "Revenue (month)",
-      value: t.chargesEnabled ? formatTsh(t.revenue) : "—",
+      value: t.chargesEnabled ? formatTsh(t.revenue) : "",
       sub: t.chargesEnabled ? `of ${formatTsh(t.expected)} expected` : "charges currently off",
       icon: Wallet,
       color: chart5,
@@ -302,7 +302,7 @@ function OverviewTab() {
           <CardContent>
             {courses.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                No approved documents yet — uploads will show up here.
+                No approved documents yet : uploads will show up here.
               </p>
             ) : (
               <div className="h-56">
@@ -349,7 +349,7 @@ function OverviewTab() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{m.name}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">{m.course ?? "—"}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{m.course ?? ""}</p>
                   </div>
                   <BadgeChip badge={m.badge} customBadge={m.customBadge} role={m.role} />
                   <span className="w-14 text-right text-[11px] text-muted-foreground">
@@ -400,7 +400,7 @@ function UserApprovals() {
       {!pending ? (
         <CardLoader />
       ) : pending.length === 0 ? (
-        <EmptyNote text="No pending accounts — everyone is in. 🎉" />
+        <EmptyNote text="No pending accounts : everyone is in. 🎉" />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {pending.map((u) => (
@@ -499,11 +499,11 @@ function DocModeration() {
                     {d.course} · {meta.label} · {formatBytes(d.fileSize)} · {timeAgo(d.createdAt)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    by {d.uploader?.name ?? "Former member"} · {d.uploader?.email ?? "—"}
+                    by {d.uploader?.name ?? "Former member"} · {d.uploader?.email ?? ""}
                   </p>
                   {d.fileMissing && (
                     <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
-                      <FileX className="size-3" /> File data is missing — remove it and ask the uploader to upload again.
+                      <FileX className="size-3" /> File data is missing : remove it and ask the uploader to upload again.
                     </p>
                   )}
                   {d.status === "rejected" && d.rejectReason && (
@@ -540,7 +540,7 @@ function DocModeration() {
                           <DialogHeader>
                             <DialogTitle>Reject “{d.title}”?</DialogTitle>
                             <DialogDescription>
-                              Add a short reason — the uploader will see it and can fix the file.
+                              Add a short reason : the uploader will see it and can fix the file.
                             </DialogDescription>
                           </DialogHeader>
                           <Textarea
@@ -670,7 +670,7 @@ function MembersTab() {
                     <TableCell>
                       <BadgeChip badge={u.badge} customBadge={u.customBadge} role={u.role} />
                     </TableCell>
-                    <TableCell className="max-w-40 truncate text-xs text-muted-foreground">{u.course ?? "—"}</TableCell>
+                    <TableCell className="max-w-40 truncate text-xs text-muted-foreground">{u.course ?? ""}</TableCell>
                     <TableCell>
                       {u.isApproved ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -754,7 +754,7 @@ function MembersTab() {
                                     </AlertDialogTitle>
                                     <AlertDialogDescription>
                                       {deleting?.isSuper
-                                        ? "You are the superadmin — deleting your account removes you from Nexus. Their uploads stay visible as “Former member”."
+                                        ? "You are the superadmin : deleting your account removes you from Nexus. Their uploads stay visible as “Former member”."
                                         : "This removes their account and clears their saved library. Their uploads stay in the hub as “Former member”. This cannot be undone."}
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
@@ -831,7 +831,7 @@ function CoursesTab() {
       <SectionHeading
         icon={<Stack className="size-5" />}
         title="Courses & flexible tags"
-        sub="Courses are the official spine of Academix — add the programmes the campus actually runs. Tag (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
+        sub="Courses are the official spine of Academix : add the programmes the campus actually runs. Tag (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
       />
 
       <Card className="paper-card shadow-none">
@@ -889,7 +889,7 @@ function CoursesTab() {
           {!courses ? (
             <CardLoader />
           ) : courses.length === 0 ? (
-            <EmptyNote text="No courses yet — add the programmes KIUT actually runs." />
+            <EmptyNote text="No courses yet : add the programmes KIUT actually runs." />
           ) : (
             <div className="flex flex-col gap-2">
               {courses.map((c) => (
@@ -939,14 +939,14 @@ function CoursesTab() {
           <CardTitle className="font-serif text-lg">Flexible tags</CardTitle>
           <p className="text-xs text-muted-foreground">
             Members type these freely. Canonical tags surface first in
-            suggestions; delete only true noise — the data keeps working.
+            suggestions; delete only true noise : the data keeps working.
           </p>
         </CardHeader>
         <CardContent>
           {!tags ? (
             <CardLoader />
           ) : tags.length === 0 ? (
-            <EmptyNote text="No tags yet — they appear as members upload files and build question banks." />
+            <EmptyNote text="No tags yet : they appear as members upload files and build question banks." />
           ) : (
             <div className="flex max-h-96 flex-col gap-1.5 overflow-y-auto pr-1">
               {tags.map((t) => (
@@ -1101,7 +1101,7 @@ function BadgesTab() {
                 id="b-crit"
                 value={criteria}
                 onChange={(e) => setCriteria(e.target.value)}
-                placeholder="What a member did to earn it — e.g. uploaded 10 materials"
+                placeholder="What a member did to earn it : e.g. uploaded 10 materials"
                 className="mt-1.5 min-h-16"
               />
             </div>
@@ -1151,7 +1151,7 @@ function BadgesTab() {
                 <SelectContent>
                   {(users ?? []).map((u) => (
                     <SelectItem key={u._id} value={u._id}>
-                      {u.name} — {u.email}
+                      {u.name} : {u.email}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1253,7 +1253,7 @@ function FinanceTab() {
         <SectionHeading
           icon={<Wallet className="size-5" />}
           title="Monthly access finance"
-          sub="Track who paid, who hasn't, and the hub's revenue. V1 uses manual confirmation — a real gateway comes at integration time."
+          sub="Track who paid, who hasn't, and the hub's revenue. V1 uses manual confirmation : a real gateway comes at integration time."
         />
         <Select value={month} onValueChange={setMonth}>
           <SelectTrigger className="w-44">
@@ -1275,7 +1275,7 @@ function FinanceTab() {
         <>
           {!publicSettings?.chargesEnabled && (
             <div className="rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
-              Charges are currently <span className="font-semibold text-foreground">off</span> — members don&apos;t
+              Charges are currently <span className="font-semibold text-foreground">off</span> : members don&apos;t
               see any payment screens. This page still works for when you turn them on in Settings.
             </div>
           )}
@@ -1298,7 +1298,7 @@ function FinanceTab() {
             ))}
           </div>
 
-          {/* Storage vs revenue — the quiet signal that it's time to move
+          {/* Storage vs revenue : the quiet signal that it's time to move
               document blobs to cheaper external storage (e.g. Cloudflare R2). */}
           <div className="paper-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1328,13 +1328,13 @@ function FinanceTab() {
             <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
               Estimated cost of keeping the library in Convex storage vs this month&apos;s
               collected fees. When storage eats more than ~10% of revenue, the files should
-              move to cheap object storage (e.g. Cloudflare R2) — students won&apos;t notice a
+              move to cheap object storage (e.g. Cloudflare R2) : students won&apos;t notice a
               thing, the reader stays exactly the same.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
                 <p className="text-lg font-bold leading-none">
-                  {storage ? formatBytes(storage.totalBytes) : "—"}
+                  {storage ? formatBytes(storage.totalBytes) : ""}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   Stored · {storage?.documentCount ?? "…"} files
@@ -1342,7 +1342,7 @@ function FinanceTab() {
               </div>
               <div>
                 <p className="text-lg font-bold leading-none">
-                  {storage ? `$${storage.monthlyUsd.toFixed(2)}/mo` : "—"}
+                  {storage ? `$${storage.monthlyUsd.toFixed(2)}/mo` : ""}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground">Est. storage cost</p>
               </div>
@@ -1352,7 +1352,7 @@ function FinanceTab() {
               </div>
               <div>
                 <p className="text-lg font-bold leading-none">
-                  {storage?.ratio != null ? `${Math.round(storage.ratio * 100)}%` : "—"}
+                  {storage?.ratio != null ? `${Math.round(storage.ratio * 100)}%` : ""}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground">Storage cost / revenue</p>
               </div>
@@ -1389,14 +1389,14 @@ function FinanceTab() {
                   <TableRow key={r.userId}>
                     <TableCell>
                       <p className="text-sm font-medium">{r.name}</p>
-                      <p className="text-xs text-muted-foreground">{r.email ?? "—"}</p>
+                      <p className="text-xs text-muted-foreground">{r.email ?? ""}</p>
                     </TableCell>
                     <TableCell>
                       <PayStatusChip status={r.status} />
                     </TableCell>
                     <TableCell className="text-xs">{formatTsh(r.amount)}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                      {r.paidAt ? timeAgo(r.paidAt) : "—"}
+                      {r.paidAt ? timeAgo(r.paidAt) : ""}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-2">
@@ -1570,7 +1570,7 @@ function SettingsTab() {
           <CardTitle className="font-serif text-lg">Monthly charges</CardTitle>
           <p className="text-xs text-muted-foreground">
             When charges are off, members never see payments at all. When on, the
-            monthly fee gates document access — collect it manually or via a
+            monthly fee gates document access : collect it manually or via a
             mobile-money gateway (Azam Pay / Selcom) once one is connected.
           </p>
         </CardHeader>
@@ -1599,8 +1599,8 @@ function SettingsTab() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="manual">Manual — admin confirms</SelectItem>
-                  <SelectItem value="automatic">Automatic — mobile money API</SelectItem>
+                  <SelectItem value="manual">Manual : admin confirms</SelectItem>
+                  <SelectItem value="automatic">Automatic : mobile money API</SelectItem>
                 </SelectContent>
               </Select>
               <p className="mt-1 text-[11px] text-muted-foreground">
@@ -1634,7 +1634,7 @@ function SettingsTab() {
               </p>
               <p className="mt-1">
                 Pick a provider (Azam Pay or Selcom), get its merchant credentials, and we&apos;ll
-                wire it in. Until then members keep using the manual flow above — nothing changes
+                wire it in. Until then members keep using the manual flow above : nothing changes
                 for them, and no one gets locked out.
               </p>
             </div>
@@ -1764,7 +1764,7 @@ function BrandingCard() {
         kiutSlogan: kiutSlogan.trim() || undefined,
         clubSlogan: clubSlogan.trim() || undefined,
       });
-      toast.success("Slogans saved — new members see them on the splash");
+      toast.success("Slogans saved : new members see them on the splash");
       setSloganDirty(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save slogans");
@@ -1827,7 +1827,7 @@ function BrandingCard() {
         <CardTitle className="font-serif text-lg">Splash &amp; branding</CardTitle>
         <p className="text-xs text-muted-foreground">
           The first-run splash introduces KIUT and the Digital Club. Swap the
-          logos and slogans anytime — they apply to members who haven&apos;t seen
+          logos and slogans anytime : they apply to members who haven&apos;t seen
           the splash yet.
         </p>
       </CardHeader>
@@ -1835,13 +1835,13 @@ function BrandingCard() {
         {logoRow({
           target: "kiut",
           label: "KIUT Experience",
-          sub: "University logo — shown with “Explore the heights”.",
+          sub: "University logo : shown with “Explore the heights”.",
           url: settings?.kiutLogoUrl,
         })}
         {logoRow({
           target: "club",
           label: "Digital Club of KIUT",
-          sub: "Club logo — shown with “Twende Kidigitali”.",
+          sub: "Club logo : shown with “Twende Kidigitali”.",
           url: settings?.clubLogoUrl,
         })}
 

@@ -557,7 +557,7 @@ export function pptxToText(zip: Map<string, Uint8Array>): string | null {
     collectSlideBlocks(doc.documentElement, blocks);
     blocks.sort((a, b) => a.y - b.y || a.x - b.x);
     const body = blocks.map((b) => b.text).join("\n");
-    return `— Slide ${i + 1} —\n${body}`;
+    return `Slide ${i + 1}\n${body}`;
   });
   return slides.join("\n\n").trim();
 }

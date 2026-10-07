@@ -24,7 +24,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
     try {
       await onRequest();
       toast.success("Confirmation sent", {
-        description: "An admin will verify your payment — usually within a few hours.",
+        description: "An admin will verify your payment : usually within a few hours.",
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send confirmation");
@@ -43,7 +43,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
           Thanks! Your payment confirmation for{" "}
           <span className="font-semibold text-foreground">{formatMonth(month)}</span> is with the
-          admin. As soon as it&apos;s verified, this document (and the whole hub) unlocks — check
+          admin. As soon as it&apos;s verified, this document (and the whole hub) unlocks : check
           back soon.
         </p>
       </div>
@@ -92,7 +92,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
 
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <SealCheck className="size-3.5" /> Never pay before admin confirmation. Downloads stay off
-        — you read everything here.
+ : you read everything here.
       </p>
     </div>
   );

@@ -129,7 +129,7 @@ export default function BankViewer() {
     if (!bank) return;
     const res = await shareNexus(bank.title, `/bank/${bank._id}`);
     if (res === "shared") {
-      toast.success("Shared — friends need a Nexus account to open it");
+      toast.success("Shared : friends need a Nexus account to open it");
     } else if (res === "copied") {
       toast.success("Link copied", {
         description: "Friends need a Nexus account to view it.",
@@ -407,7 +407,7 @@ function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: st
                 {q.type === "mcq" && (
                   <p>
                     <span className="font-semibold">Answer:</span>{" "}
-                    {q.options?.[q.correctIndex ?? 0] ?? "—"}
+                    {q.options?.[q.correctIndex ?? 0] ?? ""}
                   </p>
                 )}
                 {q.type === "true-false" && (
@@ -424,13 +424,13 @@ function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: st
                 {q.type === "short-answer" && (
                   <div>
                     <p className="font-semibold">Model answer</p>
-                    <p className="whitespace-pre-wrap">{q.modelAnswer || "—"}</p>
+                    <p className="whitespace-pre-wrap">{q.modelAnswer || ""}</p>
                   </div>
                 )}
                 {q.type === "essay" && (
                   <div>
                     <p className="font-semibold">Guiding points</p>
-                    <p className="whitespace-pre-wrap">{q.guidingPoints || "—"}</p>
+                    <p className="whitespace-pre-wrap">{q.guidingPoints || ""}</p>
                   </div>
                 )}
               </div>
@@ -560,7 +560,7 @@ function QuizQuestion({
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <XCircle className="size-4" /> Not quite — the answer is “{q.answer}”.
+                  <XCircle className="size-4" /> Not quite : the answer is “{q.answer}”.
                 </span>
               )}
             </p>
@@ -571,7 +571,7 @@ function QuizQuestion({
       {(q.type === "short-answer" || q.type === "essay") && (
         <div className="mt-5">
           <Button variant="outline" size="sm" onClick={onReveal} disabled={answer?.revealed}>
-            {answer?.revealed ? "Answer shown" : "I'm done — show the answer"}
+            {answer?.revealed ? "Answer shown" : "I'm done : show the answer"}
           </Button>
           {answer?.revealed && (
             <div className="qb-answer mt-3 rounded-xl border border-border px-4 py-3">
@@ -579,7 +579,7 @@ function QuizQuestion({
                 {q.type === "essay" ? "Guiding points" : "Model answer"}
               </p>
               <p className="mt-1 whitespace-pre-wrap text-sm leading-6">
-                {q.type === "essay" ? q.guidingPoints || "—" : q.modelAnswer || "—"}
+                {q.type === "essay" ? q.guidingPoints || "" : q.modelAnswer || ""}
               </p>
             </div>
           )}
@@ -588,7 +588,7 @@ function QuizQuestion({
 
       {q.type === "short-answer" && answer?.revealed && q.modelAnswer && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Compare your answer against the model — did you cover the key ideas?
+          Compare your answer against the model : did you cover the key ideas?
         </p>
       )}
 
@@ -625,7 +625,7 @@ function QuizSummary({
     pct >= 80
       ? "Outstanding! You know this material cold. 🔥"
       : pct >= 50
-        ? "Solid effort — review the ones you missed and go again."
+        ? "Solid effort : review the ones you missed and go again."
         : "Every attempt counts. Read the bank again, then retry.";
 
   return (
@@ -643,7 +643,7 @@ function QuizSummary({
         </span>
       </p>
       <p className="max-w-sm text-xs text-muted-foreground">
-        Short answers and essays don't count toward the score — compare them
+        Short answers and essays don't count toward the score : compare them
         against the model answers to judge yourself.
       </p>
       <div className="mt-2 flex gap-2">

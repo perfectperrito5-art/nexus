@@ -120,7 +120,7 @@ function RailArrow({
       aria-label={dir === -1 ? "Scroll back" : "Scroll forward"}
       className={`paper-card absolute top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center text-foreground/70 shadow-lg transition-[opacity,transform] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-0 sm:flex ${className}`}
     >
-      {/* Rotate the same glyph rather than importing a mirrored pair — the
+      {/* Rotate the same glyph rather than importing a mirrored pair : the
           arrow stays optically identical at both ends. */}
       <span style={{ display: "block", rotate: dir === -1 ? "180deg" : undefined }}>
         <NexusIcon name="arrow-right" size={18} />

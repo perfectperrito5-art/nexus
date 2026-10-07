@@ -97,7 +97,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
         <h2 className="font-serif text-xl font-bold">File too large to preview inline</h2>
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
           This text file is very long. Save it for offline and open it in your
-          preferred reader when you need it — Nexus keeps your library organised.
+          preferred reader when you need it : Nexus keeps your library organised.
         </p>
       </div>
     );
@@ -135,7 +135,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
 
   return (
     <div className="paper-card nexus-reader-root relative overflow-hidden">
-      {/* Zoom strip — the same affordance the PDF and image readers carry, so
+      {/* Zoom strip : the same affordance the PDF and image readers carry, so
           a Word document is not the one format you cannot get closer in. */}
       <div className="flex items-center justify-end gap-1 border-b border-border px-2 py-1.5">
         <ZoomButton label="Zoom out" onClick={zoomOut} disabled={zoom <= 0.5}>

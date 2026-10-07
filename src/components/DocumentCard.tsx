@@ -65,7 +65,7 @@ export function DocumentCard({
     e.stopPropagation();
     const res = await shareNexus(doc.title, `/doc/${doc._id}`);
     if (res === "shared") {
-      toast.success("Shared — friends need a Nexus account to open it");
+      toast.success("Shared : friends need a Nexus account to open it");
     } else if (res === "copied") {
       toast.success("Link copied", {
         description: "Friends need a Nexus account to view it.",
@@ -188,7 +188,7 @@ function CoverCardBody({
             follows the layout (bottom on mobile, right on desktop). */}
         <div className="doc-seam" />
 
-        {/* Share floats on the cover's own corner — no strip, no border, no
+        {/* Share floats on the cover's own corner : no strip, no border, no
             second row to hold it. It reads as a stamp on the image. */}
         <Button
           variant="ghost"
@@ -211,14 +211,14 @@ function CoverCardBody({
       {/* =================== Details ============================
           The only part of the card with padding: the breathing room lives here,
           and everything else runs to the edges. Detail is progressively dropped
-          as the card narrows rather than being squeezed — the title and the meta
+          as the card narrows rather than being squeezed : the title and the meta
           row are the last things standing. */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-4 py-3.5">
         <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
           {doc.title}
         </h3>
 
-        {/* The kind is deliberately NOT spelled out here — the cover already
+        {/* The kind is deliberately NOT spelled out here : the cover already
             carries it in colour, and the fallback plate names it when there is
             no image. Repeating it in text was the clutter. */}
         <p className="mt-1 line-clamp-1 text-sm leading-5 text-muted-foreground sm:line-clamp-2">
@@ -292,7 +292,7 @@ function NonCoverBody({
 }) {
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-4">
-      {/* Title leads — no floating category pill above it */}
+      {/* Title leads : no floating category pill above it */}
       <div className="flex items-start justify-between gap-2">
         <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
           {doc.title}
@@ -319,7 +319,7 @@ function NonCoverBody({
         {doc.description || "No description added."}
       </p>
 
-      {/* Catalog line — the "index card" row: category + course codes, quiet serif */}
+      {/* Catalog line : the "index card" row: category + course codes, quiet serif */}
       <p className="mt-2.5 font-serif text-[13px] italic leading-none" style={{ color: meta.color }}>
         {meta.label}
         {courseCodes.length > 0 && (
@@ -330,7 +330,7 @@ function NonCoverBody({
         )}
       </p>
 
-      {/* Plain-text meta — position says "secondary", no icon chorus */}
+      {/* Plain-text meta : position says "secondary", no icon chorus */}
       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2.5 text-[11px] text-muted-foreground/80">
         {doc.uploader && (
           <>
@@ -355,12 +355,12 @@ function NonCoverBody({
 
 /** Category cover fallback: the card keeps its identity when the image is gone,
     using the same category colour + the file kind as the face. No colour is
-    painted into the <img> itself — every colour here is either theme-tinted or
+    painted into the <img> itself : every colour here is either theme-tinted or
     category-tinted, so the fallback never fights a real image. */
 function NexusCoverFallback({ kind, meta }: { kind: string; meta: ReturnType<typeof categoryMeta> }) {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-2 text-center">
-      {/* The glyph stands on its own — no plate, no ring. The ruled paper
+      {/* The glyph stands on its own : no plate, no ring. The ruled paper
           behind it is already the container; a second box inside a box is the
           boundary clutter we just removed everywhere else. */}
       <NexusIcon name={meta.nexusIcon} size={34} style={{ color: meta.color }} />

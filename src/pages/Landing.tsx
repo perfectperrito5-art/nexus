@@ -44,7 +44,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
-      {/* ===== Nav — translucent, stays put while you scroll ===== */}
+      {/* ===== Nav : translucent, stays put while you scroll ===== */}
       <header
         className={cn(
           "sticky top-0 z-50 border-b backdrop-blur transition-colors duration-300",
@@ -110,8 +110,7 @@ export default function Landing() {
             transition={{ duration: 0.55, delay: 0.24 }}
             className="mt-5 max-w-lg text-sm leading-7 text-muted-foreground sm:text-base"
           >
-            Every past paper, lecture note and reference book on campus —
-            gathered by students and lecturers, readable in your browser, and
+            Every past paper, lecture note and reference book on campus :             gathered by students and lecturers, readable in your browser, and
             saved offline for the nights the data bundles run dry. Nothing to
             download, nothing to lose.
           </motion.p>
@@ -170,7 +169,7 @@ export default function Landing() {
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               The study side of campus. Search past papers by programme, work
               through lecture notes, and open a reference book the night before
-              the exam — everything readable here, and savable offline so exam
+              the exam : everything readable here, and savable offline so exam
               season never depends on your bundle.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -209,7 +208,7 @@ export default function Landing() {
             </div>
             <h3 className="mt-5 font-serif text-2xl font-bold">Literature Hub</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The creative wing of the hub — poetry, quotations, short stories
+              The creative wing of the hub : poetry, quotations, short stories
               and novels written and shared by KIUT students. Its home inside
               Nexus is already reserved; the words are on their way.
             </p>
@@ -253,7 +252,7 @@ export default function Landing() {
               icon: CloudArrowDown,
               step: "03",
               title: "Save offline",
-              body: "Save when Online, read anywhere — zero megabytes.",
+              body: "Save when Online, read anywhere : zero megabytes.",
             },
           ].map((s, i) => (
             <motion.div
@@ -292,8 +291,8 @@ export default function Landing() {
               <ul className="mt-6 space-y-3 text-sm">
                 {[
                   "Installable app",
-                  "5 notebook themes — including KIUT",
-                  "Badges: Student, CR, Lecturer — or custom",
+                  "5 notebook themes : including KIUT",
+                  "Badges: Student, CR, Lecturer : or custom",
                   "Approved by the Digital Club of KIUT",
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
@@ -340,7 +339,7 @@ export default function Landing() {
             Your campus knowledge, in one hub.
           </h2>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            Join the Digital Club of KIUT on {APP_NAME} — start studying today.
+            Join the Digital Club of KIUT on {APP_NAME} : start studying today.
           </p>
           <Button size="lg" onClick={primaryCta} className="text-base">
             {isAuthenticated ? "Open my hub" : "Get started free"} <ArrowRight className="ml-2 size-4" />

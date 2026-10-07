@@ -80,7 +80,7 @@ export const requestAccess = mutation({
       settings.paymentProvider !== "manual"
     ) {
       throw new Error(
-        "Online payment is being set up — please try again in a moment.",
+        "Online payment is being set up : please try again in a moment.",
       );
     }
 
@@ -91,7 +91,7 @@ export const requestAccess = mutation({
       .filter((q) => q.eq(q.field("userId"), me._id))
       .first();
     if (existing) {
-      if (existing.status === "pending") throw new Error("Request already sent — admin is confirming it");
+      if (existing.status === "pending") throw new Error("Request already sent : admin is confirming it");
       if (existing.status === "paid") throw new Error("You already have access this month");
       await ctx.db.patch(existing._id, { status: "pending", note: args.note ?? "", createdAt: Date.now() });
       return await ctx.db.get(existing._id);
@@ -156,7 +156,7 @@ export const adminSetPayment = mutation({
     if (target) {
       const label =
         args.status === "paid"
-          ? "Payment confirmed — full access unlocked 🎉"
+          ? "Payment confirmed : full access unlocked 🎉"
           : args.status === "waived"
             ? "Your monthly charge was waived"
             : "Payment status updated";

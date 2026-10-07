@@ -134,7 +134,7 @@ export default function Upload() {
     if (files.length > 1 && !allImages) {
       toast.error("Can&apos;t mix that", {
         description:
-          "Upload one document at a time — or several photos, which become the pages of one document.",
+          "Upload one document at a time : or several photos, which become the pages of one document.",
       });
       return;
     }
@@ -189,7 +189,7 @@ export default function Upload() {
           if (!prepared) {
             toast.error("Couldn&apos;t read a photo", {
               description:
-                "This device can't decode that photo (often HEIC) — convert it to JPG and try again.",
+                "This device can't decode that photo (often HEIC) : convert it to JPG and try again.",
             });
             setDraft((d) => (d ? { ...d, uploading: false } : d));
             return;
@@ -231,7 +231,7 @@ export default function Upload() {
     } catch (err) {
       console.error(err);
       toast.error("Upload failed", {
-        description: err instanceof Error ? err.message : "Something went wrong — try again.",
+        description: err instanceof Error ? err.message : "Something went wrong : try again.",
       });
       setDraft((d) => (d ? { ...d, uploading: false } : d));
     }
@@ -243,7 +243,7 @@ export default function Upload() {
         <p className="annotation text-xl text-muted-foreground">Give back to campus</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Upload a file</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Past papers, lecture notes, reference books — PDF, Word, PowerPoint, plain text, or photos of a paper (they become pages), up to 30 MB.
+          Past papers, lecture notes, reference books : PDF, Word, PowerPoint, plain text, or photos of a paper (they become pages), up to 30 MB.
         </p>
       </header>
 
@@ -286,7 +286,7 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          PDF · Word · PowerPoint · TXT/MD · HTML · Photos (JPG/PNG/HEIC) — max 30 MB
+          PDF · Word · PowerPoint · TXT/MD · HTML · Photos (JPG/PNG/HEIC) : max 30 MB
         </p>
         <p className="text-[11px] text-muted-foreground">
           Pick several photos and they&apos;ll become pages of one document.
@@ -330,7 +330,7 @@ export default function Upload() {
                 id="up-title"
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                placeholder="e.g. CS 201 – Data Structures Past Paper 2024"
+                placeholder="e.g. CS 201 : Data Structures Past Paper 2024"
                 className="mt-1.5"
               />
             </div>
@@ -422,7 +422,7 @@ export default function Upload() {
                             {c}
                           </SelectItem>
                         ))}
-                      <SelectItem value="__custom">Other — type it…</SelectItem>
+                      <SelectItem value="__custom">Other : type it…</SelectItem>
                     </SelectContent>
                   </Select>
                 )}

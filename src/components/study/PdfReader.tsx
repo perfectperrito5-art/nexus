@@ -684,7 +684,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
               className="h-7 w-12 rounded-md border border-border bg-background text-center text-xs font-semibold outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
             />
             <span className="text-xs font-medium text-muted-foreground">
-              / {pdf ? numPages : "—"}
+              / {pdf ? numPages : ""}
             </span>
           </div>
           <Button
@@ -803,7 +803,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         </span>
       </div>
 
-      {/* Page — touch-action pan-y + overscroll none keep horizontal swipes
+      {/* Page : touch-action pan-y + overscroll none keep horizontal swipes
           (and pinch) ours instead of the browser's back/zoom gestures. */}
       <div
         ref={containerRef}
@@ -834,7 +834,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           className="nexus-range h-1.5 min-w-0 flex-1 cursor-pointer disabled:opacity-40"
         />
         <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
-          {pdf ? `${page} / ${numPages}` : "—"}
+          {pdf ? `${page} / ${numPages}` : ""}
         </span>
       </div>
 
