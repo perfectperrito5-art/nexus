@@ -1,7 +1,7 @@
 {
   "name": "Nexus · KIUT Study Hub",
   "short_name": "Nexus",
-  "description": "The KIUT study hub by the Digital Club — past papers, lecture notes and reference books, read online and saved offline. No downloads, no data worries.",
+  "description": "The KIUT study hub by the Digital Club : past papers, lecture notes and reference books, read online and saved offline. No downloads, no data worries.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
