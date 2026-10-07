@@ -380,7 +380,11 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
               })
             }
             draggable={false}
-            className="nexus-img-page block"
+            // max-w-none: Tailwind's preflight caps every img at its container's
+            // width, which would silently clamp the page back to the fit size the
+            // moment zoom passed ~100% (the counter kept climbing, the page
+            // didn't) — zoom here must own the width instead.
+            className="nexus-img-page block max-w-none"
             style={{
               width: `${displayW}px`,
               height: "auto",
