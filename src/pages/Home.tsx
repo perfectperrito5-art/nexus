@@ -65,12 +65,12 @@ export default function HomePage() {
   const recent = usePersistentQuery(
     api.documents.listNewForMember,
     { limit: SHELF_SIZE },
-    `home-new:${user?._id ?? "none"}`,
+    `home-new:v2:${user?._id ?? "none"}`,
   );
   const forYou = usePersistentQuery(
     api.documents.listForYou,
     { limit: SHELF_SIZE },
-    `home-foryou:${user?.course?.toLowerCase() ?? "all"}`,
+    `home-foryou:v2:${user?.course?.toLowerCase() ?? "all"}`,
   );
   const trending = usePersistentQuery(
     api.documents.listTrending,

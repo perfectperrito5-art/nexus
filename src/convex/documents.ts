@@ -365,8 +365,8 @@ export const listDocuments = query({
  * year. Scoped like `listForYou` but purely chronological — this shelf answers
  * "what landed for me lately", not "what's popular".
  *
- * Falls back to the member's course alone (then to campus-wide) rather than
- * returning an empty shelf when a year is still thin on uploads.
+ * Strict, like `listForYou`: course, then year, no fallbacks — a thin year
+ * shows an empty shelf instead of other courses' uploads.
  */
 export const listNewForMember = query({
   args: { limit: v.optional(v.number()) },
@@ -389,14 +389,17 @@ export const listNewForMember = query({
     const yearOf = (d: (typeof docs)[number]) =>
       resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy));
 
+    // Strict scoping: course first, then year of study. Neither step falls
+    // back — a course or year with no uploads shows an empty shelf rather
+    // than borrowing another course's files. (Trending stays campus-wide.)
+    // A document with no declared year remains a wildcard inside its course:
+    // unknown is not the same as "a different year".
     let pool = docs;
     if (me?.course) {
-      const mine = docs.filter((d) => matchesCourse(d, me.course!));
-      if (mine.length > 0) pool = mine;
+      pool = docs.filter((d) => matchesCourse(d, me.course!));
     }
     if (me?.yearOfStudy) {
-      const sameYear = pool.filter((d) => matchesMemberYear(yearOf(d), me.yearOfStudy));
-      if (sameYear.length >= Math.min(3, limit)) pool = sameYear;
+      pool = pool.filter((d) => matchesMemberYear(yearOf(d), me.yearOfStudy));
     }
 
     pool.sort((a, b) => b.createdAt - a.createdAt);
@@ -514,10 +517,10 @@ export const listTrending = query({
  * For you: the most-saved documents in the member's own course AND year of
  * study.
  *
- * The pool narrows in two steps and never collapses to nothing: course first,
- * then year. If a stage would leave too few documents to show a shelf, that
- * stage is skipped rather than emptying the shelf — a member with a blank year
- * field, or a year with no uploads yet, still sees their course's material.
+ * Scoping is strict and never falls back: course first, then year. A course
+ * with no uploads yet — or a year with none — shows an empty shelf instead of
+ * borrowing another course's material; only Trending is campus-wide. A
+ * document with no declared year stays a wildcard inside its course.
  */
 export const listForYou = query({
   args: { limit: v.optional(v.number()) },
@@ -542,15 +545,17 @@ export const listForYou = query({
     const yearOf = (d: (typeof docs)[number]) =>
       resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy));
 
+    // Strict scoping: course first, then year of study. Neither step falls
+    // back — a course or year with no uploads shows an empty shelf rather
+    // than borrowing another course's files. (Trending stays campus-wide.)
+    // A document with no declared year remains a wildcard inside its course:
+    // unknown is not the same as "a different year".
     let pool = docs;
     if (me?.course) {
-      const mine = docs.filter((d) => matchesCourse(d, me.course!));
-      if (mine.length > 0) pool = mine;
+      pool = docs.filter((d) => matchesCourse(d, me.course!));
     }
     if (me?.yearOfStudy) {
-      const sameYear = pool.filter((d) => matchesMemberYear(yearOf(d), me.yearOfStudy));
-      // Only narrow when the narrowed pool is still worth showing.
-      if (sameYear.length >= Math.min(3, limit)) pool = sameYear;
+      pool = pool.filter((d) => matchesMemberYear(yearOf(d), me.yearOfStudy));
     }
     const rows = await Promise.all(
       pool.map(async (d) => {
