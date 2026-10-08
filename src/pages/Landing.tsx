@@ -410,70 +410,60 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===== CTA : partnership — the hub in the center, partners orbiting ===== */}
-      <section className="border-t border-border bg-muted/40">
+      {/* ===== CTA : partnership strip — title + logos + slogans, no containers ===== */}
+      <section className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <div className="relative flex min-h-[22rem] flex-col items-center justify-center py-8 sm:py-10">
-            {/* Title : a cool word above the plain section title */}
-            <p className="annotation text-[11px] font-semibold uppercase tracking-[0.32em] text-primary">
+          <div className="flex flex-col items-center gap-8">
+            {/* Title — exactly like the other sections: cool tracked word on top,
+                plain section word underneath, both centered. */}
+            <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
               Our Builders
             </p>
-            <h2 className="annotation text-lg font-semibold text-muted-foreground">
+            <p className="font-serif text-xl text-muted-foreground">
               The partners behind the hub
-            </h2>
+            </p>
 
-            {/* Orbit hub — the lone wordmark, slightly lifted. --paused pauses the ring when a card is hovered. */}
-            <div className="relative z-20 orbit-hub">
-              <motion.div
-                initial={{ scale: 1, rotate: -6 }}
-                animate={{ rotate: 360 }}
-                transition={{ duration: 26, ease: "easeInOut" }}
-                className="flex h-28 w-28 items-center justify-center"
-              >
-                <div className="text-center">
-                  <span className="nexus-wordmark-gradient font-serif text-4xl font-bold tracking-tight">
-                    {APP_NAME}
-                  </span>
-                  <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                    Nexus
-                  </span>
-                </div>
-              </motion.div>
-            </div>
+            {/* LOGOS + SLOGANS (no containers, no boarders).
+                Large but not oversized — logos scale up on viewports; the only on-page
+                cap is the render size. The Nexus wordmark in the middle stays the hero. */}
+            <div className="relative flex flex-wrap items-center justify-center gap-12 sm:gap-16">
+              {/* Center wordmark — the only Nexus mark sitting in the middle is here. */}
+              <div className="flex flex-col items-center gap-3">
+                <span className="nexus-wordmark-gradient font-serif text-5xl font-bold tracking-tight sm:text-6xl">
+                  {APP_NAME}
+                </span>
+                <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                  Nexus
+                </span>
+              </div>
 
-            {/* Partners — rotating around the hub on an arc ring; each card
-                wobbles in place and pauses its ring when hovered. */}
-            <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+              {/* Partners — logos (large but not too large) with slogan below each. */}
               {partners.map((p, i) => (
-                <motion.div
+                <div
                   key={p.href}
-                  className="orbit-card flex flex-col items-center gap-2"
+                  className="flex flex-col items-center gap-3"
                   style={{ animationDelay: `${i * 1.1}s` }}
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: i * 1.1 }}
-                  onMouseEnter={() => {
-                    const h = document.querySelector(".orbit-hub") as HTMLElement | null;
-                    h?.style.setProperty("--paused", "1");
-                  }}
-                  onMouseLeave={() => {
-                    const h = document.querySelector(".orbit-hub") as HTMLElement | null;
-                    h?.style.setProperty("--paused", "0");
-                  }}
                 >
-                  <div
-                    className="orbit-border size-16 border border-border bg-card shadow-sm shadow-foreground/5"
-                    style={{ borderRadius: "var(--arch)" }}
+                  <a
+                    href={p.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${p.label} — opens their website in a new tab`}
+                    className="group"
                   >
                     <img
                       src={p.src}
-                      alt={`${p.label} partner logo`}
-                      className="h-12 w-full object-contain"
+                      alt={`${p.label} logo`}
+                      className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                     />
-                  </div>
-                  <span className="text-[11px] font-semibold text-muted-foreground">
+                  </a>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     {p.label}
                   </span>
-                </motion.div>
+                  <span className="text-sm text-muted-foreground">
+                    “{p.slogan}”
+                  </span>
+                </div>
               ))}
             </div>
           </div>
