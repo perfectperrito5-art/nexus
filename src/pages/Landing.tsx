@@ -421,9 +421,9 @@ export default function Landing() {
               <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
                 Our Builders
               </p>
-              <p className="font-serif text-xl text-muted-foreground">
+              <h2 className="font-serif text-xl font-bold tracking-tight">
                 The partners behind the hub
-              </p>
+              </h2>
             </div>
 
             {/* LOGOS + SLOGANS only — the mark on top, its slogan underneath.
@@ -431,7 +431,7 @@ export default function Landing() {
                 a partner, so it never appears in this strip. */}
             <PartnerLogos
               partners={partners}
-              className="flex flex-wrap items-start justify-start gap-12 pt-2 sm:gap-16"
+              className="flex flex-wrap items-center justify-center gap-12 pt-2 sm:gap-16"
             />
           </div>
         </div>
