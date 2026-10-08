@@ -415,56 +415,69 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
           <div className="flex flex-col items-center gap-8">
             {/* Title — exactly like the other sections: cool tracked word on top,
-                plain section word underneath, both centered. */}
-            <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-              Our Builders
-            </p>
-            <p className="font-serif text-xl text-muted-foreground">
-              The partners behind the hub
-            </p>
+                plain section word underneath, both centered. */}                <div className="flex flex-col gap-2">
+                  <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                    Our Builders
+                  </p>
+                  <p className="font-serif text-xl text-muted-foreground">
+                    The partners behind the hub
+                  </p>
+                </div>
 
-            {/* LOGOS + SLOGANS (no containers, no boarders).
-                Large but not oversized — logos scale up on viewports; the only on-page
-                cap is the render size. The Nexus wordmark in the middle stays the hero. */}
-            <div className="relative flex flex-wrap items-center justify-center gap-12 sm:gap-16">
-              {/* Center wordmark — the only Nexus mark sitting in the middle is here. */}
-              <div className="flex flex-col items-center gap-3">
-                <span className="nexus-wordmark-gradient font-serif text-5xl font-bold tracking-tight sm:text-6xl">
-                  {APP_NAME}
-                </span>
-                <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                  Nexus
-                </span>
+                {/* LOGOS + SLOGANS (no containers, no boarders).
+                    Large but not oversized — logos scale up on viewports; the only on-page
+                    cap is the render size. The Nexus wordmark in the middle stays the hero. */}            <div className="mx-auto max-w-4xl w-full px-2">
+              <div className="flex flex-row items-end justify-between gap-12 sm:gap-16 pt-2">
+                {/* Title block, left — same pattern as the section heads ("Built for KIUT") */}
+                <div className="flex flex-col gap-3 pb-2">
+                  <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                    Our Builders
+                  </p>
+                  <span className="font-serif text-xl text-muted-foreground">
+                    The partners behind the hub
+                  </span>
+                </div>
+                {/* Wordmark, centered within its own column so it stays central */}
+                <div className="flex flex-col items-center gap-3">
+                  <span className="nexus-wordmark-gradient font-serif text-5xl font-bold tracking-tight sm:text-6xl">
+                    {APP_NAME}
+                  </span>
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+                    Nexus
+                  </span>
+                </div>
               </div>
 
               {/* Partners — logos (large but not too large) with slogan below each. */}
-              {partners.map((p, i) => (
-                <div
-                  key={p.href}
-                  className="flex flex-col items-center gap-3"
-                  style={{ animationDelay: `${i * 1.1}s` }}
-                >
-                  <a
-                    href={p.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${p.label} — opens their website in a new tab`}
-                    className="group"
+              <div className="flex flex-wrap justify-center gap-12 sm:gap-16 pt-4">
+                {partners.map((p, i) => (
+                  <div
+                    key={p.href}
+                    className="flex flex-col items-center gap-3"
+                    style={{ animationDelay: `${i * 1.1}s` }}
                   >
-                    <img
-                      src={p.src}
-                      alt={`${p.label} logo`}
-                      className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
-                    />
-                  </a>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    {p.label}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    “{p.slogan}”
-                  </span>
-                </div>
-              ))}
+                    <a
+                      href={p.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${p.label} — opens their website in a new tab`}
+                      className="group"
+                    >
+                      <img
+                        src={p.src}
+                        alt={`${p.label} logo`}
+                        className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
+                      />
+                    </a>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                      {p.label}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      “{p.slogan}”
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
