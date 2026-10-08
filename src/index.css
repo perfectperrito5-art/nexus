@@ -441,11 +441,6 @@ body::before {
   }
 }
 
-  50% {
-    transform: rotateY(18deg) scale(1.04);
-  }
-}
-
 /* Wordmark gradient pulse — the Nexus gradient drifts so slowly you only
    notice it if you stare. Text-clip so the letters themselves carry it. */
 @keyframes nexus-gradient-drift {
