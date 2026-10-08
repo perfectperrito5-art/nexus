@@ -467,37 +467,37 @@ export default function Landing() {
                 <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                   KIUT Study Hub · Est. {new Date().getFullYear()}
                 </span>
-              </div>
-              <div className="max-w-sm text-xs leading-5 text-muted-foreground">
-                A project of the Digital Club of Kampala International University,
-                Tanzania — built by students, for students.
+              </div>            <div className="max-w-sm text-xs leading-5 text-muted-foreground">A project of the Digital Club of Kampala International University,
+Tanzania — built by students, for students.
               </div>
             </div>
-          </div>                <div className="mt-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-                    Academix — study
-                  </p>
-                  <ul className="mt-4 space-y-2.5 text-sm">
-                    <li>Past papers</li>
-                    <li>Lecture notes</li>
-                    <li>Reference books</li>
-                    <li>Question banks</li>
-                  </ul>
-                </div>
-                <div className="mt-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    Literature Hub — v2
-                  </p>
-                  <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-                    <li>Poetry &amp; quotations</li>
-                    <li>Novels &amp; short stories</li>
-                    <li>Coming in future versions</li>
-                  </ul>
-                </div>
-                <div className="mt-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-                    The club
-                  </p>
+          </div>
+          <div className="grid gap-8 py-10 sm:grid-cols-3">
+            <div className="mt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                Academix — study
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                <li>Past papers</li>
+                <li>Lecture notes</li>
+                <li>Reference books</li>
+                <li>Question banks</li>
+              </ul>
+            </div>
+            <div className="mt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Literature Hub — v2
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                <li>Poetry &amp; quotations</li>
+                <li>Novels &amp; short stories</li>
+                <li>Coming in future versions</li>
+              </ul>
+            </div>
+            <div className="mt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                The club
+              </p>
               <div className="grid grid-cols-2 gap-5 sm:gap-8">
                 <div className="flex flex-col items-start">
                   <img
@@ -520,21 +520,18 @@ export default function Landing() {
                   </span>
                 </div>
               </div>
-                </div>
-              </div>
-            </div>
-            <div className="border-t border-border pt-6 text-center text-[11px] text-muted-foreground/80">
-              <p>
-                © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
-                materials remain the property of their respective owners.
-              </p>
             </div>
           </div>
+          <div className="border-t border-border pt-6 text-center text-[11px] text-muted-foreground/80">
+            <p>
+              © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
+              materials remain the property of their respective owners.
+            </p>
+          </div>
         </div>
-      </footer>
-    </div>
   </div>
 </div>
+</section>
 );
 }
 
@@ -581,13 +578,12 @@ function TrustItems() {
     </div>
   );
 }
-        </div>
-      </footer>
-    </div>
-  </div>
+        </div>  </div>
 </div>
+</section>
 );
 }
+
 /* ==========================================================================
    TRUST ROW — one clean row of six. On phones the outer wrapper clips it
    and `.marquee-track` slides the duplicated list slowly; from sm up the
@@ -735,13 +731,12 @@ function TrustItems() {
               © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
               materials remain the property of their respective owners.
             </p>
-          </div>        </div>
-      </footer>
-    </div>
-  </div>
+          </div>        </div>  </div>
 </div>
+</section>
 );
 }
+
 /* ==========================================================================
    TRUST ROW — one clean row of six. On phones the outer wrapper clips it
    and `.marquee-track` slides the duplicated list slowly; from sm up the
