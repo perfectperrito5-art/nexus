@@ -147,7 +147,7 @@ export const BADGE_META: Record<
   },
 };
 
-export type ThemeId = "light" | "dark" | "golden" | "neon" | "kiut" | "console";
+export type ThemeId = "light" | "dark" | "golden" | "neon" | "kiut";
 
 export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }[] = [
   { id: "light", label: "Paper", sub: "Bright notebook", swatch: "#f6f1e3" },
@@ -155,7 +155,6 @@ export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }
   { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#d4a017" },
   { id: "neon", label: "Neon", sub: "Digital club", swatch: "#a8ff3e" },
   { id: "kiut", label: "KIUT", sub: "Campus green & gold", swatch: "#175247" },
-  { id: "console", label: "Console", sub: "Retro terminal", swatch: "#39d353" },
 ];
 
 /* Question bank authoring. The author picks a font + paper background and

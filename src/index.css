@@ -60,7 +60,7 @@
 
 /* ==========================================================================
    NEXUS THEMES — a notebook that travels with you.
-   Paper (light) · Midnight (dark) · Golden · Neon · KIUT · Console
+   Paper (light) · Midnight (dark) · Golden · Neon · KIUT
    ========================================================================== */
 
 :root,
@@ -260,47 +260,6 @@
   --ruled-color: rgba(20, 83, 45, 0.08);
   --margin-color: rgba(217, 169, 44, 0.6);
   --grain-opacity: 0.05;
-}
-
-:root[data-theme="console"] {
-  /* Console — phosphor terminal: near-black green canvas, phosphor-green
-     primary, dim green-gray secondary ink. The margin line goes amber,
-     like a prompt bar down the side of the page. */
-  --background: #070c08;
-  --foreground: #d1f0d8;
-  --card: #0b130d;
-  --card-foreground: #d1f0d8;
-  --popover: #0b130d;
-  --popover-foreground: #d1f0d8;
-  --primary: #39d353;
-  --primary-foreground: #04160a;
-  --secondary: #122016;
-  --secondary-foreground: #b9dcc4;
-  --muted: #0f1a12;
-  --muted-foreground: #7fa68a;
-  --accent: #1f3d28;
-  --accent-foreground: #d1f0d8;
-  --destructive: #f2564e;
-  --border: rgba(126, 214, 148, 0.16);
-  --input: rgba(126, 214, 148, 0.2);
-  --ring: #39d353;
-  --chart-1: #39d353;
-  --chart-2: #8ec07c;
-  --chart-3: #f0a83c;
-  --chart-4: #4ec9d4;
-  --chart-5: #c78bf0;
-  --sidebar: #08100a;
-  --sidebar-foreground: #cbeed3;
-  --sidebar-primary: #39d353;
-  --sidebar-primary-foreground: #04160a;
-  --sidebar-accent: #122016;
-  --sidebar-accent-foreground: #d1f0d8;
-  --sidebar-border: rgba(126, 214, 148, 0.14);
-  --sidebar-ring: #39d353;
-
-  --ruled-color: rgba(57, 211, 83, 0.07);
-  --margin-color: rgba(240, 168, 60, 0.5);
-  --grain-opacity: 0.06;
 }
 
 /* Dark-mode utilities (used by shadcn internals) follow the Midnight theme */
