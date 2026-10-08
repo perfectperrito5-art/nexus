@@ -49,6 +49,16 @@ ICONS = {
     "theme":         ("bi", "palette-fill"),
     "history":       ("carbon", "execution-history"),
     "arrow-right":   ("heroicons", "chevron-right"),
+    "academic-cap":  ("heroicons", "academic-cap"),
+    "education":     ("carbon", "education"),
+    "community":     ("heroicons", "user-group"),
+    "offline":       ("heroicons", "signal-slash"),
+    "award":         ("bi", "award-fill"),
+    "feather":       ("bi", "feather"),
+    "sparkles":      ("heroicons", "sparkles"),
+    "upload-live":   ("line-md", "cloud-alt-upload-loop"),
+    "discover":      ("line-md", "file-search-twotone"),
+    "save-live":     ("line-md", "cloud-alt-download-loop"),
 }
 
 

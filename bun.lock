@@ -16,6 +16,7 @@
         "@iconify-icons/heroicons": "^2.0.1",
         "@iconify-icons/hugeicons": "^2.0.2",
         "@iconify-icons/iconoir": "^2.0.0",
+        "@iconify-icons/line-md": "^2.0.0",
         "@iconify-icons/streamline-freehand": "^2.0.0",
         "@iconify-icons/streamline-ultimate": "^2.0.0",
         "@jridgewell/trace-mapping": "^0.3.31",
@@ -260,6 +261,8 @@
     "@iconify-icons/hugeicons": ["@iconify-icons/hugeicons@2.0.2", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-NGervUGXqntEK1PKxYjN99Q8A0F5K3TdH207SQBiokc59amn3RrHWOFWn/8h2qh7QVkQh05p/D5CCaWibGumSw=="],
 
     "@iconify-icons/iconoir": ["@iconify-icons/iconoir@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-yAWi6jPny1mlrbZPKAwq3+SJr/tdNQ96czbsUJe8mfkLjwGzMC/DTeAsDVgIIIcYtGsJZEFtiuBIDTXhTdASIQ=="],
+
+    "@iconify-icons/line-md": ["@iconify-icons/line-md@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-znyIpqR/irZxpEHEPPBduN0VRJu4cn+dFYGnsNtNvVCUCO1kPK3uaEssJnbO0b52iYo/nvQZ5uUbnDL45IJDYQ=="],
 
     "@iconify-icons/streamline-freehand": ["@iconify-icons/streamline-freehand@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-dtOcVPkeP4duZevBD5bEcp5RiSXNQ749xuInnYRO/YHDbLCcNZ9FKqGU4zo9zBWhbSUHwI7z2qinhtDq7cWDIA=="],
 

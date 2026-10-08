@@ -45,6 +45,19 @@ import profileIcon from "@iconify-icons/hugeicons/profile-02";
 import notesPaperIcon from "@iconify-icons/streamline-freehand/notes-paper";
 import colorPaletteIcon from "@iconify-icons/clarity/color-palette-solid";
 import executionHistoryIcon from "@iconify-icons/carbon/execution-history";
+import academicCapIcon from "@iconify-icons/heroicons/academic-cap";
+import educationIcon from "@iconify-icons/carbon/education";
+import userGroupIcon from "@iconify-icons/heroicons/user-group";
+import signalSlashIcon from "@iconify-icons/heroicons/signal-slash";
+import awardFillIcon from "@iconify-icons/bi/award-fill";
+import featherIcon from "@iconify-icons/bi/feather";
+import sparklesIcon from "@iconify-icons/heroicons/sparkles";
+/* line-md is the one animated collection in the set: these three carry CSS-free
+   SMIL motion, so "upload" and "save" move the way the step they label does.
+   They degrade to their static frame where SMIL is not honoured. */
+import cloudUploadLoopIcon from "@iconify-icons/line-md/cloud-alt-upload-loop";
+import fileSearchTwotoneIcon from "@iconify-icons/line-md/file-search-twotone";
+import cloudDownloadLoopIcon from "@iconify-icons/line-md/cloud-alt-download-loop";
 
 /** Derived from a real import so we never depend on @iconify/types directly. */
 type IconData = typeof homeIcon;
@@ -74,7 +87,17 @@ export type NexusIconName =
   | "refresh"
   | "theme"
   | "history"
-  | "arrow-right";
+  | "arrow-right"
+  | "academic-cap"
+  | "education"
+  | "community"
+  | "offline"
+  | "award"
+  | "feather"
+  | "sparkles"
+  | "upload-live"
+  | "discover"
+  | "save-live";
 
 const REGISTRY: Record<NexusIconName, { icon: IconData; ink: Ink }> = {
   home:            { icon: homeIcon,            ink: [1.5, 1.966, 21.0, 19.784] },
@@ -99,6 +122,16 @@ const REGISTRY: Record<NexusIconName, { icon: IconData; ink: Ink }> = {
   theme:           { icon: paletteIcon,         ink: [0.609, 0.609, 15.391, 15.391] },
   history:         { icon: executionHistoryIcon, ink: [3, 3, 26, 26] },
   "arrow-right":   { icon: chevronRightIcon,    ink: [7.5, 3.75, 9, 16.5] },
+  "academic-cap":  { icon: academicCapIcon,     ink: [0.851, 2.743, 22.298, 18.911] },
+  education:       { icon: educationIcon,       ink: [4.0, 2.0, 24.0, 28.0] },
+  community:       { icon: userGroupIcon,       ink: [1.511, 3.0, 20.99, 18.75] },
+  offline:         { icon: signalSlashIcon,     ink: [1.5, 1.5, 21.0, 21.0] },
+  award:           { icon: awardFillIcon,       ink: [2.294, 0, 11.412, 16.0] },
+  feather:         { icon: featherIcon,         ink: [0, 0, 16.0, 16.0] },
+  sparkles:        { icon: sparklesIcon,        ink: [1.5, 1.5, 21.0, 21.0] },
+  "upload-live":   { icon: cloudUploadLoopIcon, ink: [1.0, 4.0, 22.0, 16.0] },
+  discover:        { icon: fileSearchTwotoneIcon, ink: [2.0, 2.0, 18.5, 20.0] },
+  "save-live":     { icon: cloudDownloadLoopIcon, ink: [1.0, 4.0, 22.0, 16.0] },
 };
 
 export function NexusIcon({
