@@ -189,11 +189,11 @@ export default function Landing() {
 
       {/* ===== Trust strip : one slow marquee row on phones, a still row above ===== */}
       <section className="overflow-hidden border-b border-border bg-muted/40">
-        <div className="mx-auto max-w-7xl overflow-hidden sm:px-6">            <div className="marquee-track py-1 sm:justify-center">
+        <div className="mx-auto max-w-7xl overflow-hidden sm:px-6">
+          <div className="marquee-track py-1 sm:justify-center">
+            <TrustItems />
+            <div className="sm:hidden">
               <TrustItems />
-              <div className="sm:hidden">
-                <TrustItems />
-              </div>
             </div>
           </div>
         </div>
@@ -305,8 +305,10 @@ export default function Landing() {
                   className="transition-transform duration-300 group-hover:translate-x-1"
                 />
               </button>
-            </motion.div>    </div>
-</div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
 
       {/* ===== How it works : one rule, three columns, numbers pinned top-right ===== */}
       <section id="how" className="scroll-mt-24 border-b border-border bg-muted/40">
@@ -342,8 +344,10 @@ export default function Landing() {
                 <h3 className="mt-4 font-serif text-xl font-bold">{s.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{s.body}</p>
               </motion.div>
-            ))}    </div>
-</div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ===== Features & notebook themes ===== */}
       <section className="border-b border-border">
@@ -401,10 +405,12 @@ export default function Landing() {
                   </button>
                 );
               })}
-            </div>    </div>
-</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      {/* ===== CTA : partnership strip — title + logos + slogans only, no nested containers ===== */}
+      {/* ===== CTA : partnership strip — title + logos + slogans, no containers ===== */}
       <section className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
           <div className="flex flex-col items-center gap-8">
@@ -446,8 +452,10 @@ export default function Landing() {
                   </span>
                 </div>
               ))}
-            </div>    </div>
-</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ===== Colophon (footer) ===== */}
       <footer className="border-t border-border bg-card/40">
@@ -459,68 +467,74 @@ export default function Landing() {
                 <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                   KIUT Study Hub · Est. {new Date().getFullYear()}
                 </span>
-              </div>            <div className="max-w-sm text-xs leading-5 text-muted-foreground">A project of the Digital Club of Kampala International University,
-Tanzania — built by students, for students.
+              </div>
+              <div className="max-w-sm text-xs leading-5 text-muted-foreground">
+                A project of the Digital Club of Kampala International University,
+                Tanzania — built by students, for students.
               </div>
             </div>
-          </div>
-          <div className="grid gap-8 py-10 sm:grid-cols-3">
-            <div className="mt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-                Academix — study
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm">
-                <li>Past papers</li>
-                <li>Lecture notes</li>
-                <li>Reference books</li>
-                <li>Question banks</li>
-              </ul>
-            </div>
-            <div className="mt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                Literature Hub — v2
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-                <li>Poetry &amp; quotations</li>
-                <li>Novels &amp; short stories</li>
-                <li>Coming in future versions</li>
-              </ul>
-            </div>
-          </div>              </p>
-              <div className="grid grid-cols-2 gap-5 sm:gap-8">
-                <div className="flex flex-col items-start">
-                  <img
-                    src={kiutMark}
-                    alt="KIUT"
-                    className="h-28 w-auto object-contain"
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    “{kiutSlogan}”
-                  </span>
+          </div>                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    Academix — study
+                  </p>
+                  <ul className="mt-4 space-y-2.5 text-sm">
+                    <li>Past papers</li>
+                    <li>Lecture notes</li>
+                    <li>Reference books</li>
+                    <li>Question banks</li>
+                  </ul>
                 </div>
-                <div className="flex flex-col items-center">
-                  <img
-                    src={clubMark}
-                    alt="Digital Club"
-                    className="h-28 w-auto object-contain"
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    “{clubSlogan}”
-                  </span>
+                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    Literature Hub — v2
+                  </p>
+                  <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                    <li>Poetry &amp; quotations</li>
+                    <li>Novels &amp; short stories</li>
+                    <li>Coming in future versions</li>
+                  </ul>
+                </div>
+                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    The club
+                  </p>
+                  <div className="grid grid-cols-2 gap-5 sm:gap-8">
+                    <div className="flex flex-col items-start">
+                      <img
+                        src={kiutMark}
+                        alt="KIUT"
+                        className="h-28 w-auto object-contain"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        “{kiutSlogan}”
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center">
+                      <img
+                        src={clubMark}
+                        alt="Digital Club"
+                        className="h-28 w-auto object-contain"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        “{clubSlogan}”
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <div className="border-t border-border pt-6 text-center text-[11px] text-muted-foreground/80">
-            <p>
-              © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
-              materials remain the property of their respective owners.
-            </p>
+            <div className="border-t border-border pt-6 text-center text-[11px] text-muted-foreground/80">
+              <p>
+                © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
+                materials remain the property of their respective owners.
+              </p>
+            </div>
           </div>
         </div>
+      </footer>
+    </div>
   </div>
 </div>
-</section>
 );
 }
 
@@ -567,12 +581,13 @@ function TrustItems() {
     </div>
   );
 }
-        </div>  </div>
+        </div>
+      </footer>
+    </div>
+  </div>
 </div>
-</section>
 );
 }
-
 /* ==========================================================================
    TRUST ROW — one clean row of six. On phones the outer wrapper clips it
    and `.marquee-track` slides the duplicated list slowly; from sm up the
@@ -720,12 +735,13 @@ function TrustItems() {
               © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
               materials remain the property of their respective owners.
             </p>
-          </div>        </div>  </div>
+          </div>        </div>
+      </footer>
+    </div>
+  </div>
 </div>
-</section>
 );
 }
-
 /* ==========================================================================
    TRUST ROW — one clean row of six. On phones the outer wrapper clips it
    and `.marquee-track` slides the duplicated list slowly; from sm up the
