@@ -1,4 +1,4 @@
-import { PartnerLogos, type Partner } from "@/components/PartnerLogos";
+import type { Partner } from "@/components/PartnerLogos";
 import { BrandMark } from "@/components/Brand";
 import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -452,10 +452,12 @@ export default function Landing() {
                   animate={{ y: [0, -6, 0] }}
                   transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: i * 1.1 }}
                   onMouseEnter={() => {
-                    document.querySelector(".orbit-hub")?.style.setProperty("--paused", "1") ?? undefined;
+                    const h = document.querySelector(".orbit-hub") as HTMLElement | null;
+                    h?.style.setProperty("--paused", "1");
                   }}
                   onMouseLeave={() => {
-                    document.querySelector(".orbit-hub")?.style.setProperty("--paused", "0") ?? undefined;
+                    const h = document.querySelector(".orbit-hub") as HTMLElement | null;
+                    h?.style.setProperty("--paused", "0");
                   }}
                 >
                   <div
