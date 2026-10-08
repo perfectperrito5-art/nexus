@@ -1,79 +1,40 @@
-import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
-import { cn } from "@/lib/utils";
-
-export interface PartnerLogo {
-  /** Public URL for the logo image. Can be a remote URL (CDN) or a local public asset. */
-  src: string;
-  /** Target URL opened when the partner is tapped. Open in a new tab. */
+interface PartnerLogo {
   href: string;
-  /** Alt text / tooltip for the logo. */
   label: string;
+  slogan?: string;
 }
 
 export interface PartnerLogosProps {
-  partners: PartnerLogo[];
+  anchors?: PartnerLogo[];
   className?: string;
-  fallbackLabel?: string;
 }
 
-function PartnerLogoItem({ partner, className }: { partner: PartnerLogo; className?: string }) {
-  const [resolved, setResolved] = typeof window === "undefined"
-    ? [null, false]
-    : [null as string | null, false];
-
-  if (typeof window !== "undefined") {
-    // Static hint: most partner logos live at a stable path, so we resolve lazily
-    // so the strip never blocks on a missing upstream asset.
-    setResolved(null, false);
-  }
+export function PartnerLogos({
+  anchors,
+  className,
+}: PartnerLogosProps) {
+  const items: PartnerLogo[] = anchors ?? [];
 
   return (
-    <a
-      href={partner.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn("inline-flex items-center gap-2 group", className)}
-      aria-label={partner.label}
-    >
-      <span className="shrink-0 overflow-hidden rounded-full border border-border bg-card shadow-sm">
-        {resolved ? (
-          <img
-            src={resolved}
-            alt={partner.label}
-            className="h-9 w-auto max-w-[128px] object-contain"
-          />
-        ) : (
-          <span className="font-serif text-sm font-bold text-muted-foreground">
-            {partner.label.charAt(0).toUpperCase()}
+    <div className={className}>
+      {items.map(({ href, label, slogan }) => (
+        <a
+          key={href}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group inline-flex items-center gap-3 border border-border bg-card px-4 py-3 transition-all duration-200 hover:bg-muted hover:shadow-[0_1px_0_0_var(--border)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring/50 focus-visible:outline-offset-2"
+          style={{ borderRadius: "var(--arch-xs)" }}
+        >
+          <span className="block font-serif text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground group-hover:text-foreground transition-colors">
+            {label}
+            {slogan ? (
+              <span className="block text-[10px] font-medium italic tracking-wide text-muted-foreground group-hover:text-muted-foreground/90">
+                “{slogan}”
+              </span>
+            ) : null}
           </span>
-        )}
-      </span>
-      <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-        {partner.label}
-      </span>
-      <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-70" />
-    </a>
-  );
-}
-
-export function PartnerLogos({ partners, className }: PartnerLogosProps) {
-  if (!partners.length) {
-    return (
-      <div className={cn("flex items-center gap-3", className)}>
-        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70">
-          Partners
-        </span>
-        <span className="text-[11px] text-muted-foreground/50">
-          Add partners in settings
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
-      {partners.map((partner) => (
-        <PartnerLogoItem key={partner.href} partner={partner} />
+        </a>
       ))}
     </div>
   );
