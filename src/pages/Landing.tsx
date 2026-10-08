@@ -414,9 +414,9 @@ export default function Landing() {
       {/* ===== CTA : partnership strip — title + logos + slogans, no containers ===== */}
       <section className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <div className="flex flex-col items-center gap-8">
-            {/* Title — exactly like the other sections: cool tracked word on top,
-                plain section word underneath, both centered. */}
+          <div className="flex flex-col items-start gap-8">
+            {/* Title — matching every other section: cool tracked word on top,
+                plain section word underneath, both left-aligned. */}
             <div className="flex flex-col items-start gap-2">
               <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
                 Our Builders
@@ -431,7 +431,7 @@ export default function Landing() {
                 a partner, so it never appears in this strip. */}
             <PartnerLogos
               partners={partners}
-              className="flex flex-wrap items-center justify-center gap-12 pt-4 sm:gap-16"
+              className="flex flex-wrap items-start justify-start gap-12 pt-2 sm:gap-16"
             />
           </div>
         </div>

@@ -36,7 +36,7 @@ export function PartnerLogos({
             loading="lazy"
             className="h-20 w-auto object-contain transition-transform duration-300 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 sm:h-24"
           />
-          <span className="annotation text-sm text-muted-foreground transition-colors group-hover:text-foreground group-focus-visible:text-foreground">
+          <span className="text-sm text-muted-foreground transition-colors group-hover:text-foreground group-focus-visible:text-foreground">
             “{p.slogan}”
           </span>
         </a>
