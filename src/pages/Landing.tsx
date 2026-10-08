@@ -415,66 +415,43 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
           <div className="flex flex-col items-center gap-8">
             {/* Title — exactly like the other sections: cool tracked word on top,
-                plain section word underneath, both centered. */}                <div className="flex flex-col gap-2">
-                  <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-                    Our Builders
-                  </p>
-                  <p className="font-serif text-xl text-muted-foreground">
-                    The partners behind the hub
-                  </p>
-                </div>
+                plain section word underneath, both centered. */}
+            <div className="flex flex-col items-start gap-2">
+              <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                Our Builders
+              </p>
+              <p className="font-serif text-xl text-muted-foreground">
+                The partners behind the hub
+              </p>
+            </div>
 
-                {/* LOGOS + SLOGANS (no containers, no boarders).
-                    Large but not oversized — logos scale up on viewports; the only on-page
-                    cap is the render size. The Nexus wordmark in the middle stays the hero. */}            <div className="mx-auto max-w-4xl w-full px-2">
-              <div className="flex flex-row items-end justify-between gap-12 sm:gap-16 pt-2">
-                {/* Title block, left — same pattern as the section heads ("Built for KIUT") */}
-                <div className="flex flex-col gap-3 pb-2">
-                  <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-                    Our Builders
-                  </p>
-                  <span className="font-serif text-xl text-muted-foreground">
-                    The partners behind the hub
-                  </span>
-                </div>
-                {/* Wordmark, centered within its own column so it stays central */}
-                <div className="flex flex-col items-center gap-3">
-                  <span className="nexus-wordmark-gradient font-serif text-5xl font-bold tracking-tight sm:text-6xl">
-                    {APP_NAME}
-                  </span>
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                    Nexus
-                  </span>
-                </div>
-              </div>
-
-              {/* Partners — logos (large but not too large) with slogan below each. */}
-              <div className="flex flex-wrap justify-center gap-12 sm:gap-16 pt-4">
-                {partners.map((p, i) => (
-                  <div
-                    key={p.href}
-                    className="flex flex-col items-center gap-3"
-                    style={{ animationDelay: `${i * 1.1}s` }}
+            {/* LOGOS + SLOGANS only — image + slogan, no partner name beneath.
+                Large but not oversized; logo is the mark, slogan is the caption. */}
+            <div className="flex flex-wrap justify-center gap-12 sm:gap-16 pt-4">
+              {partners.map((p, i) => (
+                <div
+                  key={p.href}
+                  className="flex flex-col items-center gap-3"
+                  style={{ animationDelay: `${i * 1.1}s` }}
+                >
+                  <a
+                    href={p.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${p.label} — opens their website in a new tab`}
+                    className="group"
                   >
-                    <a
-                      href={p.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${p.label} — opens their website in a new tab`}
-                      className="group"
-                    >
-                      <img
-                        src={p.src}
-                        alt={`${p.label} logo`}
-                        className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
-                      />
-                    </a>
-                    <span className="text-sm text-muted-foreground">
-                      “{p.slogan}”
-                    </span>
-                  </div>
-                ))}
-              </div>
+                    <img
+                      src={p.src}
+                      alt={`${p.label} logo`}
+                      className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
+                    />
+                  </a>
+                  <span className="text-sm text-muted-foreground">
+                    “{p.slogan}”
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -484,16 +461,155 @@ export default function Landing() {
       <footer className="border-t border-border bg-card/40">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
           <div className="flex flex-col items-start gap-3">
-            <h3 className="text-sm font-semibold text-secondary-foreground">
-              Our Partners
-            </h3>
-            <div className="flex flex-wrap justify-center max-w-lg gap-4">
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={kiutMark}
-                  alt="KIUT"
-                  className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03] group-active:scale-[0.98]"
-                />
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col leading-tight">
+                <span className="font-serif text-xl font-bold tracking-tight">{APP_NAME}</span>
+                <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  KIUT Study Hub · Est. {new Date().getFullYear()}
+                </span>
+              </div>
+              <div className="max-w-sm text-xs leading-5 text-muted-foreground">
+                A project of the Digital Club of Kampala International University,
+                Tanzania — built by students, for students.
+              </div>
+            </div>
+          </div>                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    Academix — study
+                  </p>
+                  <ul className="mt-4 space-y-2.5 text-sm">
+                    <li>Past papers</li>
+                    <li>Lecture notes</li>
+                    <li>Reference books</li>
+                    <li>Question banks</li>
+                  </ul>
+                </div>
+                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    Literature Hub — v2
+                  </p>
+                  <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                    <li>Poetry &amp; quotations</li>
+                    <li>Novels &amp; short stories</li>
+                    <li>Coming in future versions</li>
+                  </ul>
+                </div>
+                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    The club
+                  </p>
+                  <div className="grid grid-cols-2 gap-5 sm:gap-8">
+                    <div className="flex flex-col items-start">
+                      <img
+                        src={kiutMark}
+                        alt="KIUT"
+                        className="h-28 w-auto object-contain"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        “{kiutSlogan}”
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center">
+                      <img
+                        src={clubMark}
+                        alt="Digital Club"
+                        className="h-28 w-auto object-contain"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        “{clubSlogan}”
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="border-t border-border pt-6 text-center text-[11px] text-muted-foreground/80">
+              <p>
+                © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
+                materials remain the property of their respective owners.
+              </p>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+);
+}
+
+/* ==========================================================================
+   TRUST ROW — one clean row of six. On phones the outer wrapper clips it
+   and `.marquee-track` slides the duplicated list slowly; from sm up the
+   duplicate hides and the row sits still.
+   ========================================================================== */
+
+function TrustItems() {
+  return (
+    <div className="flex shrink-0 items-center">
+      {TRUST_ROW.map((t) => (
+        <span
+          key={t.label}
+          className="flex items-center gap-2.5 whitespace-nowrap border-r border-border px-6 py-4 last:border-r-0 sm:px-8"
+        >
+          <NexusIcon name={t.icon} size={18} className="text-primary" />
+          <span className="text-xs font-medium text-muted-foreground">{t.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ==========================================================================
+   TRUST ROW — one clean row of six. On phones the outer wrapper clips it
+   and `.marquee-track` slides the duplicated list slowly; from sm up the
+   duplicate hides and the row sits still.
+   ========================================================================== */
+
+function TrustItems() {
+  return (
+    <div className="flex shrink-0 items-center">
+      {TRUST_ROW.map((t) => (
+        <span
+          key={t.label}
+          className="flex items-center gap-2.5 whitespace-nowrap border-r border-border px-6 py-4 last:border-r-0 sm:px-8"
+        >
+          <NexusIcon name={t.icon} size={18} className="text-primary" />
+          <span className="text-xs font-medium text-muted-foreground">{t.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+);
+}
+/* ==========================================================================
+   TRUST ROW — one clean row of six. On phones the outer wrapper clips it
+   and `.marquee-track` slides the duplicated list slowly; from sm up the
+   duplicate hides and the row sits still.
+   ========================================================================== */
+
+function TrustItems() {
+  return (
+    <div className="flex shrink-0 items-center">
+      {TRUST_ROW.map((t) => (
+        <span
+          key={t.label}
+          className="flex items-center gap-2.5 whitespace-nowrap border-r border-border px-6 py-4 last:border-r-0 sm:px-8"
+        >
+          <NexusIcon name={t.icon} size={18} className="text-primary" />
+          <span className="text-xs font-medium text-muted-foreground">{t.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
                 <span className="text-sm text-muted-foreground">
                   “{kiutSlogan}”
                 </span>
@@ -619,15 +735,13 @@ export default function Landing() {
               © {new Date().getFullYear()} {APP_NAME} · Digital Club of KIUT. Study
               materials remain the property of their respective owners.
             </p>
-          </div>
-        </div>
+          </div>        </div>
       </footer>
     </div>
   </div>
 </div>
 );
 }
-
 /* ==========================================================================
    TRUST ROW — one clean row of six. On phones the outer wrapper clips it
    and `.marquee-track` slides the duplicated list slowly; from sm up the
@@ -943,5 +1057,27 @@ function CheckMini() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+/* ==========================================================================
+   TRUST ROW — one clean row of six. On phones the outer wrapper clips it
+   and `.marquee-track` slides the duplicated list slowly; from sm up the
+   duplicate hides and the row sits still.
+   ========================================================================== */
+
+function TrustItems() {
+  return (
+    <div className="flex shrink-0 items-center">
+      {TRUST_ROW.map((t) => (
+        <span
+          key={t.label}
+          className="flex items-center gap-2.5 whitespace-nowrap border-r border-border px-6 py-4 last:border-r-0 sm:px-8"
+        >
+          <NexusIcon name={t.icon} size={18} className="text-primary" />
+          <span className="text-xs font-medium text-muted-foreground">{t.label}</span>
+        </span>
+      ))}
+    </div>
   );
 }
