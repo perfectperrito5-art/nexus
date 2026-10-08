@@ -441,6 +441,44 @@ body::before {
   }
 }
 
+/* The partnership orbit board: a single arc ring around the hub.
+   --paused → keep the ring still; cards each own their gentle wobble. */
+.orbit-border {
+  --paused: 0;
+  animation: orbit-ring calc(8s * var(--paused) + 1s) linear infinite;
+  animation-play-state: paused;
+}
+@keyframes orbit-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.orbit-card {
+  animation: orbit-wobble 4s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+.orbit-card:nth-child(2) {
+  animation-delay: 0.6s;
+}
+.orbit-card:nth-child(3) {
+  animation-delay: 1.2s;
+}
+.orbit-card:nth-child(4) {
+  animation-delay: 1.8s;
+}
+@keyframes orbit-wobble {
+  0%,
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+  50% {
+    transform: rotateY(18deg) scale(1.04);
+  }
+}
+
 /* Wordmark gradient pulse — the Nexus gradient drifts so slowly you only
    notice it if you stare. Text-clip so the letters themselves carry it. */
 @keyframes nexus-gradient-drift {

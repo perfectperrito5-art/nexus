@@ -230,11 +230,9 @@ export default function Landing() {
                 Past papers, lecture notes and reference books for KIUT — read
                 in your browser, saved offline.
               </p>
-              {/* Category chips, gathered inside one arch (the signature shape) */}
-              <div
-                className="mt-5 flex flex-wrap gap-2 border border-border bg-card/60 p-2.5"
-                style={{ borderRadius: "var(--arch)" }}
-              >
+              {/* Category chips each hold their own arch (the signature shape);
+              no second enclosure around them. */}
+              <div className="mt-5 flex flex-wrap gap-2">
                 {CATEGORIES.map((c) => (
                   <span
                     key={c.value}
@@ -284,10 +282,7 @@ export default function Landing() {
                 Poetry, quotations, stories and novels by KIUT students —
                 arriving in v2.
               </p>
-              <div
-                className="mt-5 flex flex-wrap gap-2 border border-border bg-card/60 p-2.5"
-                style={{ borderRadius: "var(--arch)" }}
-              >
+              <div className="mt-5 flex flex-wrap gap-2">
                 {["Poetry", "Quotations", "Stories", "Novels"].map((t) => (
                   <span
                     key={t}
@@ -415,13 +410,71 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===== CTA : partnership strip — marks and slogans, nothing else ===== */}
-      <section className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl justify-center px-4 py-14 sm:px-6">
-          <PartnerLogos
-            partners={partners}
-            className="flex flex-wrap items-start justify-center gap-x-12 gap-y-8 sm:gap-x-20"
-          />
+      {/* ===== CTA : partnership — the hub in the center, partners orbiting ===== */}
+      <section className="border-t border-border bg-muted/40">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <div className="relative flex min-h-[22rem] flex-col items-center justify-center py-8 sm:py-10">
+            {/* Title : a cool word above the plain section title */}
+            <p className="annotation text-[11px] font-semibold uppercase tracking-[0.32em] text-primary">
+              Our Builders
+            </p>
+            <h2 className="annotation text-lg font-semibold text-muted-foreground">
+              The partners behind the hub
+            </h2>
+
+            {/* Orbit hub — the lone wordmark, slightly lifted. --paused pauses the ring when a card is hovered. */}
+            <div className="relative z-20 orbit-hub">
+              <motion.div
+                initial={{ scale: 1, rotate: -6 }}
+                animate={{ rotate: 360 }}
+                transition={{ duration: 26, ease: "easeInOut" }}
+                className="flex h-28 w-28 items-center justify-center"
+              >
+                <div className="text-center">
+                  <span className="nexus-wordmark-gradient font-serif text-4xl font-bold tracking-tight">
+                    {APP_NAME}
+                  </span>
+                  <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                    Nexus
+                  </span>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Partners — rotating around the hub on an arc ring; each card
+                wobbles in place and pauses its ring when hovered. */}
+            <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+              {partners.map((p, i) => (
+                <motion.div
+                  key={p.href}
+                  className="orbit-card flex flex-col items-center gap-2"
+                  style={{ animationDelay: `${i * 1.1}s` }}
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: i * 1.1 }}
+                  onMouseEnter={() => {
+                    document.querySelector(".orbit-hub")?.style.setProperty("--paused", "1") ?? undefined;
+                  }}
+                  onMouseLeave={() => {
+                    document.querySelector(".orbit-hub")?.style.setProperty("--paused", "0") ?? undefined;
+                  }}
+                >
+                  <div
+                    className="orbit-border size-16 border border-border bg-card shadow-sm shadow-foreground/5"
+                    style={{ borderRadius: "var(--arch)" }}
+                  >
+                    <img
+                      src={p.src}
+                      alt={`${p.label} partner logo`}
+                      className="h-12 w-full object-contain"
+                    />
+                  </div>
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    {p.label}
+                  </span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -544,13 +597,15 @@ function NexusWordmark({ delay = 0 }: { delay?: number }) {
       initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
-      className="mt-4 font-serif text-5xl font-bold tracking-tight sm:text-6xl"
+      className="mt-4 font-serif text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl"
     >
       <span className="nexus-wordmark-gradient">{APP_NAME}</span>
     </motion.h1>
   );
 }
 
+/** Hero tagline: letters softly fade out in sequence and return in sequence,
+ *  a one-time entrance wave. */
 function NexusTaglineRephrase() {
   const calm = useReducedMotion();
   const letters = APP_TAGLINE.split("");
