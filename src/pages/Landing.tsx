@@ -189,11 +189,11 @@ export default function Landing() {
 
       {/* ===== Trust strip : one slow marquee row on phones, a still row above ===== */}
       <section className="overflow-hidden border-b border-border bg-muted/40">
-        <div className="mx-auto max-w-7xl overflow-hidden sm:px-6">
-          <div className="marquee-track py-1 sm:justify-center">
-            <TrustItems />
-            <div className="sm:hidden">
+        <div className="mx-auto max-w-7xl overflow-hidden sm:px-6">            <div className="marquee-track py-1 sm:justify-center">
               <TrustItems />
+              <div className="sm:hidden">
+                <TrustItems />
+              </div>
             </div>
           </div>
         </div>
@@ -305,10 +305,8 @@ export default function Landing() {
                   className="transition-transform duration-300 group-hover:translate-x-1"
                 />
               </button>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+            </motion.div>    </div>
+</div>
 
       {/* ===== How it works : one rule, three columns, numbers pinned top-right ===== */}
       <section id="how" className="scroll-mt-24 border-b border-border bg-muted/40">
@@ -344,10 +342,8 @@ export default function Landing() {
                 <h3 className="mt-4 font-serif text-xl font-bold">{s.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{s.body}</p>
               </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
+            ))}    </div>
+</div>
 
       {/* ===== Features & notebook themes ===== */}
       <section className="border-b border-border">
@@ -405,12 +401,10 @@ export default function Landing() {
                   </button>
                 );
               })}
-            </div>
-          </div>
-        </div>
-      </section>
+            </div>    </div>
+</div>
 
-      {/* ===== CTA : partnership strip — title + logos + slogans, no containers ===== */}
+      {/* ===== CTA : partnership strip — title + logos + slogans only, no nested containers ===== */}
       <section className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
           <div className="flex flex-col items-center gap-8">
@@ -452,10 +446,8 @@ export default function Landing() {
                   </span>
                 </div>
               ))}
-            </div>
-          </div>
-        </div>
-      </section>
+            </div>    </div>
+</div>
 
       {/* ===== Colophon (footer) ===== */}
       <footer className="border-t border-border bg-card/40">
@@ -494,10 +486,7 @@ Tanzania — built by students, for students.
                 <li>Coming in future versions</li>
               </ul>
             </div>
-            <div className="mt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-                The club
-              </p>
+          </div>              </p>
               <div className="grid grid-cols-2 gap-5 sm:gap-8">
                 <div className="flex flex-col items-start">
                   <img
