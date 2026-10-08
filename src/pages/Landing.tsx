@@ -1,3 +1,4 @@
+import { PartnerLogos } from "@/components/PartnerLogos";
 import { BrandMark } from "@/components/Brand";
 import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
@@ -9,8 +10,9 @@ import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router";
-import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import type { PartnerLogo } from "@/components/PartnerLogos";
+import type { PartnerLogo } from "@/components/PartnerLogos";
 
 const fadeUp = {
   initial: { opacity: 0, y: 22 },
@@ -21,6 +23,15 @@ const NAV = [
   { href: "#academix", label: "Academix" },
   { href: "#literature", label: "Literature Hub" },
   { href: "#how", label: "How it works" },
+];
+
+const TRUST_ROW = [
+  { icon: "community", label: "Students" },
+  { icon: "users", label: "Lecturers" },
+  { icon: "offline", label: "Read offline" },
+  { icon: "library", label: "Library" },
+  { icon: "question-bank", label: "Question bank" },
+  { icon: "award", label: "Badges" },
 ];
 
 const TRUST: { icon: NexusIconName; label: string }[] = [
@@ -53,7 +64,7 @@ const STEPS: { icon: NexusIconName; step: string; title: string; body: string }[
 
 const FEATURES = [
   "Installable app",
-  "6 notebook themes : including KIUT",
+  "5 notebook themes",
   "Badges: Student, CR, Lecturer : or custom",
   "Approved by the Digital Club of KIUT",
 ];
@@ -62,10 +73,21 @@ export default function Landing() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading } = useAuth();
   const { theme, setTheme } = useTheme();
-  const settings = useQuery(api.settings.getPublicSettings);
-  const kiutLogoUrl = settings?.kiutLogoUrl ?? null;
-  const clubLogoUrl = settings?.clubLogoUrl ?? null;
   const primaryCta = () => navigate(isAuthenticated ? "/home" : "/auth");
+
+  const partners: PartnerLogo[] = [
+    {
+      src: kiutLogoUrl ?? "",
+      href: "https://www.kiut.ac.tz",
+      label: "KIUT",
+    },
+    {
+      src: clubLogoUrl ?? "",
+      href: "https://www.kamptedigitalclub.org",
+      label: "Digital Club",
+    },
+  ];
+
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -134,23 +156,9 @@ export default function Landing() {
               Kampala International University · Tanzania
             </motion.p>
 
-            <motion.h1
-              {...fadeUp}
-              transition={{ duration: 0.55, delay: 0.08 }}
-              className="mt-5 font-serif text-6xl font-extrabold tracking-tight sm:text-7xl lg:text-8xl"
-            >
-              <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-                {APP_NAME}
-              </span>
-            </motion.h1>
+            <NexusWordmark delay={0.08} />
 
-            <motion.p
-              {...fadeUp}
-              transition={{ duration: 0.55, delay: 0.16 }}
-              className="annotation mt-3 text-2xl text-muted-foreground sm:text-3xl"
-            >
-              One campus. One study hub.
-            </motion.p>
+            <NexusTaglineRephrase />
 
             <motion.p
               {...fadeUp}
@@ -407,21 +415,10 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===== CTA : full-bleed primary band ===== */}
-      <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between md:py-16">
-          <div>
-            <h2 className="max-w-xl font-serif text-3xl font-bold tracking-tight sm:text-4xl">
-              Your campus knowledge, in one hub.
-            </h2>
-            <p className="mt-3 max-w-md text-sm leading-6 text-primary-foreground/80">
-              Join the Digital Club of KIUT on {APP_NAME} : start studying today.
-            </p>
-          </div>
-          <Button size="lg" variant="secondary" onClick={primaryCta} className="text-base">
-            {isAuthenticated ? "Open my hub" : "Get started free"}{" "}
-            <NexusIcon name="arrow-right" size={16} className="ml-2" />
-          </Button>
+      {/* ===== CTA replaced by partnership strip ===== */}
+      <section className="border-t border-border bg-card/40 pt-14">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-6 px-4 pb-14 sm:px-6">
+          <PartnerLogos partners={partners} className="flex flex-wrap justify-center gap-x-6 gap-y-3" />
         </div>
       </section>
 

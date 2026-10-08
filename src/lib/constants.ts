@@ -155,8 +155,9 @@ export const THEMES: { id: ThemeId; label: string; sub: string; swatch: string }
   { id: "golden", label: "Golden", sub: "Golden hour", swatch: "#d4a017" },
   { id: "neon", label: "Neon", sub: "Digital club", swatch: "#a8ff3e" },
   { id: "kiut", label: "KIUT", sub: "Campus green & gold", swatch: "#175247" },
-  { id: "console", label: "Console", sub: "Retro terminal", swatch: "#39d353" },
 ];
+
+export const REMOVED_THEME_IDS: ThemeId[] = ["console"];
 
 /* Question bank authoring. The author picks a font + paper background and
  * the bank renders with that personality — like choosing stationery. */
