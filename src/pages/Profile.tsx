@@ -355,7 +355,7 @@ export default function Profile() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
-              <p>Your Nexus travels with you : pick Paper, Midnight, Golden or Digital Club-Neon or KIUT.</p>
+              <p>Your Nexus travels with you : pick Paper, Golden, Digital Club-Neon or KIUT.</p>
               <ThemeSwitcher compact />
             </CardContent>
           </Card>

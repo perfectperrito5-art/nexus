@@ -391,6 +391,86 @@ body::before {
   );
 }
 
+/* Edge fade for the ruled sheet: on desktop the lines dissolve as they reach
+   the left/right edges; on small screens they run full-bleed to the edge
+   (the screen isn't wide enough to want a fade there). */
+@media (min-width: 1024px) {
+  .ruled-fade {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 10%,
+      #000 calc(100% - 10%),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 10%,
+      #000 calc(100% - 10%),
+      transparent 100%
+    );
+  }
+}
+
+/* Trust strip: one slow, seamless marquee row on phones; a still row from
+   sm up. The track holds two copies of the items so the loop is invisible. */
+@keyframes nexus-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: nexus-marquee 46s linear infinite;
+}
+@media (min-width: 640px) {
+  .marquee-track {
+    width: auto;
+    animation: none;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Wordmark gradient pulse — the Nexus gradient drifts so slowly you only
+   notice it if you stare. Text-clip so the letters themselves carry it. */
+@keyframes nexus-gradient-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+.nexus-wordmark-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--primary) 0%,
+    var(--accent) 45%,
+    var(--primary) 90%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nexus-gradient-drift 16s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexus-wordmark-gradient {
+    animation: none;
+  }
+}
+
 /* Red margin line (classic notebook margin) */
 .notebook-margin {
   position: relative;

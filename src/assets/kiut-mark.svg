@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 320" fill="none">
+  <!-- KIUT fallback mark — giraffe + wordmark. Green matches the campus brand. -->
+  <g fill="#42B056">
+    <!-- giraffe: head + ossicones -->
+    <path d="M52 88 q-6 -26 8 -34 q16 -8 24 6 l4 12 q-14 10 -36 16 z"/>
+    <rect x="58" y="40" width="5" height="16" rx="2.5"/>
+    <rect x="74" y="36" width="5" height="18" rx="2.5"/>
+    <circle cx="60.5" cy="38" r="5"/>
+    <circle cx="76.5" cy="34" r="5"/>
+    <!-- neck -->
+    <path d="M64 70 q18 6 32 24 q14 18 18 44 l-30 8 q-8 -26 -22 -40 q-10 -12 -16 -14 z"/>
+    <!-- body -->
+    <path d="M78 148 q40 -16 74 2 q20 12 22 38 q2 26 -14 40 q-24 20 -60 14 q-34 -6 -44 -32 q-10 -26 4 -46 q6 -10 18 -16 z"/>
+    <!-- legs -->
+    <rect x="86" y="230" width="11" height="62" rx="5"/>
+    <rect x="112" y="234" width="11" height="58" rx="5"/>
+    <rect x="146" y="232" width="11" height="60" rx="5"/>
+    <rect x="170" y="228" width="11" height="64" rx="5"/>
+    <!-- hooves -->
+    <rect x="84" y="284" width="15" height="9" rx="4"/>
+    <rect x="110" y="286" width="15" height="9" rx="4"/>
+    <rect x="144" y="286" width="15" height="9" rx="4"/>
+    <rect x="168" y="286" width="15" height="9" rx="4"/>
+    <!-- tail -->
+    <path d="M172 160 q16 10 14 34 q-1 14 -9 20 l-6 -4 q6 -6 6 -16 q1 -18 -10 -26 z"/>
+    <!-- spots (cut as slightly darker green) -->
+  </g>
+  <g fill="#2E8B4F" opacity="0.55">
+    <ellipse cx="112" cy="176" rx="9" ry="7"/>
+    <ellipse cx="146" cy="196" rx="8" ry="6"/>
+    <ellipse cx="104" cy="210" rx="7" ry="6"/>
+    <ellipse cx="152" cy="160" rx="7" ry="5"/>
+  </g>
+  <!-- KIUT wordmark -->
+  <text x="200" y="222" fill="#42B056" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="800" letter-spacing="2">KIUT</text>
+  <!-- slogan rule + line -->
+  <rect x="36" y="250" width="320" height="6" rx="3" fill="#42B056"/>
+  <text x="196" y="296" text-anchor="middle" fill="#2E8B4F" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" letter-spacing="5">EXPLORING THE HEIGHTS</text>
+</svg>

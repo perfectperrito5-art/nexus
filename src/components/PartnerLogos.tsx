@@ -1,38 +1,43 @@
-interface PartnerLogo {
+/**
+ * Partnership strip: one clickable logo per partner, slogan underneath.
+ * Neutral by design — no background tint, no heading copy, just the marks.
+ * Adding a partner later is one entry in the partners array.
+ */
+
+export interface Partner {
   href: string;
   label: string;
-  slogan?: string;
-}
-
-export interface PartnerLogosProps {
-  anchors?: PartnerLogo[];
-  className?: string;
+  slogan: string;
+  /** Logo image URL (admin-uploaded via settings, or the bundled fallback mark). */
+  src: string;
 }
 
 export function PartnerLogos({
-  anchors,
+  partners,
   className,
-}: PartnerLogosProps) {
-  const items: PartnerLogo[] = anchors ?? [];
-
+}: {
+  partners: Partner[];
+  className?: string;
+}) {
   return (
     <div className={className}>
-      {items.map(({ href, label, slogan }) => (
+      {partners.map((p) => (
         <a
-          key={href}
-          href={href}
+          key={p.href}
+          href={p.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-3 border border-border bg-card px-4 py-3 transition-all duration-200 hover:bg-muted hover:shadow-[0_1px_0_0_var(--border)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring/50 focus-visible:outline-offset-2"
-          style={{ borderRadius: "var(--arch-xs)" }}
+          aria-label={`${p.label} — opens their website in a new tab`}
+          className="group flex flex-col items-center gap-3 outline-none"
         >
-          <span className="block font-serif text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground group-hover:text-foreground transition-colors">
-            {label}
-            {slogan ? (
-              <span className="block text-[10px] font-medium italic tracking-wide text-muted-foreground group-hover:text-muted-foreground/90">
-                “{slogan}”
-              </span>
-            ) : null}
+          <img
+            src={p.src}
+            alt={`${p.label} logo`}
+            loading="lazy"
+            className="h-20 w-auto object-contain transition-transform duration-300 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 sm:h-24"
+          />
+          <span className="annotation text-sm text-muted-foreground transition-colors group-hover:text-foreground group-focus-visible:text-foreground">
+            “{p.slogan}”
           </span>
         </a>
       ))}

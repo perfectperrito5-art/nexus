@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 320" fill="none">
+  <!-- Digital Club fallback mark — gradient monitor + fingerprint stand. -->
+  <defs>
+    <linearGradient id="dc" x1="20" y1="40" x2="360" y2="250" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2E7CD6"/>
+      <stop offset="1" stop-color="#3FBE63"/>
+    </linearGradient>
+  </defs>
+  <!-- monitor frame -->
+  <rect x="34" y="34" width="312" height="196" rx="18" stroke="url(#dc)" stroke-width="20"/>
+  <!-- wordmark -->
+  <text x="190" y="126" text-anchor="middle" fill="#2E7CD6" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="800" font-style="italic" letter-spacing="1">KIUTDIGITAL</text>
+  <text x="190" y="190" text-anchor="middle" fill="#3FBE63" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="800" font-style="italic" letter-spacing="6">CLUB</text>
+  <!-- stand -->
+  <path d="M168 230 L212 230 L232 282 L148 282 Z" fill="url(#dc)" opacity="0.9"/>
+  <rect x="120" y="284" width="140" height="14" rx="7" fill="url(#dc)"/>
+  <!-- fingerprint on the stand -->
+  <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.85">
+    <path d="M180 244 a14 14 0 0 1 14 14"/>
+    <path d="M180 252 a7 7 0 0 1 7 7"/>
+    <path d="M176 244 a18 18 0 0 1 22 16"/>
+    <path d="M172 246 a22 22 0 0 1 30 20"/>
+  </g>
+</svg>
