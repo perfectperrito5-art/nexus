@@ -469,9 +469,6 @@ export default function Landing() {
                         className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                       />
                     </a>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                      {p.label}
-                    </span>
                     <span className="text-sm text-muted-foreground">
                       “{p.slogan}”
                     </span>
@@ -486,17 +483,82 @@ export default function Landing() {
       {/* ===== Colophon (footer) ===== */}
       <footer className="border-t border-border bg-card/40">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          {/* Masthead — like a university-press imprint line */}
-          <div className="flex flex-col items-start justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-center">
-            <div className="flex items-center gap-3">
-              <BrandMark size="md" />
-              <div className="flex flex-col leading-tight">
-                <span className="font-serif text-xl font-bold tracking-tight">{APP_NAME}</span>
-                <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  KIUT Study Hub · Est. {new Date().getFullYear()}
+          <div className="flex flex-col items-start gap-3">
+            <h3 className="text-sm font-semibold text-secondary-foreground">
+              Our Partners
+            </h3>
+            <div className="flex flex-wrap justify-center max-w-lg gap-4">
+              <div className="flex flex-col items-center gap-2">
+                <img
+                  src={kiutMark}
+                  alt="KIUT"
+                  className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03] group-active:scale-[0.98]"
+                />
+                <span className="text-sm text-muted-foreground">
+                  “{kiutSlogan}”
+                </span>
+              </div>
+              <div className="flex flex-col items-center gap-2">
+                <img
+                  src={clubMark}
+                  alt="Digital Club"
+                  className="h-24 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03] group-active:scale-[0.98]"
+                />
+                <span className="text-sm text-muted-foreground">
+                  “{clubSlogan}”
                 </span>
               </div>
             </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="flex flex-col items-start gap-3">
+          <h3 className="text-sm font-semibold text-secondary-foreground">
+            Logotype
+          </h3>
+          <div className="grid grid-cols-2 gap-12 sm:gap-20">
+            <div className="flex flex-col items-center">
+              <img
+                src={kiutMark}
+                alt="KIUT"
+                className="h-auto w-full object-contain"
+              />
+            </div>
+            <div className="flex flex-col items-start">
+              <img
+                src={clubMark}
+                alt="Digital Club"
+                className="h-auto w-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ==========================================================================
+   COLOPHON (footer)
+   ========================================================================== */
+  <footer className="border-t border-border bg-card/40">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      {/* Masthead — like a university-press imprint line */}
+      <div className="flex flex-col items-start justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-center">          <div className="flex items-center gap-3">
+          <BrandMark size="md" />
+          <div className="flex flex-col leading-tight">
+            <span className="font-serif text-xl font-bold tracking-tight">{APP_NAME}</span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              KIUT Study Hub · Est. {new Date().getFullYear()}
+            </span>
+          </div>
+        </div>
+>
             <p className="max-w-sm text-xs leading-5 text-muted-foreground">
               A project of the Digital Club of Kampala International University,
               Tanzania — built by students, for students.
@@ -561,7 +623,9 @@ export default function Landing() {
         </div>
       </footer>
     </div>
-  );
+  </div>
+</div>
+);
 }
 
 /* ==========================================================================
