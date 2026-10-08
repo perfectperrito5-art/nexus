@@ -387,7 +387,12 @@ export const listNewForMember = query({
       if (u) uploaderYears.set(u._id, u.yearOfStudy);
     });
     const yearOf = (d: (typeof docs)[number]) =>
-      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy));
+      resolveDocumentYear(
+        d.yearOfStudy,
+        uploaderYears.get(d.uploadedBy),
+        d.title,
+        d.description,
+      );
 
     // Strict scoping: course first, then year of study. Neither step falls
     // back — a course or year with no uploads shows an empty shelf rather
@@ -543,7 +548,12 @@ export const listForYou = query({
       if (u) uploaderYears.set(u._id, u.yearOfStudy);
     });
     const yearOf = (d: (typeof docs)[number]) =>
-      resolveDocumentYear(d.yearOfStudy, uploaderYears.get(d.uploadedBy));
+      resolveDocumentYear(
+        d.yearOfStudy,
+        uploaderYears.get(d.uploadedBy),
+        d.title,
+        d.description,
+      );
 
     // Strict scoping: course first, then year of study. Neither step falls
     // back — a course or year with no uploads shows an empty shelf rather

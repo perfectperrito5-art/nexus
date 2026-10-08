@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { ThemeId } from "@/lib/constants";
 
 const KEY = "nexus-theme";
-const THEMES: ThemeId[] = ["light", "dark", "golden", "neon", "kiut"];
+const THEMES: ThemeId[] = ["light", "dark", "golden", "neon", "kiut", "console"];
 
 function readInitialTheme(): ThemeId {
   if (typeof window === "undefined") return "light";
