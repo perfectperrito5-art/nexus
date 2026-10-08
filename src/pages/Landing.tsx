@@ -498,28 +498,28 @@ export default function Landing() {
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                     The club
                   </p>
-                  <div className="grid grid-cols-2 gap-5 sm:gap-8">
-                    <div className="flex flex-col items-start">
-                      <img
-                        src={kiutMark}
-                        alt="KIUT"
-                        className="h-28 w-auto object-contain"
-                      />
-                      <span className="text-sm text-muted-foreground">
-                        “{kiutSlogan}”
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <img
-                        src={clubMark}
-                        alt="Digital Club"
-                        className="h-28 w-auto object-contain"
-                      />
-                      <span className="text-sm text-muted-foreground">
-                        “{clubSlogan}”
-                      </span>
-                    </div>
-                  </div>
+              <div className="grid grid-cols-2 gap-5 sm:gap-8">
+                <div className="flex flex-col items-start">
+                  <img
+                    src={kiutMark}
+                    alt="KIUT"
+                    className="h-28 w-auto object-contain"
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    “{kiutSlogan}”
+                  </span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <img
+                    src={clubMark}
+                    alt="Digital Club"
+                    className="h-28 w-auto object-contain"
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    “{clubSlogan}”
+                  </span>
+                </div>
+              </div>
                 </div>
               </div>
             </div>
