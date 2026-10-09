@@ -7,6 +7,7 @@ import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { timeAgo } from "@/lib/constants";
 import { isBankCachedOffline } from "@/lib/offline";
 import { shareNexus } from "@/lib/share";
+import { CATEGORIES, COURSES } from "@/lib/constants";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
@@ -17,25 +18,46 @@ import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { XCircle } from "@phosphor-icons/react/dist/csr/XCircle";
-import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-
-/** Same field chrome as the free-text input, so all four filters read as one row. */
-const SELECT_CLASS =
-  "h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30";
+function FilterChip({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-card text-muted-foreground hover:border-ring hover:text-foreground",
+      )}
+    >
+      {label}
+    </button>
+  );
+}
 
 export default function QuestionBanks() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [course, setCourse] = useState("");
-  const [module, setModule] = useState("");
+  const [category, setCategory] = useState("");
   const [creatorId, setCreatorId] = useState("");
 
   const filters = {
     q: q.trim() || undefined,
     course: course || undefined,
-    module: module || undefined,
+    category: category || undefined,
     creatorId: creatorId || undefined,
   };
 
@@ -45,29 +67,20 @@ export default function QuestionBanks() {
     "banks:browse",
   );
 
-  // Filter facets, recomputed server-side against every *other* active filter
-  // (arc consistency): each dropdown only offers values that still have a
-  // matching bank, so no combination can dead-end.
   const facets = usePersistentQuery(
     api.questionBanks.bankFilterOptions,
     filters,
     "banks:facets",
   );
 
-  // Drop a selection that the other filters just made impossible.
-  useEffect(() => {
-    if (!facets) return;
-    if (course && !facets.courses.includes(course)) setCourse("");
-    if (module && !facets.modules.includes(module)) setModule("");
-    if (creatorId && !facets.creators.some((c) => c.id === creatorId)) setCreatorId("");
-  }, [facets, course, module, creatorId]);
+  const hasFilters = !!(q || course || category || creatorId);
 
-  const hasFilters = q !== "" || course !== "" || module !== "" || creatorId !== "";
+  if (facets && course && !facets.courses.includes(course)) setCourse("");
 
   const clearFilters = () => {
     setQ("");
     setCourse("");
-    setModule("");
+    setCategory("");
     setCreatorId("");
   };
 
@@ -106,59 +119,37 @@ export default function QuestionBanks() {
         </Button>
       </header>
 
-      {/* Search + filters. Each dropdown's options are arc-consistent with the
-          rest, so narrowing by creator also narrows the modules on offer. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex min-w-52 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
-            <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search banks, courses, modules…"
-              className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+      {/* Search + filters. TYPE uses the same chip pattern as /search, course is a select. */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <MagnifyingGlass className="size-3.5" /> Type
+          </span>
+          <FilterChip active={!category} label="All" onClick={() => setCategory("")} />
+          {CATEGORIES.map((c) => (
+            <FilterChip
+              key={c.value}
+              active={category === c.value}
+              label={c.label}
+              onClick={() => setCategory(category === c.value ? "" : c.value)}
             />
-          </div>
-          <select
-            value={creatorId}
-            onChange={(e) => setCreatorId(e.target.value)}
-            aria-label="Filter by creator"
-            className={SELECT_CLASS}
-          >
-            <option value="">All creators</option>
-            {(facets?.creators ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={module}
-            onChange={(e) => setModule(e.target.value)}
-            aria-label="Filter by module"
-            className={SELECT_CLASS}
-          >
-            <option value="">All modules</option>
-            {(facets?.modules ?? []).map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
           <select
             value={course}
             onChange={(e) => setCourse(e.target.value)}
             aria-label="Filter by course"
-            className={SELECT_CLASS}
+            className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
           >
             <option value="">All courses</option>
-            {(facets?.courses ?? []).map((c) => (
+            {COURSES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
           </select>
-          {hasFilters && (
+          {(q || course || category || creatorId) && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               <XCircle className="mr-1.5 size-4" /> Clear
             </Button>
