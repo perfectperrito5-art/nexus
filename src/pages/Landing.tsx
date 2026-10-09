@@ -169,8 +169,19 @@ export default function Landing() {
               <Button size="lg" onClick={primaryCta} className="text-base">
                 Start studying <NexusIcon name="arrow-right" size={16} className="ml-2" />
               </Button>
-              <Button size="lg" variant="outline" onClick={() => navigate("/auth")}>
-                Join the Digital Club
+              <Button
+                size="lg"
+                variant="outline"
+                asChild
+              >
+                <a
+                  href="https://digitalclub.kiut.ac.tz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Join the Digital Club
+                  <NexusIcon name="arrow-right" size={16} className="ml-2" />
+                </a>
               </Button>
             </motion.div>
           </div>
