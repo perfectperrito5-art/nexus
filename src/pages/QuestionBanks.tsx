@@ -235,22 +235,15 @@ export default function QuestionBanks() {
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
                     <Sparkle className="size-3" /> {bank.course}
                   </span>
-                  <div className="flex min-w-0 items-center gap-1">
-                    {bank.module && (
-                      <span className="truncate text-[11px] text-muted-foreground">
-                        {bank.module}
-                      </span>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
-                      onClick={(e) => handleShare(e, bank)}
-                      aria-label={`Share ${bank.title}`}
-                    >
-                      <ShareNetwork className="size-3.5" />
-                    </Button>
-                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 shrink-0 text-muted-foreground transition-opacity hover:text-primary focus-visible:opacity-100"
+                    onClick={(e) => handleShare(e, bank)}
+                    aria-label={`Share ${bank.title}`}
+                  >
+                    <ShareNetwork className="size-3.5" />
+                  </Button>
                 </div>
                 <div>
                   <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">

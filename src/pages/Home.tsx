@@ -131,8 +131,8 @@ export default function HomePage() {
       {/* ===== Welcome hero =====
           Same vibe as the landing hero: one full-bleed ruled sheet with the
           margin rule, closed by a hairline — no card box around it. */}
-      <section className="notebook-margin relative overflow-hidden border-b border-border px-6 py-8 sm:px-8">
-        <div className="ruled ruled-fade pointer-events-none absolute inset-0 opacity-60" />
+      <section className="relative overflow-hidden border-b border-border px-6 py-8 sm:px-8">
+        <div className="ruled pointer-events-none absolute inset-0 opacity-60" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl">
             <p className="annotation text-xl text-muted-foreground">{greeting} 👋</p>

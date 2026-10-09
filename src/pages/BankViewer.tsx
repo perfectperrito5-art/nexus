@@ -326,6 +326,7 @@ export default function BankViewer() {
           <Button variant="outline" onClick={handleShare}>
             <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
+
           <Button
             variant="outline"
             onClick={isOffline ? handleRemoveOffline : handleSaveOffline}
