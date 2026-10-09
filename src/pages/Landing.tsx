@@ -418,10 +418,10 @@ export default function Landing() {
             {/* Title — matching every other section: cool tracked word on top,
                 plain section word underneath, both left-aligned. */}
             <div className="flex flex-col items-start gap-2">
-              <p className="annotation text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+              <p className="annotation text-xl text-muted-foreground">
                 Our Builders
               </p>
-              <h2 className="font-serif text-xl font-bold tracking-tight">
+              <h2 className="mt-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
                 The partners behind the hub
               </h2>
             </div>

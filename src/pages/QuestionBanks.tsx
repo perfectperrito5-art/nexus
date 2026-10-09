@@ -37,7 +37,6 @@ export default function QuestionBanks() {
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
             Revision papers written by fellow students and lecturers : multiple
             choice, true/false, fill-in-the-blank, short answers and essays.
-            Quiz yourself, then author your own for the course.
           </p>
         </div>
         <Button onClick={() => navigate("/bank/new")}>
@@ -94,8 +93,7 @@ export default function QuestionBanks() {
           <EmptyHeader>
             <EmptyTitle>No question banks yet</EmptyTitle>
             <EmptyDescription>
-              Revision questions are the fastest way to prepare : write the
-              first bank for your course and watch classmates benefit.
+              Revision questions are the fastest way to prepare for the Exam.
             </EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => navigate("/bank/new")}>
