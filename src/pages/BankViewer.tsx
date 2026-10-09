@@ -303,9 +303,6 @@ export default function BankViewer() {
               <CheckCircle className="size-3.5" /> {questions.length} questions
             </span>
             <span className="flex items-center gap-1">
-              {bank.views} views
-            </span>
-            <span className="flex items-center gap-1">
               <BookmarkSimple className="size-3.5" /> {bank.saveCount} saved
             </span>
             <span>{timeAgo(bank.createdAt)}</span>

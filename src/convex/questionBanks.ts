@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { Id } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import {
   bankVisibilityValidator,
   questionTypeValidator,
@@ -345,144 +345,155 @@ export const recordBankView = mutation({
   },
 });
 
-/** Browse published banks. Also returns the member's own (any visibility). */
+/* ==================== Directory search & facets ==================== */
+
+/**
+ * Everything a member might half-remember about a bank, flattened into one
+ * lowercased haystack: the bank's own words *and* its author's name.
+ */
+function bankSearchText(
+  b: Doc<"questionBanks">,
+  creatorName: string,
+) {
+  return [b.title, b.description, b.course, b.module ?? "", b.year ?? "", creatorName]
+    .join("\n")
+    .toLowerCase();
+}
+
+/** Every whitespace-separated word the member typed must appear in the haystack. */
+function matchesSearch(hay: string, tokens: string[]) {
+  return tokens.every((t) => hay.includes(t));
+}
+
+/** Creator + question rows for a set of banks, read once per handler run. */
+async function loadBankFacts(ctx: QueryCtx, rows: Doc<"questionBanks">[]) {
+  return Promise.all(
+    rows.map(async (b) => {
+      const [creator, questions] = await Promise.all([
+        ctx.db.get(b.createdBy),
+        ctx.db
+          .query("questions")
+          .withIndex("by_bank", (q) => q.eq("bankId", b._id))
+          .collect(),
+      ]);
+      return { b, creator, questions };
+    }),
+  );
+}
+
+/**
+ * Browse published banks (plus the member's own, any visibility).
+ *
+ * `q` is the live as-you-type search: each word must appear somewhere in the
+ * bank's title, description, course, module, year *or its author's name*, so
+ * a half-remembered uploader or course still finds the bank. `type` narrows
+ * to banks containing at least one question of that type, and `sort` orders
+ * by newest first or by saves.
+ */
 export const listBanks = query({
   args: {
     q: v.optional(v.string()),
-    course: v.optional(v.string()),
-    module: v.optional(v.string()),
-    creatorId: v.optional(v.string()),
+    type: v.optional(v.string()),
+    sort: v.optional(v.union(v.literal("recent"), v.literal("saved"))),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const me = await getCurrentUser(ctx);
     const limit = Math.min(args.limit ?? 40, 60);
-    const q = (args.q ?? "").trim().toLowerCase();
-    const filterCourse = args.course?.trim().toLowerCase() ?? "";
-    const filterModule = args.module?.trim().toLowerCase() ?? "";
-    const filterCreator = args.creatorId ?? "";
+    const tokens = (args.q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const filterType = args.type ?? "";
+    const sort = args.sort ?? "recent";
+
     let rows = await ctx.db.query("questionBanks").collect();
     rows = rows.filter(
       (b) => b.visibility === "published" || (me !== null && b.createdBy === me._id),
     );
-    if (filterCourse) {
-      rows = rows.filter((b) => b.course.toLowerCase() === filterCourse);
-    }
-    if (filterModule) {
-      rows = rows.filter((b) => (b.module ?? "").toLowerCase() === filterModule);
-    }
-    if (filterCreator) {
-      rows = rows.filter((b) => b.createdBy === filterCreator);
-    }
-    if (q) {
-      rows = rows.filter(
-        (b) =>
-          b.title.toLowerCase().includes(q) ||
-          b.course.toLowerCase().includes(q) ||
-          (b.module ?? "").toLowerCase().includes(q),
+
+    let facts = await loadBankFacts(ctx, rows);
+    if (tokens.length > 0) {
+      facts = facts.filter((f) =>
+        matchesSearch(bankSearchText(f.b, f.creator?.name ?? ""), tokens),
       );
     }
-    rows.sort((a, b) => b.createdAt - a.createdAt);
-    rows = rows.slice(0, limit);
+    if (filterType) {
+      facts = facts.filter((f) => f.questions.some((q) => q.type === filterType));
+    }
 
-    return Promise.all(
-      rows.map(async (b) => {
-        const [creator, questions, saves] = await Promise.all([
-          ctx.db.get(b.createdBy),
-          ctx.db
-            .query("questions")
-            .withIndex("by_bank", (q) => q.eq("bankId", b._id))
-            .collect(),
-          ctx.db
-            .query("savedBanks")
-            .withIndex("by_bank", (q) => q.eq("bankId", b._id))
-            .collect(),
-        ]);
-        return {
-          ...b,
-          questionCount: questions.length,
-          saveCount: saves.length,
-          creator: creator
-            ? {
-                _id: creator._id,
-                name: creator.name ?? "Member",
-                badge: creator.badge,
-                customBadge: creator.customBadge,
-                course: creator.course,
-              }
-            : null,
-        };
-      }),
+    // Saves order "Most saved" and fill the card's save count, so they're
+    // read for the matching rows only.
+    const withSaves = await Promise.all(
+      facts.map(async (f) => ({
+        ...f,
+        saves: await ctx.db
+          .query("savedBanks")
+          .withIndex("by_bank", (q) => q.eq("bankId", f.b._id))
+          .collect(),
+      })),
     );
+
+    withSaves.sort((a, b) =>
+      sort === "saved"
+        ? b.saves.length - a.saves.length || b.b.createdAt - a.b.createdAt
+        : b.b.createdAt - a.b.createdAt,
+    );
+
+    return withSaves.slice(0, limit).map(({ b, creator, questions, saves }) => ({
+      ...b,
+      questionCount: questions.length,
+      saveCount: saves.length,
+      creator: creator
+        ? {
+            _id: creator._id,
+            name: creator.name ?? "Member",
+            badge: creator.badge,
+            customBadge: creator.customBadge,
+            course: creator.course,
+          }
+        : null,
+    }));
   },
 });
 
 /**
- * Filter facets for the banks directory, computed with arc consistency.
+ * TYPE facets for the banks directory, computed with arc consistency.
  *
- * Each facet lists only the values that still exist among the banks matching
- * every *other* active filter — so picking a creator narrows the module list to
- * modules that creator actually used (and vice-versa), and no combination of
- * filters can ever lead to a guaranteed-empty result.
+ * Each chip offers only question types that still exist among the banks
+ * matching every *other* active filter (today: the live search text), so a
+ * chip can never be a guaranteed-empty choice — tapping it always lands on at
+ * least one bank. The facet deliberately skips `type` itself (a faceted
+ * dimension never filters itself), which is also why the currently selected
+ * chip can safely be kept on screen so it can be tapped off again.
  */
 export const bankFilterOptions = query({
   args: {
     q: v.optional(v.string()),
-    course: v.optional(v.string()),
-    module: v.optional(v.string()),
-    creatorId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const me = await getCurrentUser(ctx);
-    const q = (args.q ?? "").trim().toLowerCase();
-    const filterCourse = args.course?.trim().toLowerCase() ?? "";
-    const filterModule = args.module?.trim().toLowerCase() ?? "";
-    const filterCreator = args.creatorId ?? "";
+    const tokens = (args.q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
 
     let rows = await ctx.db.query("questionBanks").collect();
     rows = rows.filter(
       (b) => b.visibility === "published" || (me !== null && b.createdBy === me._id),
     );
-    if (q) {
-      rows = rows.filter(
-        (b) =>
-          b.title.toLowerCase().includes(q) ||
-          b.course.toLowerCase().includes(q) ||
-          (b.module ?? "").toLowerCase().includes(q),
-      );
+
+    const facts = await loadBankFacts(ctx, rows);
+
+    // Arc consistency: a bank qualifies for the facet when it satisfies every
+    // other active filter — here, the search text.
+    const matching =
+      tokens.length > 0
+        ? facts.filter((f) =>
+            matchesSearch(bankSearchText(f.b, f.creator?.name ?? ""), tokens),
+          )
+        : facts;
+
+    const types = new Set<string>();
+    for (const f of matching) {
+      for (const question of f.questions) types.add(question.type);
     }
 
-    // A bank qualifies for a facet when it satisfies every filter but that one.
-    const matches = (b: (typeof rows)[number], skip: "course" | "module" | "creator") => {
-      if (skip !== "course" && filterCourse && b.course.toLowerCase() !== filterCourse) return false;
-      if (skip !== "module" && filterModule && (b.module ?? "").toLowerCase() !== filterModule) return false;
-      if (skip !== "creator" && filterCreator && b.createdBy !== filterCreator) return false;
-      return true;
-    };
-
-    const courses = new Set<string>();
-    const modules = new Set<string>();
-    const creatorIds = new Set<Id<"users">>();
-    for (const b of rows) {
-      if (matches(b, "course")) courses.add(b.course);
-      if (matches(b, "module") && b.module) modules.add(b.module);
-      if (matches(b, "creator")) creatorIds.add(b.createdBy);
-    }
-
-    const creators = (
-      await Promise.all(
-        [...creatorIds].map(async (id) => {
-          const u = await ctx.db.get(id);
-          return { id: id as string, name: u?.name ?? "Member" };
-        }),
-      )
-    ).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-
-    return {
-      courses: [...courses].sort((a, b) => a.localeCompare(b)),
-      modules: [...modules].sort((a, b) => a.localeCompare(b)),
-      creators,
-    };
+    return { types: [...types].sort() };
   },
 });
 

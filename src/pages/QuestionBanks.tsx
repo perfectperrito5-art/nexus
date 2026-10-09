@@ -4,13 +4,13 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
-import { timeAgo } from "@/lib/constants";
+import { QUESTION_TYPE_META, timeAgo } from "@/lib/constants";
 import { isBankCachedOffline } from "@/lib/offline";
 import { shareNexus } from "@/lib/share";
-import { CATEGORIES, COURSES } from "@/lib/constants";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
+import { FadersHorizontal } from "@phosphor-icons/react/dist/csr/FadersHorizontal";
 import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
@@ -19,7 +19,7 @@ import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { XCircle } from "@phosphor-icons/react/dist/csr/XCircle";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 function FilterChip({
@@ -47,18 +47,32 @@ function FilterChip({
   );
 }
 
+type BankSort = "recent" | "saved";
+
+/** How long a keystroke waits before it becomes a query (keeps typing smooth). */
+const SEARCH_DEBOUNCE_MS = 200;
+
+const SELECT_CLASS =
+  "h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30";
+
 export default function QuestionBanks() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const [course, setCourse] = useState("");
-  const [category, setCategory] = useState("");
-  const [creatorId, setCreatorId] = useState("");
+  const [type, setType] = useState("");
+  const [sort, setSort] = useState<BankSort>("recent");
+
+  // The grid re-queries silently as you type — one query per pause rather
+  // than one per keystroke. The Search button flushes it immediately.
+  const [debouncedQ, setDebouncedQ] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQ(q.trim()), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(t);
+  }, [q]);
 
   const filters = {
-    q: q.trim() || undefined,
-    course: course || undefined,
-    category: category || undefined,
-    creatorId: creatorId || undefined,
+    q: debouncedQ || undefined,
+    type: type || undefined,
+    sort,
   };
 
   const banks = usePersistentQuery(
@@ -67,21 +81,20 @@ export default function QuestionBanks() {
     "banks:browse",
   );
 
+  // Arc consistency: only the TYPE chips that still match the current search
+  // are offered, so a chip can never dead-end.
   const facets = usePersistentQuery(
     api.questionBanks.bankFilterOptions,
-    filters,
+    { q: debouncedQ || undefined },
     "banks:facets",
   );
 
-  const hasFilters = !!(q || course || category || creatorId);
-
-  if (facets && course && !facets.courses.includes(course)) setCourse("");
+  const hasFilters = !!(q || type);
 
   const clearFilters = () => {
     setQ("");
-    setCourse("");
-    setCategory("");
-    setCreatorId("");
+    setType("");
+    setDebouncedQ("");
   };
 
   const handleShare = async (
@@ -119,37 +132,59 @@ export default function QuestionBanks() {
         </Button>
       </header>
 
-      {/* Search + filters. TYPE uses the same chip pattern as /search, course is a select. */}
+      {/* Search (matches as you type) + TYPE chips (arc-consistent) + sort. */}
       <div className="flex flex-col gap-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setDebouncedQ(q.trim());
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <div className="flex min-w-56 flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus:ring-ring/30">
+            <MagnifyingGlass className="size-4 shrink-0 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search bank name, uploader, course, module…"
+              aria-label="Search question banks"
+              className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+          <Button type="submit">
+            <MagnifyingGlass className="mr-2 size-4" /> Search
+          </Button>
+        </form>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            <MagnifyingGlass className="size-3.5" /> Type
+            <FadersHorizontal className="size-3.5" /> Type
           </span>
-          <FilterChip active={!category} label="All" onClick={() => setCategory("")} />
-          {CATEGORIES.map((c) => (
-            <FilterChip
-              key={c.value}
-              active={category === c.value}
-              label={c.label}
-              onClick={() => setCategory(category === c.value ? "" : c.value)}
-            />
-          ))}
+          <FilterChip active={!type} label="All" onClick={() => setType("")} />
+          {Object.entries(QUESTION_TYPE_META).map(([value, meta]) => {
+            // Arc consistency: a chip with no match for the current search is
+            // hidden; the selected chip stays so it can be tapped off again.
+            if (facets && !facets.types.includes(value) && type !== value) return null;
+            return (
+              <FilterChip
+                key={value}
+                active={type === value}
+                label={meta.label}
+                onClick={() => setType(type === value ? "" : value)}
+              />
+            );
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <select
-            value={course}
-            onChange={(e) => setCourse(e.target.value)}
-            aria-label="Filter by course"
-            className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as BankSort)}
+            aria-label="Sort banks"
+            className={SELECT_CLASS}
           >
-            <option value="">All courses</option>
-            {COURSES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
+            <option value="recent">Most recent</option>
+            <option value="saved">Most saved</option>
           </select>
-          {(q || course || category || creatorId) && (
+          {hasFilters && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               <XCircle className="mr-1.5 size-4" /> Clear
             </Button>
@@ -253,7 +288,6 @@ export default function QuestionBanks() {
                   <span className="flex items-center gap-1">
                     <BookmarkSimple className="size-3" /> {bank.saveCount}
                   </span>
-                  <span>{bank.views}</span>
                   {offline && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                       <WifiSlash className="size-3" /> Offline
