@@ -351,18 +351,6 @@ export default function Profile() {
           <Card className="paper-card shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-lg">
-                <NexusIcon name="theme" size={20} className="text-primary" /> Notebook theme
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
-              <p>Your Nexus travels with you : pick Paper, Golden, Digital Club-Neon or KIUT.</p>
-              <ThemeSwitcher compact />
-            </CardContent>
-          </Card>
-
-          <Card className="paper-card shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 font-serif text-lg">
                 <BellRinging className="size-5 text-primary" /> Notification sound
               </CardTitle>
             </CardHeader>
@@ -419,10 +407,6 @@ export default function Profile() {
           )}
 
           <DevicePushCard />
-
-          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleSignOut}>
-            <SignOut className="mr-2 size-4" /> Sign out
-          </Button>
         </div>
       </div>
 
@@ -514,6 +498,9 @@ export default function Profile() {
       </div>
 
       {/* Danger zone */}
+      <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleSignOut}>
+          <SignOut className="mr-2 size-4" /> Sign out
+      </Button>
       <Card className="border-destructive/40 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-serif text-lg text-destructive">
