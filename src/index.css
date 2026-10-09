@@ -890,6 +890,15 @@ body::before {
   border: 1px dashed rgba(120, 113, 108, 0.5);
 }
 
+/* Question + answer body text: keeps the composer's paragraph and listing
+   layout (`pre-wrap` preserves the authored line breaks) while wrapping long
+   words instead of overflowing the paper. */
+.qb-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Digests & bells */
 .nexus-bell-dot {
   box-shadow: 0 0 0 2px var(--background);

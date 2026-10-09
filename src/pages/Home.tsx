@@ -15,7 +15,6 @@ import { CATEGORIES, timeAgo } from "@/lib/constants";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
-import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
@@ -83,11 +82,6 @@ export default function HomePage() {
     `home-progress:${user?._id ?? "none"}`,
   );
   const { labels: courseLabels } = useCourseCodes();
-  const banks = usePersistentQuery(
-    api.questionBanks.listBanks,
-    { limit: 4 },
-    "home-banks",
-  );
   const settings = useQuery(api.settings.getPublicSettings);
   const placeholders = useSearchPlaceholders();
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
@@ -135,11 +129,10 @@ export default function HomePage() {
   return (
     <div className="flex flex-col gap-8">
       {/* ===== Welcome hero =====
-          The page's only hero, and the one place on a signed-in page where the
-          ruled paper and the margin rule are spent. Everything below it is a
-          plain surface, which is what makes these two read as a signature. */}
-      <section className="paper-card notebook-margin relative overflow-hidden px-6 py-8 sm:px-8">
-        <div className="ruled pointer-events-none absolute inset-0 opacity-50" />
+          Same vibe as the landing hero: one full-bleed ruled sheet with the
+          margin rule, closed by a hairline — no card box around it. */}
+      <section className="notebook-margin relative overflow-hidden border-b border-border px-6 py-8 sm:px-8">
+        <div className="ruled ruled-fade pointer-events-none absolute inset-0 opacity-60" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl">
             <p className="annotation text-xl text-muted-foreground">{greeting} 👋</p>
@@ -277,48 +270,6 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ===== Question banks ===== */}
-      <section className="paper-card p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="text-accent">
-            <GraduationCap className="size-9" weight="duotone" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-xl font-bold tracking-tight">Question banks</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Quiz yourself, and become the lecturer your course needs.
-            </p>
-            {banks === undefined ? (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {Array.from({ length: 2 }).map((_, i) => (
-                  <Skeleton key={i} className="h-7 w-36 rounded-full" />
-                ))}
-              </div>
-            ) : banks.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {banks.map((b) => (
-                  <button
-                    key={b._id}
-                    onClick={() => navigate(`/bank/${b._id}`)}
-                    className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-ring"
-                  >
-                    {b.title.length > 28 ? `${b.title.slice(0, 28)}…` : b.title}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Button onClick={() => navigate("/banks")} variant="outline">
-              Browse banks
-            </Button>
-            <Button onClick={() => navigate("/bank/new")}>
-              <Sparkle className="mr-2 size-4" /> Create one
-            </Button>
-          </div>
-        </div>
-      </section>
-
       {/* ===== Categories : navigation, not a shelf, so this stays a grid ===== */}
       <section>
         <SectionHead
@@ -334,7 +285,11 @@ export default function HomePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               onClick={() => navigate(`/search?category=${c.value}`)}
-              className="paper-card group flex flex-col items-start gap-2 p-4 text-left transition-transform hover:-translate-y-0.5"
+              className="group flex flex-col items-start gap-2 p-4 text-left transition-colors hover:bg-muted/40"
+              style={{
+                borderRadius: "var(--arch-sm)",
+                backgroundColor: `color-mix(in srgb, ${c.color} 8%, transparent)`,
+              }}
             >
               <span
                 className="nexus-ico-host inline-block"
@@ -430,7 +385,7 @@ export default function HomePage() {
       </section>
 
       {/* ===== Literature Hub teaser ===== */}
-      <section className="paper-card paper-card-dashed relative overflow-hidden p-6 sm:p-8">
+      <section className="relative overflow-hidden border-t border-border py-8">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <span className="text-primary">
             <Feather className="size-10" weight="duotone" />

@@ -278,6 +278,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
         <BrandLockup />
         <div className="flex items-center gap-1">
+          <BanksButton />
           <ThemeSwitcher />
           <NotificationBell />
           <DropdownMenu>
@@ -368,6 +369,27 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </div>
       </nav>
     </div>
+  );
+}
+
+/** Question banks shortcut for phones: the same glyph + ghost treatment as
+ *  the bell and the theme trigger, so the three sit together as one cluster.
+ *  Tapping it opens the banks directory (`/banks`). */
+function BanksButton({ size = 22 }: { size?: number }) {
+  const navigate = useNavigate();
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => navigate("/banks")}
+      aria-label="Banks"
+      title="Banks"
+      className="arch-sm relative bg-transparent shadow-none outline-none hover:bg-sidebar-accent/50 hover:text-foreground focus-visible:bg-transparent"
+    >
+      <span className="nexus-ico-host flex items-center">
+        <NexusIcon name="question-bank" size={size} />
+      </span>
+    </Button>
   );
 }
 

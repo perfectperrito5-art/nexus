@@ -3,11 +3,22 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
+import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { QUESTION_TYPE_META, timeAgo } from "@/lib/constants";
+import {
+  dropBankOffline,
+  getBankOffline,
+  isBankCachedOffline,
+  saveBankOffline,
+} from "@/lib/offline";
 import { shareNexus } from "@/lib/share";
 import { useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
+import { Info } from "@phosphor-icons/react/dist/csr/Info";
+import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
@@ -28,18 +39,30 @@ interface AnswerState {
   picked: number | null; // mcq option index / true-false 0|1
   typed: string; // fill-blank
   revealed: boolean; // short-answer / essay
-  correct: boolean | null;
+  correct: boolean | null; // set when graded (mcq/true-false instantly, fill-blank on Check)
 }
+
+type BankPayload = FunctionReturnType<typeof api.questionBanks.getBank>;
 
 export default function BankViewer() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const bank = usePersistentQuery(
+  const online = useOnline();
+  const liveBank = usePersistentQuery(
     api.questionBanks.getBank,
     id ? { id: id as never } : "skip",
     `bank:${id ?? "none"}`,
   );
+  // Offline copy saved by the member (see "Save for offline" below).
+  const savedBank = useMemo<BankPayload>(
+    () => (id ? getBankOffline<BankPayload>(id) : null),
+    [id],
+  );
+  // Live data when we have it; otherwise the saved copy so a bank opens with
+  // zero data. A live `null` (private / removed) is never overridden.
+  const bank = liveBank ?? (online ? undefined : savedBank ?? undefined);
+  const [isOffline, setIsOffline] = useState(() => (id ? isBankCachedOffline(id) : false));
   const recordBankView = useMutation(api.questionBanks.recordBankView);
   const saveBank = useMutation(api.questionBanks.saveBank);
   const unsaveBank = useMutation(api.questionBanks.unsaveBank);
@@ -51,11 +74,11 @@ export default function BankViewer() {
   const [finished, setFinished] = useState(false);
 
   useEffect(() => {
-    if (bank && didRecord.current !== bank._id) {
+    if (bank && online && didRecord.current !== bank._id) {
       didRecord.current = bank._id;
       void recordBankView({ id: bank._id });
     }
-  }, [bank, recordBankView]);
+  }, [bank, online, recordBankView]);
 
   const questions = useMemo(() => bank?.questions ?? [], [bank]);
 
@@ -75,6 +98,9 @@ export default function BankViewer() {
 
   const current = questions[quizIndex];
 
+  // MCQ + true/false grade the instant an option is tapped. Fill-in-the-blank
+  // only stores the typed text here : grading waits for an explicit "Check
+  // answer", so a long answer is never cut off after the first keystroke.
   const pickAnswer = (index: number, value: number | string) => {
     setAnswers((prev) => {
       const cur = prev[quizIndex] ?? {
@@ -83,22 +109,31 @@ export default function BankViewer() {
         revealed: false,
         correct: null,
       };
-      let correct: boolean | null = null;
+      let correct: boolean | null = cur.correct;
       if (current.type === "mcq" && typeof value === "number") {
         correct = value === (current.correctIndex ?? -1);
-      }
-      if (current.type === "true-false" && typeof value === "number") {
+      } else if (current.type === "true-false" && typeof value === "number") {
         correct = value === (current.answer === "true" ? 0 : 1);
-      }
-      if (current.type === "fill-blank" && typeof value === "string") {
-        const expected = (current.answer ?? "").trim().toLowerCase();
-        correct = expected !== "" && value.trim().toLowerCase() === expected;
       }
       return {
         ...prev,
-        [quizIndex]: { ...cur, picked: typeof value === "number" ? value : cur.picked, typed: typeof value === "string" ? value : cur.typed, correct },
+        [quizIndex]: {
+          ...cur,
+          picked: typeof value === "number" ? value : cur.picked,
+          typed: typeof value === "string" ? value : cur.typed,
+          correct,
+        },
       };
     });
+  };
+
+  // Grade a fill-in-the-blank answer on demand (button or Enter).
+  const checkFillBlank = () => {
+    if (!current || current.type !== "fill-blank") return;
+    const cur = answers[quizIndex] ?? { picked: null, typed: "", revealed: false, correct: null };
+    const expected = (current.answer ?? "").trim().toLowerCase();
+    const correct = expected !== "" && cur.typed.trim().toLowerCase() === expected;
+    setAnswers((prev) => ({ ...prev, [quizIndex]: { ...cur, correct } }));
   };
 
   const revealAnswer = () => {
@@ -139,6 +174,33 @@ export default function BankViewer() {
     }
   };
 
+  // Save the whole bank (questions + answers) for offline reading.
+  const handleSaveOffline = () => {
+    if (!bank) return;
+    if (!online) {
+      toast.error("You need a connection to save new banks", {
+        description: "Banks already saved for offline stay readable.",
+      });
+      return;
+    }
+    const ok = saveBankOffline(bank._id, bank);
+    if (ok) {
+      setIsOffline(true);
+      toast.success("Saved for offline : reads with zero data now.");
+    } else {
+      toast.error("Could not save offline", {
+        description: "Check your connection and try again.",
+      });
+    }
+  };
+
+  const handleRemoveOffline = () => {
+    if (!bank) return;
+    dropBankOffline(bank._id);
+    setIsOffline(false);
+    toast.success("Removed from offline");
+  };
+
   // Quiz scoring (auto-gradeable types only).
   const score = useMemo(() => {
     let correct = 0;
@@ -157,11 +219,26 @@ export default function BankViewer() {
     return (
       <div className="flex flex-col gap-4">
         <BackButton />
-        <div className="paper-card p-6">
-          <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="mt-3 h-4 w-1/3" />
-          <Skeleton className="mt-6 h-64 w-full" />
-        </div>
+        {online ? (
+          <div className="paper-card p-6">
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="mt-3 h-4 w-1/3" />
+            <Skeleton className="mt-6 h-64 w-full" />
+          </div>
+        ) : (
+          <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <WifiSlash className="size-10 text-muted-foreground" />
+            <h1 className="font-serif text-2xl font-bold">Not saved for offline</h1>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              You&apos;re offline and this bank isn&apos;t in your offline saves.
+              Go online once, open it, and tap “Save for offline” to quiz yourself
+              anywhere.
+            </p>
+            <Button onClick={() => navigate("/banks")} className="mt-2">
+              Browse question banks
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -205,6 +282,11 @@ export default function BankViewer() {
                 <Link className="size-3" /> Link-only
               </span>
             )}
+            {isOffline && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <WifiSlash className="size-3" /> Saved offline
+              </span>
+            )}
           </div>
           <h1 className="mt-2 font-serif text-2xl font-bold tracking-tight sm:text-3xl">{bank.title}</h1>
           <p className="mt-1 text-sm font-medium text-primary">{bank.course}</p>
@@ -243,6 +325,21 @@ export default function BankViewer() {
           </Button>
           <Button variant="outline" onClick={handleShare}>
             <ShareNetwork className="mr-2 size-4" /> Share
+          </Button>
+          <Button
+            variant="outline"
+            onClick={isOffline ? handleRemoveOffline : handleSaveOffline}
+            title={isOffline ? "Remove the offline copy" : "Read this bank with zero data"}
+          >
+            {isOffline ? (
+              <>
+                <WifiSlash className="mr-2 size-4" /> Offline saved
+              </>
+            ) : (
+              <>
+                <CloudArrowDown className="mr-2 size-4" /> Save for offline
+              </>
+            )}
           </Button>
           {(isAuthor || isStaff) && (
             <Button variant="outline" onClick={() => navigate(`/bank/${bank._id}/edit`)}>
@@ -313,6 +410,7 @@ export default function BankViewer() {
             total={questions.length}
             answer={answers[quizIndex]}
             onPick={pickAnswer}
+            onCheck={checkFillBlank}
             onReveal={revealAnswer}
             onPrev={() => {
               if (quizIndex > 0) setQuizIndex((i) => i - 1);
@@ -352,7 +450,7 @@ function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: st
               {meta.label}
             </span>
           </div>
-          <p className="whitespace-pre-wrap text-[15px] leading-7">{q.prompt}</p>
+          <p className="qb-text text-[15px] leading-7">{q.prompt}</p>
 
           {q.type === "mcq" && q.options && (
             <div className="mt-3 flex flex-col gap-2">
@@ -403,7 +501,7 @@ function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: st
               {showAnswer ? "Hide answer" : "Show answer"}
             </button>
             {showAnswer && (
-              <div className="mt-1.5 text-sm leading-6">
+              <div className="qb-text mt-1.5 text-sm leading-6">
                 {q.type === "mcq" && (
                   <p>
                     <span className="font-semibold">Answer:</span>{" "}
@@ -424,13 +522,13 @@ function ReadQuestion({ q, index }: { q: { _id: string; type: string; prompt: st
                 {q.type === "short-answer" && (
                   <div>
                     <p className="font-semibold">Model answer</p>
-                    <p className="whitespace-pre-wrap">{q.modelAnswer || ""}</p>
+                    <p className="qb-text">{q.modelAnswer || ""}</p>
                   </div>
                 )}
                 {q.type === "essay" && (
                   <div>
                     <p className="font-semibold">Guiding points</p>
-                    <p className="whitespace-pre-wrap">{q.guidingPoints || ""}</p>
+                    <p className="qb-text">{q.guidingPoints || ""}</p>
                   </div>
                 )}
               </div>
@@ -448,6 +546,7 @@ function QuizQuestion({
   total,
   answer,
   onPick,
+  onCheck,
   onReveal,
   onPrev,
   onNext,
@@ -457,6 +556,7 @@ function QuizQuestion({
   total: number;
   answer: AnswerState | undefined;
   onPick: (index: number, value: number | string) => void;
+  onCheck: () => void;
   onReveal: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -464,6 +564,7 @@ function QuizQuestion({
   const meta = QUESTION_TYPE_META[q.type] ?? { label: "Question", hint: "", icon: CheckCircle };
   const Icon = meta.icon;
   const answered = answer?.correct != null || answer?.revealed;
+  const selfChecked = q.type === "fill-blank" || q.type === "short-answer";
 
   return (
     <div className="paper-card p-6 sm:p-8">
@@ -476,7 +577,19 @@ function QuizQuestion({
         </span>
       </div>
 
-      <p className="whitespace-pre-wrap font-serif text-lg leading-8">{q.prompt}</p>
+      <p className="qb-text font-serif text-lg leading-8">{q.prompt}</p>
+
+      {/* Nexus can't reason over free text, so these two question types are
+          self-checked. Say it plainly, right where the member is answering. */}
+      {selfChecked && (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-5 text-amber-800 dark:text-amber-200">
+          <Info className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            You have to individually check the answer and scoring for fill in the
+            blanks and short answer questions.
+          </span>
+        </div>
+      )}
 
       {q.type === "mcq" && q.options && (
         <div className="mt-5 flex flex-col gap-2">
@@ -545,13 +658,33 @@ function QuizQuestion({
 
       {q.type === "fill-blank" && (
         <div className="mt-5">
-          <input
-            value={answer?.typed ?? ""}
-            onChange={(e) => onPick(0, e.target.value)}
-            disabled={answer?.correct != null}
-            placeholder="Type your answer…"
-            className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
-          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              value={answer?.typed ?? ""}
+              onChange={(e) => onPick(0, e.target.value)}
+              disabled={answer?.correct != null}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  answer?.correct == null &&
+                  (answer?.typed ?? "").trim()
+                ) {
+                  e.preventDefault();
+                  onCheck();
+                }
+              }}
+              placeholder="Type your full answer, then check it…"
+              className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+            />
+            <Button
+              variant="outline"
+              className="shrink-0"
+              onClick={onCheck}
+              disabled={answer?.correct != null || !(answer?.typed ?? "").trim()}
+            >
+              <CheckCircle className="mr-1.5 size-4" /> Check answer
+            </Button>
+          </div>
           {answer?.correct != null && (
             <p className={`mt-2 text-sm ${answer.correct ? "text-emerald-600" : "text-red-500"}`}>
               {answer.correct ? (
@@ -559,8 +692,8 @@ function QuizQuestion({
                   <CheckCircle className="size-4" /> Correct!
                 </span>
               ) : (
-                <span className="flex items-center gap-1.5">
-                  <XCircle className="size-4" /> Not quite : the answer is “{q.answer}”.
+                <span className="qb-text flex items-start gap-1.5">
+                  <XCircle className="mt-0.5 size-4 shrink-0" /> Not quite : the answer is “{q.answer}”.
                 </span>
               )}
             </p>
@@ -578,7 +711,7 @@ function QuizQuestion({
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {q.type === "essay" ? "Guiding points" : "Model answer"}
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-6">
+              <p className="qb-text mt-1 text-sm leading-6">
                 {q.type === "essay" ? q.guidingPoints || "" : q.modelAnswer || ""}
               </p>
             </div>

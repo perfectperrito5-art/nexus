@@ -74,6 +74,63 @@ export async function getCachedBlobUrl(url: string): Promise<string | null> {
 }
 
 /* =====================================================================
+ * Question banks — offline copies.
+ *
+ * Banks are pure data (no blobs), so "Save for offline" writes the bank's
+ * whole payload — title, questions, answers — under its own key. Opening a
+ * saved bank with no connection reads it straight back, the same way a
+ * cached document reads back from the Cache API above.
+ * ===================================================================== */
+
+const BANK_OFFLINE_PREFIX = "nexus:bank-offline:v1:";
+
+/** Persist a bank's full payload so it can be read with zero data. */
+export function saveBankOffline(bankId: string, value: unknown): boolean {
+  const s = storage();
+  if (!s) return false;
+  try {
+    s.setItem(BANK_OFFLINE_PREFIX + bankId, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Remove a bank's offline copy. */
+export function dropBankOffline(bankId: string): void {
+  const s = storage();
+  if (!s) return;
+  try {
+    s.removeItem(BANK_OFFLINE_PREFIX + bankId);
+  } catch {
+    // ignore
+  }
+}
+
+/** Is this bank saved for offline on this device? */
+export function isBankCachedOffline(bankId: string): boolean {
+  const s = storage();
+  if (!s || !bankId) return false;
+  try {
+    return s.getItem(BANK_OFFLINE_PREFIX + bankId) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Read a bank's offline copy, or null when it was never saved. */
+export function getBankOffline<T>(bankId: string): T | null {
+  const s = storage();
+  if (!s || !bankId) return null;
+  try {
+    const raw = s.getItem(BANK_OFFLINE_PREFIX + bankId);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/* =====================================================================
  * Latest-data snapshots.
  *
  * The app is Convex-backed, so without a connection nothing renders. To
