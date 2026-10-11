@@ -167,7 +167,7 @@ export default function Landing() {
               className="mt-8 flex flex-col gap-3 sm:flex-row"
             >
               <Button size="lg" onClick={primaryCta} className="text-base">
-                Start studying <NexusIcon name="arrow-right" size={16} className="ml-2" />
+                Start studying {/* <NexusIcon name="arrow-right" size={16} className="ml-2" /> */}
               </Button>
               <Button
                 size="lg"
@@ -180,7 +180,6 @@ export default function Landing() {
                   rel="noopener noreferrer"
                 >
                   Join the Digital Club
-                  <NexusIcon name="arrow-right" size={16} className="ml-2" />
                 </a>
               </Button>
             </motion.div>
