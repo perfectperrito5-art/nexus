@@ -243,7 +243,7 @@ export default function Upload() {
         <p className="annotation text-xl text-muted-foreground">Give back to campus</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Upload a file</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-           PDF, Word, PowerPoint, text, MD or photos (photos become pages), up to 30 MB.
+           
         </p>
       </header>
 
@@ -275,7 +275,7 @@ export default function Upload() {
           animate={dragOver ? { scale: 1.08 } : { scale: 1 }}
           className="nexus-ico-host inline-block text-primary"
         >
-          <CloudArrowUp className="size-14" weight="duotone" />
+          <CloudArrowUp className="size-16" weight="duotone" />
         </motion.span>
         <div>
           <p className="font-serif text-lg font-semibold">
@@ -286,7 +286,7 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Note: Max 30MB
+          PDF, Word, PowerPoint, text, MD or photos (photos become pages), up to 30 MB.
         </p>
       </div>
 

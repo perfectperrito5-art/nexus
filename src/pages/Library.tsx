@@ -96,9 +96,9 @@ export default function LibraryPage() {
       <header>
         <p className="annotation text-xl text-muted-foreground">Saved for later</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">My Books</h1>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+        {/*<p className="mt-1 text-sm leading-6 text-muted-foreground">
           Your personal study shelf : When Online, Save a file offline once : and read it anytime, even with zero megabytes left.
-        </p>
+        </p>*/}
       </header>
 
       {!library ? (

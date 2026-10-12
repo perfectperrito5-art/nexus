@@ -144,7 +144,7 @@ export default function SearchPage() {
         <p className="annotation text-xl text-muted-foreground">Academix</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Search the hub</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every approved past paper, lecture note and reference book at KIUT.
+          
         </p>
       </header>
 
@@ -270,10 +270,10 @@ export default function SearchPage() {
       {/* Results : only the documents the member actually searched for */}
       {!hasActiveSearch ? (
         <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
+          <NexusIcon name="search-empty" size={55} className="text-muted-foreground" />
           <h2 className="font-serif text-xl font-semibold">Search the hub</h2>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
-            Type above : a course code, a book description, a lecturer&apos;s name : Your searches are kept under “Previous searches” so you can return to them in one tap.
+            
           </p>
         </div>
       ) : !docs ? (

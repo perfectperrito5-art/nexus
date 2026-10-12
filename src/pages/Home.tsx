@@ -362,7 +362,7 @@ export default function HomePage() {
         <SectionHead
           title="New this week"
           subtitle={`The latest uploads from members : ${
-            myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""
+            myCourseNew.length > 0 ? ` ${myCourseNew.length} in your course` : ""
           }.`}
           action={<SeeMore onClick={() => navigate("/search?sort=recent")} />}
         />
