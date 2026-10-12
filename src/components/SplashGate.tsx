@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
-import logo from "@/assets/logo.svg";
+import { BrandMark } from "@/components/Brand";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 
@@ -71,10 +71,10 @@ export function SplashGate({ children }: { children: ReactNode }) {
       kicker: "Welcome to",
       title: "Nexus",
       sub: "Past papers, lecture notes & reference books : read online, saved offline. No downloads, no data worries.",
-      logo: logo,
+      mark: <BrandMark size="lg" className="h-24 w-auto" />,
       badge: null,
       accent: "var(--primary)",
-      gradient: true,
+      gradient: false,
     },
   ];
 
@@ -117,7 +117,9 @@ export function SplashGate({ children }: { children: ReactNode }) {
             transition={{ duration: 0.5, ease: "easeOut" }}
             className="flex flex-col items-center"
           >
-            {slide.logo ? (
+            {"mark" in slide && slide.mark ? (
+              slide.mark
+            ) : slide.logo ? (
               <motion.img
                 key={`img-${step}`}
                 src={slide.logo}

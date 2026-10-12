@@ -1,5 +1,10 @@
-import logo from "@/assets/logo.svg";
+import NexusLogo from "@/components/brand/NexusLogo";
 import { cn } from "@/lib/utils";
+
+/* The brand components wrap the one Nexus logo (see brand/NexusLogo.tsx):
+ * a single flat, currentColor drawing that follows every theme. The wordmark
+ * is always the outlined Fraunces SVG — never live text — so there is only
+ * ever one Nexus. */
 
 export function BrandMark({
   size = "md",
@@ -8,34 +13,27 @@ export function BrandMark({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const img = size === "sm" ? "size-8" : size === "lg" ? "size-12" : "size-10";
-  return (
-    <img
-      src={logo}
-      alt="Nexus logo"
-      className={cn("rounded-xl", img, className)}
-    />
-  );
+  const h = size === "sm" ? "h-8" : size === "lg" ? "h-12" : "h-10";
+  return <NexusLogo variant="symbol" height="100%" className={cn(h, "w-auto", className)} />;
 }
 
 export function BrandLockup({
-  subtitle = "KIUT Study Hub",
+  height = 40,
+  tagline = true,
   className,
 }: {
-  subtitle?: string;
+  height?: number;
+  /** "KIUT STUDY HUB" under the wordmark. */
+  tagline?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <BrandMark size="sm" />
-      <div className="flex flex-col leading-tight">
-        <span className="font-serif text-lg font-bold tracking-tight">
-          Nexus
-        </span>
-        <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-          {subtitle}
-        </span>
-      </div>
-    </div>
+    <NexusLogo
+      variant="horizontal"
+      tagline={tagline}
+      height={height}
+      title="Nexus · KIUT Study Hub"
+      className={className}
+    />
   );
 }

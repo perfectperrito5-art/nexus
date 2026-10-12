@@ -441,36 +441,6 @@ body::before {
   }
 }
 
-/* Wordmark gradient pulse — the Nexus gradient drifts so slowly you only
-   notice it if you stare. Text-clip so the letters themselves carry it. */
-@keyframes nexus-gradient-drift {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-.nexus-wordmark-gradient {
-  background-image: linear-gradient(
-    100deg,
-    var(--primary) 0%,
-    var(--accent) 45%,
-    var(--primary) 90%
-  );
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: nexus-gradient-drift 16s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nexus-wordmark-gradient {
-    animation: none;
-  }
-}
-
 /* Red margin line (classic notebook margin) */
 .notebook-margin {
   position: relative;

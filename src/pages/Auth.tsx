@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/input-otp";
 
 import { useAuth } from "@/hooks/use-auth";
-import logo from "@/assets/logo.svg";
+import { BrandMark } from "@/components/Brand";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
@@ -124,14 +124,14 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
             <>
               <CardHeader className="text-center">
               <div className="flex justify-center">
-                    <img
-                      src={logo}
-                      alt="LockKey Icon"
-                      width={64}
-                      height={64}
-                      className="rounded-lg mb-4 mt-4 cursor-pointer"
+                    <button
+                      type="button"
                       onClick={() => navigate("/")}
-                    />
+                      className="mb-4 mt-4 cursor-pointer"
+                      aria-label="Back to home"
+                    >
+                      <BrandMark size="lg" className="h-16 w-auto" />
+                    </button>
                   </div>
                 <CardTitle className="text-xl">Welcome to Nexus</CardTitle>
                 <CardDescription>

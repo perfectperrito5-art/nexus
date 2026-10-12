@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import logo from "@/assets/logo.svg";
+import { BrandMark } from "@/components/Brand";
 import { useAuth } from "@/hooks/use-auth";
 import { clearAllSnapshots } from "@/lib/offline";
 import { House } from "@phosphor-icons/react/dist/csr/House";
@@ -35,13 +35,7 @@ export function LogoDropdown() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-10 w-10">
-          <img
-            src={logo}
-            alt="Logo"
-            width={32}
-            height={32}
-            className="rounded-lg"
-          />
+          <BrandMark size="sm" className="h-8 w-auto" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">

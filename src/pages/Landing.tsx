@@ -1,5 +1,6 @@
 import { PartnerLogos, type Partner } from "@/components/PartnerLogos";
-import { BrandMark } from "@/components/Brand";
+import { BrandLockup } from "@/components/Brand";
+import NexusLogo from "@/components/brand/NexusLogo";
 import { NexusIcon, type NexusIconName } from "@/components/icons/NexusIcon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -110,9 +111,8 @@ export default function Landing() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <BrandMark size="sm" />
-            <div className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate font-serif text-lg font-bold tracking-tight">{APP_NAME}</span>
+            <BrandLockup tagline={false} height={34} />
+            <div className="hidden min-w-0 flex-col leading-tight sm:flex">
               <span className="truncate text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
                 Digital Club · KIUT Tanzania
               </span>
@@ -453,9 +453,8 @@ export default function Landing() {
           {/* Masthead — like a university-press imprint line */}
           <div className="flex flex-col items-start justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-center">
             <div className="flex items-center gap-3">
-              <BrandMark size="md" />
+              <BrandLockup tagline={false} height={48} />
               <div className="flex flex-col leading-tight">
-                <span className="font-serif text-xl font-bold tracking-tight">{APP_NAME}</span>
                 <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                   KIUT Study Hub · Est. {new Date().getFullYear()}
                 </span>
@@ -551,8 +550,8 @@ function TrustItems() {
 /* ==========================================================================
    HERO WORDMARK + TAGLINE
 
-   The wordmark carries the only gradient pulse on the page — a 16s drift so
-   slow you notice it only if you stare (`.nexus-wordmark-gradient`).
+   The wordmark is the outlined Fraunces SVG (the one Nexus), flat in the
+   theme's primary, floating in on entrance like the rest of the hero.
 
    The tagline does its rephrase once on entrance: each letter softly dims
    out in sequence and returns in sequence — a wave, not a strobe.
@@ -564,9 +563,16 @@ function NexusWordmark({ delay = 0 }: { delay?: number }) {
       initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
-      className="mt-4 font-serif text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl"
+      className="mt-4"
     >
-      <span className="nexus-wordmark-gradient">{APP_NAME}</span>
+      {/* The wordmark is the outlined Fraunces SVG — the one Nexus, never live
+          text — sized so its cap height tracks the old text-4xl..7xl scale. */}
+      <NexusLogo
+        variant="wordmark"
+        height="0.72em"
+        className="w-auto"
+        title={APP_NAME}
+      />
     </motion.h1>
   );
 }

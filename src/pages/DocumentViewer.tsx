@@ -8,6 +8,7 @@ import { ImageReader } from "@/components/study/ImageReader";
 import { OfficeReader } from "@/components/study/OfficeReader";
 import { PaywallCard } from "@/components/study/PaywallCard";
 import { PdfReader } from "@/components/study/PdfReader";
+import NexusWatermark from "@/components/brand/NexusWatermark";
 import { TextReader } from "@/components/study/TextReader";
 import { useAnnotations } from "@/components/study/use-annotations";
 import { api } from "@/convex/_generated/api";
@@ -489,6 +490,16 @@ function ReaderArea({
   }, [pdfPage, imgPage, documentId, saveProgress, isPdf, isImage]);
 
   let reader;
+  // Personalised Nexus watermark over the reading surface (brand rule:
+  // symbol-only at ~6%; currentColor follows the theme and reader bg).
+  const watermark = (
+    <NexusWatermark
+      variant="symbol"
+      mode="tile"
+      opacity={0.06}
+      label={user?.name ? String(user.name) : undefined}
+    />
+  );
   if (firstBlob) {
     if (isPdf) {
       reader = (
@@ -527,7 +538,12 @@ function ReaderArea({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_340px]">
-      <div>{reader}</div>
+      <div className="relative">
+        {reader}
+        {/* Fades in only once a document is on screen — never over the
+            skeleton or error card. pointer-events stay on the reader. */}
+        {firstBlob ? watermark : null}
+      </div>
       <AnnotationsPanel
         annotations={annotations}
         currentPage={isPdf ? pdfPage : isImage ? imgPage : 0}

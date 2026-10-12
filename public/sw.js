@@ -5,7 +5,7 @@
  * - Navigations: network-first with cache fallback so the app still opens
  *   without data.
  */
-const APP_CACHE = "nexus-app-v1";
+const APP_CACHE = "nexus-app-v2";
 const DOC_CACHE = "nexus-docs-v1";
 
 self.addEventListener("install", (event) => {
@@ -17,7 +17,8 @@ self.addEventListener("install", (event) => {
           "/",
           "/index.html",
           "/manifest.webmanifest",
-          "/nexus-icon.svg",
+          "/favicon.svg",
+          "/icon-192.png",
         ]),
       )
       .then(() => self.skipWaiting()),
@@ -101,8 +102,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Nexus";
   const options = {
     body: data.body || "",
-    icon: "/nexus-icon.svg",
-    badge: "/nexus-icon.svg",
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
     tag: data.link || "nexus",
     data: { link: data.link || "/" },
   };

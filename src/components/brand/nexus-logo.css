@@ -1,0 +1,6 @@
+/* The logo paints in the theme's primary colour, so one flat asset covers
+   every theme (brand rule: flat + theme-aware, never per-theme copies). */
+.nexus-logo {
+  display: block;
+  color: var(--primary);
+}
