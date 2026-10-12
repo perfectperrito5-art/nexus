@@ -1,0 +1,20 @@
+/* Default (dark) values. Switch themes by putting data-theme="dark|light|golden|neon"
+   (or a class like .theme-neon) on <html> or <body>. Keep these in sync with nexusThemes.js. */
+:root,
+[data-theme="dark"], .theme-dark {
+  --nx-logo-1: #E6B882; --nx-logo-2: #B98350; --nx-logo-3: #7C4D26;
+  --nx-logo-tagline: #B98350; --nx-logo-filter: none;
+}
+[data-theme="light"], .theme-light {
+  --nx-logo-1: #8A5A2E; --nx-logo-2: #6B4220; --nx-logo-3: #432813;
+  --nx-logo-tagline: #6B4220; --nx-logo-filter: none;
+}
+[data-theme="golden"], .theme-golden {
+  --nx-logo-1: #FFE08A; --nx-logo-2: #F0B93A; --nx-logo-3: #B8801A;
+  --nx-logo-tagline: #F0B93A; --nx-logo-filter: none;
+}
+[data-theme="neon"], .theme-neon {
+  --nx-logo-1: #8CFFE0; --nx-logo-2: #2EF2C0; --nx-logo-3: #00B8FF;
+  --nx-logo-tagline: #2EF2C0; --nx-logo-filter: drop-shadow(0 0 6px rgba(46,242,192,0.55));
+}
+.nexus-logo { display: block; overflow: visible; filter: var(--nx-logo-filter); }
