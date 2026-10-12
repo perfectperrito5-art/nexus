@@ -463,6 +463,7 @@ function ReaderArea({
 }) {
   const { annotations, addComment, deleteAnnotation } = useAnnotations(documentId);
   const isPdf = fileType === "application/pdf";
+  const { user } = useAuth();
   const isImage = fileType.startsWith("image/");
   const isOffice =
     fileType === "text/html" ||
