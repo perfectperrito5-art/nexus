@@ -361,7 +361,7 @@ export default function HomePage() {
       <section>
         <SectionHead
           title="New this week"
-          subtitle={`The latest uploads from members : ${newThisWeek.length} this week${
+          subtitle={`The latest uploads from members : ${
             myCourseNew.length > 0 ? `, ${myCourseNew.length} in your course` : ""
           }.`}
           action={<SeeMore onClick={() => navigate("/search?sort=recent")} />}
@@ -384,7 +384,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* ===== Literature Hub teaser ===== */}
+      {/* ===== Literature Hub teaser ===== 
       <section className="relative overflow-hidden border-t border-border py-8">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <span className="text-primary">
@@ -407,7 +407,7 @@ export default function HomePage() {
             See the preview
           </Button>
         </div>
-      </section>
+      </section> */}
 
       {/* ===== Admin shortcut ===== */}
       {isStaff && (

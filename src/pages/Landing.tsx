@@ -244,7 +244,7 @@ export default function Landing() {
               </div>
               <h3 className="mt-5 font-serif text-2xl font-bold">Academix</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Past papers, lecture notes and reference books for KIUT — read
+                Past papers, lecture notes and reference books for KIUT · read
                 in your browser, saved offline.
               </p>
               {/* Category chips each hold their own arch (the signature shape);
@@ -296,7 +296,7 @@ export default function Landing() {
               </div>
               <h3 className="mt-5 font-serif text-2xl font-bold">Literature Hub</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Poetry, quotations, stories and novels by KIUT students —
+                Poetry, quotations, stories and novels by KIUT students ·
                 arriving in v2.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
