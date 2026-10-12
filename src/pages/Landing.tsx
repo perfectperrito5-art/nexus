@@ -260,7 +260,7 @@ export default function Landing() {
                       color: c.color,
                     }}
                   >
-                    <NexusIcon name={c.nexusIcon} size={12} /> {c.label}
+                    {/*<NexusIcon name={c.nexusIcon} size={12} />*/} {c.label}
                   </span>
                 ))}
               </div>
@@ -462,13 +462,13 @@ export default function Landing() {
               <BrandLockup tagline={false} height={48} />
               <div className="flex flex-col leading-tight">
                 <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  KIUT Study Hub · Est. {new Date().getFullYear()}
+                  KIUT Study Hub 
                 </span>
               </div>
             </div>
             <p className="max-w-sm text-xs leading-5 text-muted-foreground">
-              A project of the Digital Club of Kampala International University,
-              Tanzania — built by students, for students.
+              A project of the Digital Club of Kampala International University in
+              Tanzania · built by students, for students.
             </p>
           </div>
 
