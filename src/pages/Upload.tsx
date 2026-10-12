@@ -243,7 +243,7 @@ export default function Upload() {
         <p className="annotation text-xl text-muted-foreground">Give back to campus</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Upload a file</h1>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Past papers, lecture notes, reference books : PDF, Word, PowerPoint, plain text, or photos of a paper (they become pages), up to 30 MB.
+           PDF, Word, PowerPoint, text, MD or photos (photos become pages), up to 30 MB.
         </p>
       </header>
 
@@ -286,10 +286,7 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          PDF · Word · PowerPoint · TXT/MD · HTML · Photos (JPG/PNG/HEIC) : max 30 MB
-        </p>
-        <p className="text-[11px] text-muted-foreground">
-          Pick several photos and they&apos;ll become pages of one document.
+          Note: Max 30MB
         </p>
       </div>
 
