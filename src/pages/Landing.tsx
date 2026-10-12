@@ -157,7 +157,13 @@ export default function Landing() {
               Kampala International University · Tanzania
             </motion.p>
 
+            <motion.h1
+              {...fadeUp}
+              transition={{ duration: 0.55, delay: 0.08 }}
+              className="mt-5 font-serif text-6xl font-extrabold tracking-tight sm:text-7xl lg:text-8xl"
+            >
             <NexusWordmark delay={0.08} />
+            </motion.h1>
 
             <NexusTaglineRephrase />
 
