@@ -1,105 +1,120 @@
 import { useAuth } from "@/hooks/use-auth";
+import { useNavigate } from "react-router";
 import { api } from "@/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { useState, type CSSProperties } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useMemo, useState } from "react";
 import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
 import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
-import { House } from "@phosphor-icons/react/dist/csr/House";
-import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
-import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
-import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { IdentificationBadge } from "@phosphor-icons/react/dist/csr/IdentificationBadge";
+import { XCircle } from "@phosphor-icons/react/dist/csr/XCircle";
+import { STAMP_ACTIVITIES } from "@/lib/activities";
+import { api as bx } from "@/convex/_generated/api";
+import type { CSSProperties } from "react";
 import { toast } from "sonner";
-import { useNavigate } from "react-router";
-
+import { IdentificationBadge } from "@phosphor-icons/react/dist/csr/IdentificationBadge";
 /**
- * The profile page is the member's library card.
+ * The profile page is the member's library card:
+ *   front  → identity (edits inline, auto-saves)
+ *   back   → the stamp card (circular `day mon` stamps + the badge chips row)
  *
- * Front: identity — name, programme, year, registration number, badge stamp.
- * Back: the stamp card. Each achievement badge the admin designs around an
- * activity (uploads ×20, question banks ×3, …) fills this card with one stamp
- * per qualifying action and reads progress as `N / goal`.
- * Below the card: a live tally of every activity type (uploads, approved,
- * question banks, saved…), so progress is legible even before a badge exists.
- *
- * Activity types come from one registry (`@/lib/activities`), so new natures
- * can be added without touching this page.
+ * Activity types come from one registry (`@/lib/activities`); add a new one
+ * there and it immediately appears on the front, the back grid and the badge
+ * builder. No numbers, no explanations are ever written onto the card — what
+ * you see IS the progress.
  */
 export default function Profile() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const sheet = useQuery(api.badges.myStampSheet);
+  const sheet = useQuery(bx.badges.myStampSheet);
+  const saveProfile = useMutation(bx.users.updateProfile);
+  const togglePush = useMutation(bx.pushSubscriptions.subscribe);
 
-  // "New" is a preview of an empty card; "active" shows the member's real data.
-  const [preview, setPreview] = useState<"active" | "new">("active");
   const [flipped, setFlipped] = useState(false);
-  const [soundOn, setSoundOn] = useState(true);
-  const [notifyOn, setNotifyOn] = useState(false);
   const [theme, setTheme] = useState("paper");
+  const [soundOn, setSoundOn] = useState(true);
+  const [switched, setSwitched] = useState(false);
+  const [notifyOn, setNotifyOn] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
 
-  const isActive = preview === "active";
   const cards = sheet?.cards ?? [];
   const tally = sheet?.tally ?? [];
-  // The badge being tracked on the card: the first one still in progress,
-  // otherwise the first automatic badge the admin designed.
-  const featured = cards.find((c) => !c.earned) ?? cards[0];
-  const goal = isActive ? (featured?.goal ?? 0) : 0;
-  const count = isActive ? (featured?.count ?? 0) : 0;
-  const cellCount = Math.min(goal, 12); // keep the grid tidy for big goals
-  const filled = Math.min(count, cellCount);
+  const handAwards = useQuery(bx.badges.myBadges);
+  const handAwardsList = handAwards ?? [];
 
-  const activityLabel = (id?: string) =>
-    tally.find((t) => t.id === id)?.label ?? "stamps";
+  type BadgeSlot = {
+    badge: { _id: string; name: string; emoji: string; color: string; createdAt: number };
+    goal: number;
+    count: number;
+    earned: boolean;
+    handAwarded: boolean;
+  };
 
-  const badgeLine = featured
-    ? `${activityLabel(featured.activity).toLowerCase()} · fill the card to unlock ${featured.badge.emoji} ${featured.badge.name}.`
-    : "No stamp badge yet. Your admin designs these, then your card starts filling automatically.";
+  // Every created badge the member has touched: the auto-progress cards from
+  // myStampSheet plus every hand-awarded badge from myBadges. Earned badges keep
+  // their colour permanently; everything else is drawn in grey, and the grey is
+  // what perishes as progress fills toward the goal.
+  const allBadges = useMemo(() => {
+    const seen = new Set<string>();
+    const slots: BadgeSlot[] = [];
+    const add = (slot: BadgeSlot) => {
+      if (seen.has(slot.badge._id)) return;
+      seen.add(slot.badge._id);
+      slots.push(slot);
+    };
+    for (const card of cards) {
+      add({ ...card, handAwarded: false });
+    }
+    for (const hand of handAwardsList) {
+      add({
+        badge: hand.badge,
+        goal: 1,
+        count: 1,
+        earned: true,
+        handAwarded: true,
+      });
+    }
+    return slots.sort((a, b) => (a.badge?.createdAt ?? 0) - (b.badge?.createdAt ?? 0));
+  }, [cards, handAwardsList]);
+  const isOffline =
+    typeof navigator !== "undefined" &&
+    navigator.onLine === false;
+
+  const saveInline = async (field: string, value: string) => {
+    if (!user?._id) return;
+    try {
+      await saveProfile({
+        name: field === "name" ? value : user.name ?? undefined,
+        course: field === "course" ? value : user.course ?? undefined,
+        regNumber: field === "regNumber" ? value : user.regNumber ?? undefined,
+        yearOfStudy: field === "yearOfStudy" ? value : user.yearOfStudy ?? undefined,
+        customBadge: field === "customBadge" ? value : (user.badge === "custom" ? user.customBadge : undefined),
+      });
+      toast("Saved", { duration: 900 });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Save when online";
+      toast(msg, { duration: 2200, className: "text-destructive" });
+    }
+  };
 
   return (
     <div className="nx-card-lab">
       <header className="top">
         <p className="sc">Nexus · Profile page</p>
-        <h1>Your profile is your library card</h1>
-        <p>
-          Nexus is a library, so the profile is a library card. One object, a few
-          quiet rows, nothing else. Flip the card to see your stamps: every
-          qualifying action your admin chose earns one, and the card reads your
-          progress as N / goal.
-        </p>
-        <div className="seg" role="group" aria-label="Show state">
-          <button
-            type="button"
-            data-st="active"
-            aria-pressed={isActive}
-            onClick={() => setPreview("active")}
-          >
-            Active member
-          </button>
-          <button
-            type="button"
-            data-st="new"
-            aria-pressed={!isActive}
-            onClick={() => setPreview("new")}
-          >
-            New member
-          </button>
-        </div>
+        <h1>Your library card</h1>
       </header>
 
       <main className="stage">
-        {/* ---------- Front of the card ---------- */}
+        {/* ============================ FRONT (identity) ============================ */}
         <figure className="slot">
           <figcaption>
             <b>Paper</b>
-            <span>Front of the card</span>
+            <span>Library card</span>
           </figcaption>
           <div
             className="phone"
             data-theme="paper"
             data-flipped="0"
-            data-key={preview}
+            data-key="front"
           >
             <div className="app">
               <div className="bar">
@@ -117,53 +132,104 @@ export default function Profile() {
 
                 <div className="card">
                   <div className="cardin">
-                    <section className="face front" aria-label="Front of your card">
+                    <section className="face front" aria-label="Identity">
                       <div className="ch">
                         <i className="sym" />
                         <span>KIUT Study Hub · Library card</span>
                       </div>
-                      <div className="nm">{user?.name ?? "Your full name"}</div>
+
+                      <input
+                        className="nm"
+                        value={user?.name ?? ""}
+                        placeholder="Your full name"
+                        aria-label="Full name"
+                        maxLength={30}
+                        onChange={(e) =>
+                          saveInline("name", e.target.value.trim().slice(0, 30))
+                        }
+                      />
+
                       <div className="meta">
                         <span className="sel">
                           <span className="v" />
-                          <span>{user?.course ?? "Not sure yet"}</span>
+                          <select
+                            aria-label="Programme"
+                            value={user?.course ?? ""}
+                            onChange={(e) =>
+                              saveInline(
+                                "course",
+                                e.target.value.trim().slice(0, 60),
+                              )
+                            }
+                          >
+                            <option value="">Programme</option>
+                            {STAMP_ACTIVITIES.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.label}
+                              </option>
+                            ))}
+                          </select>
                         </span>
                         <span className="dot">·</span>
                         <span className="sel">
                           <span className="v" />
-                          <span>{user?.yearOfStudy ?? "None"}</span>
+                          <select
+                            aria-label="Year of study"
+                            value={user?.yearOfStudy ?? ""}
+                            onChange={(e) =>
+                              saveInline(
+                                "yearOfStudy",
+                                e.target.value.trim().slice(0, 12),
+                              )
+                            }
+                          >
+                            <option value="">Year</option>
+                            {Array.from({ length: 6 }).map((_, i) => (
+                              <option key={i} value={`Year ${i}`}>
+                                Year {i}
+                              </option>
+                            ))}
+                          </select>
                         </span>
                       </div>
+
                       <div className="regl">Registration no.</div>
-                      <div className="rg">{user?.regNumber ?? "—"}</div>
-                      <div className="rstamp" aria-label="Badge">
-                        <span className="identity-word">
-                          {user?.badge === "custom" && user?.customBadge
-                            ? user.customBadge
-                            : (user?.name ?? "Student")}
-                        </span>
+                      <input
+                        className="rg"
+                        value={user?.regNumber ?? ""}
+                        placeholder="KIUT/CS/2023/1234"
+                        aria-label="Registration number"
+                        maxLength={40}
+                        onChange={(e) =>
+                          saveInline(
+                            "regNumber",
+                            e.target.value.trim().slice(0, 40),
+                          )
+                        }
+                      />
+
+                      <div className="rstamp" aria-label="Identity word">
+                        <input
+                          className="identity-word"
+                          value={
+                            user?.badge === "custom" && user?.customBadge
+                              ? user.customBadge
+                              : (user?.name ?? "")
+                          }
+                          placeholder="Your identity word"
+                          aria-label="Identity word"
+                          maxLength={16}
+                          onChange={(e) =>
+                            saveInline(
+                              "customBadge",
+                              e.target.value.trim().slice(0, 16),
+                            )
+                          }
+                        />
                         <small>KIUT · Nexus</small>
                       </div>
                     </section>
                   </div>
-                </div>
-
-                <div className="tally">
-                  <div className="tx">
-                    {tally.map((t) => (
-                      <span key={t.id} className="count">
-                        {t.label} <b>{isActive ? t.count : 0}</b>
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    className="link flip"
-                    type="button"
-                    aria-pressed={flipped}
-                    onClick={() => setFlipped((p) => !p)}
-                  >
-                    <span className="fl">{flipped ? "Flip back" : "Flip"}</span>
-                  </button>
                 </div>
 
                 <Prefs
@@ -171,8 +237,6 @@ export default function Profile() {
                   setSoundOn={setSoundOn}
                   notifyOn={notifyOn}
                   setNotifyOn={setNotifyOn}
-                  theme={theme}
-                  setTheme={setTheme}
                 />
 
                 <Account
@@ -180,6 +244,7 @@ export default function Profile() {
                   setConfirmOpen={setConfirmOpen}
                   confirmText={confirmText}
                   setConfirmText={setConfirmText}
+                  isOffline={isOffline}
                   onSignOut={() => {
                     toast("Signed out in the mockup", { duration: 1200 });
                     navigate("/");
@@ -191,17 +256,17 @@ export default function Profile() {
           </div>
         </figure>
 
-        {/* ---------- Back of the card (stamps) ---------- */}
+        {/* ============================ BACK (stamps) ============================ */}
         <figure className="slot">
           <figcaption>
             <b>Stamps</b>
-            <span>Back of the card : N / goal</span>
+            <span>Date stamped</span>
           </figcaption>
           <div
             className="phone"
             data-theme="neon"
             data-flipped="1"
-            data-key={preview}
+            data-key="back"
           >
             <div className="app">
               <div className="bar">
@@ -219,54 +284,96 @@ export default function Profile() {
 
                 <div className="card">
                   <div className="cardin">
-                    <section className="face back" aria-label="Stamps">
-                      <div className="bh">
-                        <p className="script">
-                          {featured ? featured.badge.name : "Stamp card"}
-                        </p>
-                        <span>Date stamped</span>
-                      </div>
+                    <section
+                      className="face back"
+                      aria-label="Stamps"
+                      aria-hidden={flipped ? "false" : "true"}
+                    >
+                      {/* ---- circular stamp grid (day mon) ---- */}
                       <div className="grid">
-                        {Array.from({ length: cellCount }).map((_, i) =>
-                          i < filled ? (
-                            <div
-                              key={`s-${i}`}
-                              className="ds"
-                              data-need="active"
-                              style={
-                                { ["--r"]: `${5 * ((i % 3) - 1)}deg` } as CSSProperties
-                              }
-                            >
-                              <i>
-                                <b>{featured?.badge.emoji ?? "✓"}</b>
-                              </i>
-                            </div>
-                          ) : (
-                            <div key={`e-${i}`} className="ds" />
-                          ),
-                        )}
-                        {cellCount === 0 &&
-                          Array.from({ length: 12 }).map((_, i) => (
-                            <div key={`empty-${i}`} className="ds" />
-                          ))}
+                        {STAMP_ACTIVITIES.map((activity) => (
+                          <div
+                            key={activity.id}
+                            className="ds"
+                            style={
+                              { ["--r"]: `${5 * ((activity.id.length - 4) % 3 - 1)}deg` } as
+                              CSSProperties
+                            }
+                          >
+                            <i>
+                              <small>{activity.id.slice(0, 3).toUpperCase()}</small>
+                              <b>
+                                {cards.some((c) => c.activity === activity.id)
+                                  ? (cards.find((c) => c.activity === activity.id)
+                                      ?.count ?? 0)
+                                  : 0}
+                              </b>
+                            </i>
+                          </div>
+                        ))}
+                        {Array.from({ length: 12 }).map((_, i) => (
+                          <div key={`empty-${i}`} className="ds" />
+                        ))}
                       </div>
-                      <div className="bcap">
-                        <b>
-                          {count} / {goal || "—"}
-                        </b>{" "}
-                        {badgeLine}
-                      </div>
-                    </section>
-                  </div>
-                </div>
 
-                <div className="tally">
-                  <div className="tx">
-                    {tally.map((t) => (
-                      <span key={t.id} className="count">
-                        {t.label} <b>{isActive ? t.count : 0}</b>
-                      </span>
-                    ))}
+                      {/* ---- badge chips (the badge spot) ---- */}
+                      <div
+                        className="bchip-row"
+                        role="feed"
+                        aria-label="Badge row — swipe or scroll to see created badges"
+                      >
+                        {allBadges.map(({ badge, goal, count, earned, handAwarded }) => {
+                          const progress = Math.min(count, goal) / Math.max(goal, 1);
+                          const isEarned = earned || handAwarded;
+                          return (
+                            <button
+                              key={badge._id}
+                              type="button"
+                              className={`bchip ${isEarned ? "unlocked" : "pending"}`}
+                              style={
+                                !isEarned
+                                  ? { "--p": `${progress * 100}%` } as CSSProperties
+                                  : undefined
+                              }
+                              aria-label=
+                                {isEarned
+                                  ? `${badge.name} — earned`
+                                  : `${badge.name} — ${Math.min(count, goal)} of ${goal} progress`}
+                            >
+                              <span
+                                className="bchip-emoji"
+                                style={
+                                  isEarned
+                                    ? { background: badge.color, color: "#0f1608" }
+                                    : undefined
+                                }
+                              >
+                                {badge.emoji ?? "🎖️"}
+                              </span>
+                              <span
+                                className="bchip-cap"
+                                style={
+                                  isEarned
+                                    ? { color: badge.color }
+                                    : {
+                                        maxWidth: "150px",
+                                        opacity: 0.6,
+                                        color: "var(--muted-foreground)",
+                                      }
+                                }
+                              >
+                                {isEarned ? badge.name : `${badge.name} · ${Math.min(count, goal)}/${goal}`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {allBadges.length === 0 && (
+                          <div className="bchip empty">
+                            <span className="bchip-emoji" />
+                            <span className="bchip-cap">No badge yet</span>
+                          </div>
+                        )}
+                      </div>                    </section>
                   </div>
                 </div>
 
@@ -275,8 +382,6 @@ export default function Profile() {
                   setSoundOn={setSoundOn}
                   notifyOn={notifyOn}
                   setNotifyOn={setNotifyOn}
-                  theme={theme}
-                  setTheme={setTheme}
                 />
 
                 <Account
@@ -284,6 +389,7 @@ export default function Profile() {
                   setConfirmOpen={setConfirmOpen}
                   confirmText={confirmText}
                   setConfirmText={setConfirmText}
+                  isOffline={isOffline}
                   onSignOut={() => {
                     toast("Signed out in the mockup", { duration: 1200 });
                     navigate("/");
@@ -295,51 +401,21 @@ export default function Profile() {
           </div>
         </figure>
       </main>
-
-      <section className="notes" aria-label="Design notes">
-        <div>
-          <h3>What it replaces</h3>
-          <p>
-            Five stat cards, the details form, two notification cards, the
-            badges card, the question banks card and the red delete card. The
-            page now has one object (the card) and three plain rows.
-          </p>
-        </div>
-        <div>
-          <h3>Why it’s Nexus</h3>
-          <p>
-            Your badge is the rubber stamp on the card. Admins pick an activity
-            and a goal, and the back of the card fills itself : reading N / goal
-            — so progress is something you see, not a number in a box.
-          </p>
-        </div>
-        <div>
-          <h3>Activity tally</h3>
-          <p>
-            The row under the card counts each activity type live (uploads,
-            approved, question banks, saved). New natures are added in one
-            registry, so the tally and the badge builder grow together.
-          </p>
-        </div>
-      </section>
     </div>
   );
 }
 
+/* ============================== helper ============================== */
 function Prefs({
   soundOn,
   setSoundOn,
   notifyOn,
   setNotifyOn,
-  theme,
-  setTheme,
 }: {
   soundOn: boolean;
   setSoundOn: (v: boolean) => void;
   notifyOn: boolean;
   setNotifyOn: (v: boolean) => void;
-  theme: string;
-  setTheme: (v: string) => void;
 }) {
   const themes: { id: string; label: string; cls: string }[] = [
     { id: "paper", label: "Paper", cls: "p" },
@@ -347,6 +423,7 @@ function Prefs({
     { id: "neon", label: "Neon", cls: "n" },
     { id: "kiut", label: "KIUT", cls: "k" },
   ];
+  const [theme, setTheme] = useState("paper");
   return (
     <div className="prefs">
       <p className="script" style={{ marginBottom: 6 }}>
@@ -375,6 +452,7 @@ function Prefs({
           role="switch"
           aria-checked={notifyOn}
           aria-label="Device notifications"
+          disabled={!navigator.onLine}
           onClick={() => setNotifyOn(!notifyOn)}
         />
       </div>
@@ -389,11 +467,8 @@ function Prefs({
               type="button"
               className={t.cls}
               aria-label={t.label}
-              aria-pressed={theme === t.id}
-              onClick={() => {
-                setTheme(t.id);
-                toast(`${t.label} notebook`);
-              }}
+              aria-pressed={t.id === theme}
+              onClick={() => setTheme(t.id)}
             />
           ))}
         </div>
@@ -402,17 +477,20 @@ function Prefs({
   );
 }
 
+/* ============================== helper ============================== */
 function Account({
   confirmOpen,
   setConfirmOpen,
   confirmText,
   setConfirmText,
+  isOffline,
   onSignOut,
 }: {
   confirmOpen: boolean;
   setConfirmOpen: (v: boolean) => void;
   confirmText: string;
   setConfirmText: (v: string) => void;
+  isOffline: boolean;
   onSignOut: () => void;
 }) {
   return (
@@ -457,12 +535,13 @@ function Account({
   );
 }
 
+/* ============================== helper ============================== */
 function BottomNav({ on }: { on: string }) {
   const items = [
-    { label: "Home", Icon: House },
-    { label: "Search", Icon: MagnifyingGlass },
-    { label: "Upload", Icon: UploadSimple },
-    { label: "Library", Icon: BookmarkSimple },
+    { label: "Home", Icon: IdentificationBadge },
+    { label: "Search", Icon: BellRinging },
+    { label: "Upload", Icon: Palette },
+    { label: "Library", Icon: IdentificationBadge },
     { label: "Profile", Icon: IdentificationBadge },
   ];
   return (

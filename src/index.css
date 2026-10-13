@@ -1318,39 +1318,72 @@ body::before {
 }
 .nx-card-lab .grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 260px;
+  margin: 0 auto;
 }
+/* Circular stamps: the dotted placeholder and the filled "day mon" circle. */
 .nx-card-lab .ds {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   border: 1px dashed var(--input);
-  border-radius: 10px;
+  border-radius: 50%;
   color: var(--muted-foreground);
-  transition: transform 0.25s ease, border-color 0.25s ease;
+  background: transparent;
+  transition: transform 0.28s ease, border-color 0.28s ease, background 0.5s ease, color 0.5s ease;
 }
 .nx-card-lab .ds i {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   line-height: 1;
+  gap: 2px;
 }
 .nx-card-lab .ds small {
-  font-size: 8px;
-  letter-spacing: 0.1em;
-  color: var(--destructive);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 .nx-card-lab .ds b {
   font-family: var(--font-serif);
-  font-size: 16px;
-  color: var(--primary);
+  font-size: 18px;
+  color: var(--foreground);
 }
 .nx-card-lab .ds[data-need="active"] {
   border-style: solid;
   border-color: color-mix(in srgb, var(--primary) 45%, transparent);
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
   transform: rotate(var(--r, 0deg));
+}
+.nx-card-lab .ds:not([data-need="active"]) {
+  border-style: dashed;
+  border-image: linear-gradient(45deg, var(--input), var(--input) 45%, transparent 45%, transparent 55%, var(--input) 55%);
+  border-image-slice: 1;
+}
+.nx-card-lab .ds:not([data-need="active"])::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed var(--input);
+  border-radius: 50%;
+}
+.nx-card-lab .ds.filled {
+  border-style: solid;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #0f1608;
+}
+.nx-card-lab .ds.filled i {
+  color: #0f1608;
+}
+.nx-card-lab .ds.filled small {
+  color: #0f1608;
 }
 .nx-card-lab .bcap {
   font-size: 12px;
@@ -1362,6 +1395,135 @@ body::before {
   font-family: var(--font-serif);
   font-size: 15px;
 }
+.nx-card-lab .bcap {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* ---- badge chips row (the badge spot) ---- */
+.nx-card-lab .bchip-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 10px 4px 2px;
+  margin: 4px 0 0;
+  justify-content: flex-start;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+.nx-card-lab .bchip-row::-webkit-scrollbar {
+  display: none;
+}
+.nx-card-lab .bchip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: transform 0.3s ease, border-color 0.3s ease, background 0.5s ease, color 0.5s ease, opacity 0.4s ease, max-width 0.4s ease;
+}
+.nx-card-lab .bchip-emoji {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--muted);
+  font-size: 13px;
+}
+.nx-card-lab .bchip-cap {
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-card-lab .bchip.unlocked {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+.nx-card-lab .bchip.unlocked .bchip-emoji {
+  background: color-mix(in srgb, var(--primary) 28%, var(--muted));
+  color: #0f1608;
+}
+.nx-card-lab .bchip.unlocked .bchip-cap {
+  max-width: 160px;
+  color: var(--primary);
+}
+/* grey pending: one turn per missing stamp, anticlockwise pull to nothing.
+   The grey perishes as the progress fills toward the goal, and fully when
+   the badge is earned, revealing its colour. */
+.nx-card-lab .bchip.pending {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) calc(var(--p) * 0.12), var(--muted));
+  color: var(--primary);
+  transform: rotate(calc(22deg * var(--still-left, 0deg)));
+}
+.nx-card-lab .bchip.pending .bchip-emoji {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.nx-card-lab .bchip.pending .bchip-cap {
+  max-width: 150px;
+  opacity: 0.6;
+  color: var(--muted-foreground);
+}
+/* Swing motion: the badge swings away as it finishes winding, so the card's
+   colour reaches the glyph last and the unlock looks like the clock is done. */
+.nx-card-lab .bchip.winding.swung {
+  transform: rotate(calc(var(--swing, 1deg) * 22deg));
+}
+.nx-card-lab .bchip.unlocked.swung {
+  transform: rotate(0deg);
+}
+.nx-card-lab .bchip.winding .bchip-emoji {
+  background: color-mix(in srgb, var(--primary) 10%, var(--muted));
+  color: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.nx-card-lab .bchip.winding .bchip-cap {
+  max-width: calc(1 * 0px);
+  opacity: 0.6;
+  color: var(--muted-foreground);
+}
+/* ---- identity word on the front stamp ---- */
+.nx-card-lab .identity-word {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--input);
+  padding: 2px 0;
+  outline: none;
+  width: 100%;
+  max-width: 160px;
+}
+.nx-card-lab .identity-word:hover {
+  border-bottom-color: var(--primary);
+}
+.nx-card-lab .identity-word:focus {
+  border-bottom-color: var(--ring);
+}
+.nx-card-lab .identity-word::placeholder {
+  color: var(--muted-foreground);
+  font-weight: 700;
+}
+
 
 /* ---- Tally row below the card ---- */
 .nx-card-lab .tally {
