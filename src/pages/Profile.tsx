@@ -7,7 +7,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { SectionHead } from "@/components/SectionHead";
 import { LibraryCard } from "@/components/profile/LibraryCard";
-import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +23,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -37,7 +36,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile, type ProfileDraft } from "@/hooks/useProfile";
 import { useStamps } from "@/hooks/useStamps";
-import { BADGE_META, type BadgeKind } from "@/lib/constants";
+import { BADGE_META, THEMES, type BadgeKind } from "@/lib/constants";
 import { clearAllSnapshots } from "@/lib/offline";
 import {
   EMPTY_TALLY,
@@ -52,7 +51,8 @@ import { cn } from "@/lib/utils";
 /**
  * The member's own page: their library card (identity on the front, earned
  * stamps on the back), the tally of what they've contributed, the editable
- * card details, device preferences and account actions.
+ * card details, and a flat "Make it yours" list for the everyday switches —
+ * no panels, just hairlines, the way a form printed on paper reads.
  */
 
 const SOUND_CHOICES: { id: SoundChoice; label: string }[] = [
@@ -86,6 +86,7 @@ export default function ProfilePage() {
     soundChoice,
   } = useProfile();
   const { signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const deleteAccount = useMutation(api.users.deleteMyAccount);
 
@@ -412,39 +413,43 @@ export default function ProfilePage() {
         </form>
       </section>
 
-      {/* ---------------- Preferences ---------------- */}
+      {/* ---------------- Make it yours ---------------- */}
       <section>
         <SectionHead
-          title="Preferences"
-          subtitle="Sounds and the notebook theme — saved as you go."
+          title="Make it yours"
+          subtitle="Sounds, the notebook you write in — and how to leave."
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className={panelCls}>
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">Notification sound</p>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                  A short chime when something new lands.
-                </p>
-              </div>
+
+        {/* Flat rows, no panels: label left, control right, hairline below.
+            On wide screens the two groups sit side by side; grid stretch
+            keeps their closing hairlines on the same line. */}
+        <div className="grid gap-x-16 lg:grid-cols-2">
+          <div className="border-b border-border py-4 sm:py-5">
+            <div className="flex items-center justify-between gap-6">
+              <p className="text-sm font-medium">Sound on new notifications</p>
               <Switch
                 checked={soundEnabled}
                 onCheckedChange={(v) => void toggleSound(v)}
-                aria-label="Notification sound"
+                aria-label="Sound on new notifications"
               />
             </div>
             {soundEnabled && (
-              <div className="mt-4 flex gap-2">
+              <div
+                className="mt-3 flex gap-2"
+                role="group"
+                aria-label="Notification sound"
+              >
                 {SOUND_CHOICES.map((s) => (
                   <button
                     key={s.id}
                     type="button"
+                    aria-pressed={soundChoice === s.id}
                     onClick={() => void chooseSound(s.id)}
                     className={cn(
-                      "flex-1 rounded-lg border px-2 py-2 text-xs transition",
+                      "rounded-lg border px-3 py-1.5 text-xs transition",
                       soundChoice === s.id
                         ? "border-primary bg-primary/10 font-semibold text-primary"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
                     )}
                   >
                     {s.label}
@@ -454,39 +459,34 @@ export default function ProfilePage() {
             )}
           </div>
 
-          <div className={panelCls}>
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">Notebook theme</p>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                  The ink your card is printed in. Saved on this device.
-                </p>
+          <div className="border-b border-border py-4 sm:py-5">
+            <div className="flex items-center justify-between gap-6">
+              <p className="text-sm font-medium">Notebook</p>
+              <div className="flex shrink-0 gap-2">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    title={t.label}
+                    aria-label={`Notebook: ${t.label}`}
+                    aria-pressed={theme === t.id}
+                    onClick={() => setTheme(t.id)}
+                    className={cn(
+                      "size-9 rounded-xl border shadow-inner transition",
+                      theme === t.id &&
+                        "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                    )}
+                    style={{ background: t.swatch }}
+                  />
+                ))}
               </div>
-              <ThemeSwitcher compact />
             </div>
           </div>
         </div>
-      </section>
 
-      {/* ---------------- Account ---------------- */}
-      <section>
-        <SectionHead title="Account" subtitle="How you get in, and how to leave." />
-        <div className={panelCls}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-medium">Signed in as</p>
-              <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                {user?.email ?? "No email on file"}
-              </p>
-            </div>
-            <Badge variant="secondary">
-              {data.badge.label} · Card {String(data.stamps.length).padStart(2, "0")}
-            </Badge>
-          </div>
-
-          <Separator className="my-4" />
-
-          <div className="flex flex-wrap items-center gap-3">
+        {/* Account actions: the same two buttons, on a quietly darker band. */}
+        <div className="mt-6 rounded-xl bg-muted/60 px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
             <Button variant="outline" onClick={() => void signOutNow()}>
               <SignOut className="mr-2 size-4" />
               Sign out
@@ -519,14 +519,14 @@ export default function ProfilePage() {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-
-          {!online && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              You're offline — signing out and deleting your account wait for
-              a connection.
-            </p>
-          )}
         </div>
+
+        {!online && (
+          <p className="mt-3 text-center text-xs text-muted-foreground sm:text-left">
+            You're offline — signing out and deleting your account wait for a
+            connection.
+          </p>
+        )}
       </section>
     </div>
   );
