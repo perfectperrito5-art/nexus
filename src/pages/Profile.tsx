@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { api } from "@/convex/_generated/api";
 import { disablePush, enablePush, isSubscribed, pushSupport } from "@/lib/push";
 import { useMutation, useQuery } from "convex/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
@@ -27,7 +27,7 @@ const SAMPLES = {
   },
 };
 
-const SAMPLE = SAMPLES.active;
+const samp = SAMPLES.active;
 const userCount = 0;
 
 export default function Profile() {
@@ -159,12 +159,12 @@ export default function Profile() {
                       <input
                         className="nm"
                         type="text"
-                        value={SAMPLE.name}
+                        value={samp.name}
                         placeholder="Your full name"
                         aria-label="Full name"
                         autoComplete="off"
                         onChange={(e) => {
-                          SAMPLE.name = e.target.value;
+                          samp.name = e.target.value;
                           setDirty(true);
                         }}
                       />
@@ -173,10 +173,10 @@ export default function Profile() {
                           <span className="v" />
                           <select
                             className="prog-sel"
-                            value={SAMPLE.prog}
+                            value={samp.prog}
                             aria-label="Programme"
                             onChange={(e) => {
-                              SAMPLE.prog = e.target.value;
+                              samp.prog = e.target.value;
                               setDirty(true);
                             }}
                           >
@@ -190,10 +190,10 @@ export default function Profile() {
                           <span className="v" />
                           <select
                             className="year-sel"
-                            value={SAMPLE.year}
+                            value={samp.year}
                             aria-label="Year of study"
                             onChange={(e) => {
-                              SAMPLE.year = e.target.value;
+                              samp.year = e.target.value;
                               setDirty(true);
                             }}
                           >
@@ -210,20 +210,34 @@ export default function Profile() {
                       <input
                         className="rg"
                         type="text"
-                        value={SAMPLE.reg}
+                        value={samp.reg}
                         placeholder="KIUT/CS/2023/1234"
                         aria-label="Registration number"
                         autoComplete="off"
                         onChange={(e) => {
-                          SAMPLE.reg = e.target.value;
+                          samp.reg = e.target.value;
                           setDirty(true);
                         }}
                       />
                       <div className="rstamp" aria-label="Badge: Student">
-                        <div>
-                          <b>{SAMPLE.name ? "Student" : "Student"}</b>
-                          <small>KIUT · Nexus</small>
-                        </div>
+                        <input
+                          className="identity-word"
+                          type="text"
+                          value={
+                            samp.name
+                              ? samp.name
+                              : "Student"
+                          }
+                          placeholder="Student"
+                          aria-label="Identity word"
+                          maxLength={16}
+                          autoComplete="off"
+                          onChange={(e) => {
+                            samp.name = e.target.value;
+                            setDirty(true);
+                          }}
+                        />
+                        <small>KIUT · Nexus</small>
                       </div>
                     </section>
 
@@ -241,7 +255,8 @@ export default function Profile() {
                           <div
                             key={i}
                             className="ds"
-                            data-need="active" style={{ ["--r" as string]: `${5 * (i - 1)}deg` }}
+                            data-need="active"
+                            style={{ ["--r"]: `${5 * (i - 1)}deg` } as React.CSSProperties}
                           >
                             <i>
                               <small>SEP</small>
@@ -391,9 +406,7 @@ export default function Profile() {
                     type="button"
                     onClick={() => {
                       navigator.clipboard?.writeText("signed-out").catch(() => {});
-                      toast("Signed out in the mockup", {
-                        duration: 1200,
-                      });
+                      toast("Signed out in the mockup", { duration: 1200 });
                     }}
                   >
                     Sign out
@@ -549,7 +562,8 @@ export default function Profile() {
                           <div
                             key={i}
                             className="ds"
-                            data-need="active" style={{ ["--r" as string]: `${5 * (i - 1)}deg` }}
+                            data-need="active"
+                            style={{ ["--r"]: `${5 * (i - 1)}deg` } as React.CSSProperties}
                           >
                             <i>
                               <small>SEP</small>
@@ -826,6 +840,5 @@ export default function Profile() {
   );
 }
 
-// Runtime exists in the hosted preview; the stub keeps the file importable
-// outside of it without touching any user-facing path.
+// Stub kept so the file stays importable outside the hosted preview.
 
