@@ -1,8 +1,8 @@
 import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { BadgeChip } from "@/components/BadgeChip";
 import { ProfileSkeleton } from "@/components/skeletons";
-import { NexusIcon } from "@/components/icons/NexusIcon";
-import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -38,11 +39,11 @@ import { useEffect, useMemo, useState } from "react";
 import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
-import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
-
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
 import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
@@ -124,6 +125,21 @@ export default function Profile() {
   }
 
   const isStaff = user.role === "admin" || user.role === "superadmin";
+  const displayName = user.name ?? "Member";
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const memberSince = new Date(user._creationTime).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+  const identityMeta = [user.course, user.yearOfStudy, user.regNumber]
+    .filter(Boolean)
+    .join(" · ");
 
   const handleSave = async () => {
     setSaving(true);
@@ -172,9 +188,9 @@ export default function Profile() {
   const statCards = [
     { label: "Uploads", value: stats?.uploads ?? 0, icon: FileArrowUp, tint: "text-primary" },
     { label: "Approved", value: stats?.approved ?? 0, icon: SealCheck, tint: "text-emerald-500" },
+    { label: "Views received", value: stats?.viewsReceived ?? 0, icon: Eye, tint: "text-amber-500" },
     { label: "Question banks", value: myBanks?.length ?? 0, icon: GraduationCap, tint: "text-accent" },
     { label: "Saved", value: stats?.saved ?? 0, icon: BookmarkSimple, tint: "text-sky-500" },
-    { label: "Library", value: stats?.saved ?? 0, icon: BookmarkSimple, tint: "text-sky-500" },
   ];
 
   return (
@@ -184,11 +200,37 @@ export default function Profile() {
           <p className="annotation text-xl text-muted-foreground">Your academic identity</p>
           <h1 className="font-serif text-3xl font-bold tracking-tight">Profile</h1>
         </div>
-        <BadgeChip badge={badge} customBadge={customBadge} role={user.role} className="!text-sm !px-3 !py-1.5" />
+        <BadgeChip badge={badge} customBadge={customBadge} role={user.role} className="text-sm px-3 py-1.5" />
       </header>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* Identity card — mirror of the member card everyone else sees */}
+      <Card className="paper-card shadow-none">
+        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
+          <Avatar className="size-16 shrink-0 border border-border sm:size-[4.5rem]">
+            {user.image ? <AvatarImage src={user.image} alt={displayName} /> : null}
+            <AvatarFallback className="font-serif text-lg font-bold">{initials || "N"}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate font-serif text-xl font-bold tracking-tight">{displayName}</p>
+              <BadgeChip badge={badge} customBadge={customBadge} role={user.role} />
+            </div>
+            {user.email && (
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">{user.email}</p>
+            )}
+            {identityMeta && (
+              <p className="mt-1.5 truncate text-xs text-muted-foreground">{identityMeta}</p>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Member since {memberSince}
+              {user.isApproved === false && " · Awaiting admin approval"}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Stats — every tile a distinct metric, shared breakpoint cadence */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         {statCards.map((s) => (
           <Card key={s.label} className="paper-card shadow-none">
             <CardContent className="flex flex-col gap-1.5 p-4">
@@ -420,12 +462,27 @@ export default function Profile() {
           </CardHeader>
           <CardContent>
             {!myBadges ? (
-              <SpinnerIcon className="size-4 animate-spin text-muted-foreground" />
+              <div className="flex flex-wrap gap-3">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-center gap-2.5 rounded-xl border border-border px-3 py-2">
+                    <Skeleton className="size-9 rounded-lg" />
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-3.5 w-24" />
+                      <Skeleton className="h-2.5 w-32" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : myBadges.length === 0 ? (
-              <p className="text-sm leading-6 text-muted-foreground">
-                No achievement badges yet. Contribute to the Nexus and the Digital
-                Club community.
-              </p>
+              <Empty className="border-none bg-transparent">
+                <EmptyHeader>
+                  <EmptyTitle>No badges yet</EmptyTitle>
+                  <EmptyDescription>
+                    Contribute to the Nexus and the Digital Club community — admins
+                    award badges for uploads, banks and quiet service.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="flex flex-wrap gap-3">
                 {myBadges.map(({ badge }) => (
@@ -443,7 +500,7 @@ export default function Profile() {
                     </span>
                     <div>
                       <p className="text-sm font-semibold">{badge.name}</p>
-                      <p className="max-w-40 text-[10px] leading-4 text-muted-foreground">
+                      <p className="line-clamp-1 text-xs text-muted-foreground">
                         {badge.description}
                       </p>
                     </div>
@@ -469,7 +526,18 @@ export default function Profile() {
                 {savedBanks?.length ?? 0} saved
               </span>
             </div>
-            {myBanks && myBanks.length > 0 && (
+            {!myBanks ? (
+              <div className="flex flex-col gap-1.5">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-9 w-full rounded-lg" />
+                ))}
+              </div>
+            ) : myBanks.length === 0 ? (
+              <p className="text-sm leading-6 text-muted-foreground">
+                You haven't authored a bank yet. Turn your revision notes into
+                something classmates can practice with.
+              </p>
+            ) : (
               <div className="flex flex-col gap-1.5">
                 {myBanks.slice(0, 3).map((b) => (
                   <button
@@ -497,48 +565,64 @@ export default function Profile() {
         </Card>
       </div>
 
-      {/* Danger zone */}
-      <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleSignOut}>
-          <SignOut className="mr-2 size-4" /> Sign out
-      </Button>
-      <Card className="border-destructive/40 shadow-none">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-serif text-lg text-destructive">
-            <UserMinus className="size-5" /> Delete account
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-            This permanently removes your account, saved library, notes and payment
-            history. Your uploaded files stay in the hub as “Former member” so the
-            campus keeps the knowledge.
-          </p>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
-                <Trash className="mr-2 size-4" /> Delete my account
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete your Nexus account?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This removes your profile, saved library, study notes and payment
-                  records forever. This cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Keep my account</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-white hover:bg-destructive/90"
-                  onClick={handleDeleteAccount}
-                >
-                  <Trash className="mr-2 size-4" /> Delete permanently
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>        </CardContent>
-      </Card>
+      {/* Session + danger zone: account actions live in cards like everything else */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="paper-card shadow-none">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-lg">
+              <SignOut className="size-5 text-primary" /> Session
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+              Sign out on this device. Offline saves and your local snapshot are
+              cleared, so nothing of yours lingers behind.
+            </p>
+            <Button variant="outline" className="shrink-0" onClick={handleSignOut}>
+              <SignOut className="mr-2 size-4" /> Sign out
+            </Button>
+          </CardContent>
+        </Card>
+        <Card className="border-destructive/40 shadow-none">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-serif text-lg text-destructive">
+              <UserMinus className="size-5" /> Delete account
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+              This permanently removes your account, saved library, notes and payment
+              history. Your uploaded files stay in the hub as “Former member” so the
+              campus keeps the knowledge.
+            </p>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                  <Trash className="mr-2 size-4" /> Delete my account
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete your Nexus account?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes your profile, saved library, study notes and payment
+                    records forever. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep my account</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-white hover:bg-destructive/90"
+                    onClick={handleDeleteAccount}
+                  >
+                    <Trash className="mr-2 size-4" /> Delete permanently
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
