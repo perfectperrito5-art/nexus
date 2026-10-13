@@ -1808,3 +1808,186 @@ body::before {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   PROFILE — the member's library card.
+   A two-sided catalogue card: identity on the front, the stamp sheet on the
+   back. Every colour comes from the per-theme `--card-*` tokens, so the card
+   always looks printed in the active notebook's ink.
+   ========================================================================== */
+.lib-card {
+  perspective: 1600px;
+}
+
+.lib-card__inner {
+  position: relative;
+  height: 452px;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.32, 0.15, 0.25, 1);
+}
+
+@media (min-width: 640px) {
+  .lib-card__inner {
+    height: 520px;
+  }
+}
+
+.lib-card.is-flipped .lib-card__inner {
+  transform: rotateY(180deg);
+}
+
+.lib-card__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--card-bg);
+  color: var(--card-ink);
+  border: 1px solid color-mix(in srgb, var(--card-ink) 16%, transparent);
+  box-shadow: 0 24px 48px -30px rgba(0, 0, 0, 0.6);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Printed double keyline, like a real catalogue card. */
+.lib-card__face::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed color-mix(in srgb, var(--card-ink) 24%, transparent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.lib-card__face--back {
+  transform: rotateY(180deg);
+}
+
+/* Hairlines + quiet ink shared by both faces. */
+.lc-hair {
+  border-bottom: 1px solid color-mix(in srgb, var(--card-ink) 34%, transparent);
+}
+
+.lc-dim {
+  color: color-mix(in srgb, var(--card-ink) 64%, transparent);
+}
+
+/* The badge, rubber-stamped onto the card and slightly crooked. */
+.lc-badge-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  color: var(--card-stamp);
+  background: color-mix(in srgb, var(--card-stamp) 6%, transparent);
+  transform: rotate(-5deg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.lc-badge-stamp:hover {
+  background: color-mix(in srgb, var(--card-stamp) 16%, transparent);
+  transform: rotate(-5deg) translateY(-1px);
+}
+
+.lc-badge-stamp:focus-visible {
+  outline: 2px solid var(--card-stamp);
+  outline-offset: 3px;
+}
+
+/* One of the twelve stamp slots on the back. */
+.lc-slot {
+  position: relative;
+  width: 100%;
+  max-width: 96px;
+  aspect-ratio: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.lc-slot[data-empty="true"] {
+  border: 1.5px dashed color-mix(in srgb, var(--card-ink) 32%, transparent);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lc-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 88%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  border: 2px solid var(--card-stamp);
+  color: var(--card-stamp);
+  background: color-mix(in srgb, var(--card-stamp) 8%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--card-stamp) 42%, transparent);
+  transition: background-color 0.18s ease;
+}
+
+.lc-slot:hover .lc-stamp {
+  background: color-mix(in srgb, var(--card-stamp) 18%, transparent);
+}
+
+.lc-slot:focus-visible {
+  outline: 2px solid var(--card-stamp);
+  outline-offset: 3px;
+}
+
+.lc-slot[aria-pressed="true"] .lc-stamp {
+  background: color-mix(in srgb, var(--card-stamp) 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-stamp) 32%, transparent);
+}
+
+/* "Stamp down" replay for approvals the member hasn't looked at yet. */
+@keyframes lc-stamp-drop {
+  0% {
+    transform: scale(2.3) rotate(-14deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.9) rotate(3deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.lc-slot[data-drop="true"] .lc-stamp {
+  animation: lc-stamp-drop 0.45s cubic-bezier(0.22, 0.9, 0.32, 1.2) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-card__inner {
+    transition: none;
+  }
+  .lc-badge-stamp {
+    transition: none;
+  }
+  .lc-slot[data-drop="true"] .lc-stamp {
+    animation: none;
+  }
+}

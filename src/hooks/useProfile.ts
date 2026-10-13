@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useMutation } from "convex/react";
+import type { FunctionArgs } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
@@ -92,25 +93,34 @@ export function useProfile() {
   const courses = usePersistentQuery(api.courses.listCourses, {}, "profile:courses");
   const awards = usePersistentQuery(api.badges.myBadges, {}, "profile:badges");
 
+  // `== null` catches both "still resolving" (undefined) and queries that
+  // legitimately return null while signed out, so a half-resolved session
+  // never renders a half-built card.
   const loading =
     !user ||
-    stats === undefined ||
-    uploads === undefined ||
-    banks === undefined ||
-    courses === undefined;
+    stats == null ||
+    uploads == null ||
+    banks == null ||
+    courses == null;
 
   const programmes = useMemo(() => {
-    const fromBackend = courses?.map((c) => ({ value: c.name, label: c.name })) ?? [];
+    const fromBackend =
+      courses?.map((c) => ({ value: c.name, label: c.name })) ?? [];
     // A brand-new backend has no catalogue yet — the shipped KIUT list keeps
     // the selector usable until the admin fills the table.
-    const source = fromBackend.length ? fromBackend : COURSES.map((c) => ({ value: c as string, label: c as string }));
+    const source = fromBackend.length
+      ? fromBackend
+      : COURSES.map((c) => ({ value: c as string, label: c as string }));
     return [{ value: "", label: "Not sure yet" }, ...source];
   }, [courses]);
 
   const data = useMemo<ProfileData | null>(() => {
-    if (loading || !user) return null;
+    // The explicit null checks narrow the query types (TS can't see
+    // through the `loading` boolean computed above).
+    if (loading || !user || stats == null || uploads == null || banks == null)
+      return null;
     try {
-      const stamps = buildStamps(uploads ?? [], banks ?? []);
+      const stamps = buildStamps(uploads, banks);
       const contributor = (awards ?? []).some((a) =>
         /contributor/i.test(a.badge.name),
       );
@@ -129,11 +139,11 @@ export function useProfile() {
         },
         restrictedBadges: restricted,
         counts: {
-          uploads: stats!.uploads,
-          approved: stats!.approved,
-          saved: stats!.saved,
-          questionBanks: banks!.length,
-          pending: stats!.pending,
+          uploads: stats.uploads,
+          approved: stats.approved,
+          saved: stats.saved,
+          questionBanks: banks.length,
+          pending: stats.pending,
         },
         stamps,
         stampsSeen: 0, // resolved per device by useStamps
@@ -174,12 +184,15 @@ export function useProfile() {
     [online, updateProfile],
   );
 
-  /** Preferences (sound + chime) save straight away — no Save button. */
+  /**
+   * Quick patches (notification sound, badge stamp) save straight away —
+   * no Save button. Typed against the backend's own args, so an
+   * unsupported field can never be typed in by accident.
+   */
   const savePreference = useCallback(
-    async (patch: {
-      soundEnabled?: boolean;
-      soundChoice?: string;
-    }): Promise<string | null> => {
+    async (
+      patch: Partial<FunctionArgs<typeof api.users.updateProfile>>,
+    ): Promise<string | null> => {
       if (!online) return "You're offline";
       try {
         await updateProfile(patch);

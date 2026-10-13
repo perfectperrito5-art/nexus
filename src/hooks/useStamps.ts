@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { Stamp } from "@/lib/stamps";
 
@@ -51,19 +51,16 @@ export function useStamps(
     setSeen(readSeen(key));
   }, [key]);
 
-  const unseen = useMemo(() => {
-    if (seen === null) return [];
-    return stamps.slice(Math.min(seen, stamps.length)).map((s) => s.id);
-  }, [seen, stamps]);
-
   const markSeen = useCallback(() => {
     const total = stampsRef.current.length;
     setSeen(total);
     writeSeen(key, total);
   }, [key]);
 
-  // First time the back is shown in this visit: play every new stamp, then
-  // remember that this member has now seen them.
+  // First time the back is shown in this visit: play every stamp the
+  // member hasn't seen yet. `armed` guards against replaying while the
+  // back stays visible; it is read but deliberately not a dependency, so
+  // its own flip doesn't re-run (and re-arm) this decision.
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (backVisible && seen !== null && !armed) {
@@ -71,20 +68,30 @@ export function useStamps(
       if (seen >= stamps.length) return; // nothing new to announce
       const ids = stamps.slice(seen).map((s) => s.id);
       if (prefersReducedMotion()) {
-        markSeen();
+        markSeen(); // show them as already stamped, no replay
         return;
       }
       setAnimating(ids);
-      const duration = 350 + ids.length * 120 + 60;
-      const timer = window.setTimeout(() => {
-        setAnimating([]);
-        markSeen();
-      }, duration);
-      return () => window.clearTimeout(timer);
+      return undefined;
     }
     if (!backVisible) setArmed(false);
     return undefined;
-  }, [backVisible, seen, armed, stamps, markSeen]);
+  }, [backVisible, seen, stamps, markSeen]);
+
+  // The replay's timer, owned by a separate effect keyed on `animating`:
+  // the completion callback is the only thing that changes that state, so
+  // nothing here can cancel its own timeout (bundling it into the arming
+  // effect above would — `setArmed` re-runs the effect and its cleanup
+  // clears the timer before it ever fires, replaying forever).
+  useEffect(() => {
+    if (animating.length === 0) return undefined;
+    const duration = 350 + animating.length * 120 + 60;
+    const timer = window.setTimeout(() => {
+      setAnimating([]);
+      markSeen();
+    }, duration);
+    return () => window.clearTimeout(timer);
+  }, [animating, markSeen]);
 
   return { animating };
 }
