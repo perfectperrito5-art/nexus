@@ -293,14 +293,29 @@ const schema = defineSchema(
       ),
     }).index("by_active", ["active"]),
 
+    // A member's stamp card (front of the card): one row per qualifying
+    // activity, written by the automatic stamp writers below. Same userId + a
+    // per-member/per-badge row, so the card can show each earned activity as a
+    // date stamp and the grey→colour fade as the goal is approached.
+    stamps: defineTable({
+      userId: v.id("users"),
+      badgeId: v.id("badges"),
+      activity: v.union(
+        v.literal("upload"),
+        v.literal("approval"),
+        v.literal("save"),
+        v.literal("bank"),
+      ),
+      createdAt: v.number(),
+      sourceId: v.optional(v.union(v.id("documents"), v.id("questionBanks"))),
+    }).index("by_user_badge", ["userId", "badgeId"]),
+
     userBadges: defineTable({
       userId: v.id("users"),
       badgeId: v.id("badges"),
       awardedBy: v.id("users"),
       awardedAt: v.number(),
-    })
-      .index("by_user", ["userId"])
-      .index("by_badge", ["badgeId"]),
+    }).index("by_user", ["userId"]).index("by_badge", ["badgeId"]),
 
     /* ================================================================
      * Question banks — peer-authored study tools. Any student or lecturer

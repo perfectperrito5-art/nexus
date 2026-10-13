@@ -1,52 +1,40 @@
-import { BADGE_META, ROLE_META, type BadgeKind } from "@/lib/constants";
-import { cn } from "@/lib/utils";
-
-interface BadgeChipProps {
-  badge?: string | null;
-  customBadge?: string | null;
+/** Single badge chip: a member's role, custom name, or earned badge color chip. */
+export function BadgeChip({
+  badge,
+  customBadge,
+  role,
+}: {
+  badge?: string;
+  customBadge?: string;
   role?: string | null;
-  className?: string;
-}
-
-/**
- * The member's cool badge — student, CR, lecturer, alumni or their own
- * custom badge name. Admins additionally carry a role chip.
- */
-export function BadgeChip({ badge, customBadge, role, className }: BadgeChipProps) {
-  const roleMeta = role ? ROLE_META[role] : null;
-
-  if (roleMeta && role !== "user") {
-    const Icon = roleMeta.icon;
-    return (
-      <span
-        className={cn(
-          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-          roleMeta.chip,
-          className,
-        )}
-      >
-        <Icon className="size-3" />
-        {roleMeta.label}
-      </span>
-    );
-  }
-
-  const kind = (badge as BadgeKind) ?? "student";
-  const meta = BADGE_META[kind] ?? BADGE_META.student;
-  const Icon = meta.icon;
-  const label = kind === "custom" && customBadge ? customBadge : meta.label;
-
+}) {
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-        meta.chip,
-        className,
-      )}
-      title={kind === "custom" ? "Custom badge" : meta.label}
+      className="flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-sm font-medium"
+      style=
+        badge === "custom"
+          ? undefined
+          : badge
+            ? {
+                backgroundColor: `color-mix(in srgb, ${badge} 14%, transparent)`,
+                color: "#111827",
+              }
+            : undefined
+      /
     >
-      <Icon className="size-3" />
-      {label}
+      {badge === "custom" && customBadge
+        ? customBadge
+        : badge === "custom"
+          ? "Enter custom"
+          : BadgeChip.badges[badge]?.label ?? badge}
     </span>
   );
 }
+
+BadgeChip.badges = {
+  student: { label: "Student", color: "#7c3aed" },
+  cr: { label: "Course Representative", color: "#0d9488" },
+  lecturer: { label: "Lecturer", color: "#b45309" },
+  alumni: { label: "Alumni", color: "#2563eb" },
+  custom: { label: "Custom", color: "#b91c1c" },
+} as const;
