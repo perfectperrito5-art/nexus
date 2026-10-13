@@ -83,7 +83,8 @@ const schema = defineSchema(
       // Nexus profile fields
       badge: v.optional(badgeValidator), // student | cr | lecturer | alumni | custom
       customBadge: v.optional(v.string()), // custom badge text (when badge === "custom")
-      course: v.optional(v.string()), // e.g. BSc Computer Science
+      course: v.optional(v.string()), // e.g. BSc Computer Science (full name)
+      courseCode: v.optional(v.string()), // short code shown on the card, e.g. BCS
       regNumber: v.optional(v.string()), // registration / student number
       yearOfStudy: v.optional(v.string()), // e.g. Year 2
       isApproved: v.optional(v.boolean()), // admin-gated account approval
@@ -258,7 +259,14 @@ const schema = defineSchema(
       .index("by_document", ["documentId"]),
 
     /* Achievements the admin designs for the campus. Badges are created and
-     * awarded by admins (and revocable), then displayed on member profiles. */
+     * awarded by admins (and revocable), then displayed on member profiles.
+     *
+     * The card on the profile's back page uses these fields to decide whether a
+     * badge auto-fills itself from activity (stampGoal + stampSource) or whether
+     * it is purely hand-awarded by an admin today. When stampSource is set, the
+     * profile page counts live activity against that source and renders each
+     * earned stamp once the badge has been awarded to the member.
+     */
     badges: defineTable({
       name: v.string(),
       emoji: v.string(), // e.g. "🏆"
@@ -268,6 +276,21 @@ const schema = defineSchema(
       active: v.boolean(),
       createdBy: v.id("users"),
       createdAt: v.number(),
+      // Card: the member earns a physical stamp for every qualifying activity
+      // (upload / approval / save / bank authored) until stampGoal is reached.
+      // Absent means the badge is only hand-awarded for now.
+      stampGoal: v.optional(v.number()),
+      // Which activity counts toward the stamp card. One of the four live
+      // activity types Nexus already records, or "manual" for admin-awarded.
+      stampSource: v.optional(
+        v.union(
+          v.literal("upload"),
+          v.literal("approval"),
+          v.literal("save"),
+          v.literal("bank"),
+          v.literal("manual"),
+        ),
+      ),
     }).index("by_active", ["active"]),
 
     userBadges: defineTable({

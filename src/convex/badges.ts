@@ -41,6 +41,20 @@ export const createBadge = mutation({
     description: v.string(),
     criteria: v.string(),
     color: v.string(),
+    /**
+     * Card: when set alongside stampGoal, auto-fills the member's stamp card
+     * from live activity instead of waiting for a hand-award.
+     */
+    stampGoal: v.optional(v.number()),
+    stampSource: v.optional(
+      v.union(
+        v.literal("upload"),
+        v.literal("approval"),
+        v.literal("save"),
+        v.literal("bank"),
+        v.literal("manual"),
+      ),
+    ),
   },
   handler: async (ctx, args) => {
     const admin = await getCurrentUser(ctx);
@@ -56,6 +70,8 @@ export const createBadge = mutation({
       active: true,
       createdBy: admin!._id,
       createdAt: Date.now(),
+      ...(args.stampGoal !== undefined ? { stampGoal: args.stampGoal } : {}),
+      ...(args.stampSource !== undefined ? { stampSource: args.stampSource } : {}),
     });
     await logActivity(ctx, { type: "badge", userId: admin!._id, meta: name });
     return await ctx.db.get(id);

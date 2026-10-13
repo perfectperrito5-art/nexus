@@ -1007,6 +1007,8 @@ function BadgesTab() {
   const [description, setDescription] = useState("");
   const [criteria, setCriteria] = useState("");
   const [color, setColor] = useState("#b45309");
+  const [stampGoal, setStampGoal] = useState<number | undefined>(undefined);
+  const [stampSource, setStampSource] = useState<"manual" | "upload" | "approval" | "save" | "bank" | undefined>(undefined);
   const [awardUser, setAwardUser] = useState("");
   const [awardBadgeId, setAwardBadgeId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1105,6 +1107,49 @@ function BadgesTab() {
                 className="mt-1.5 min-h-16"
               />
             </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <Label htmlFor="b-goal">Stamp card</Label>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <input
+                    id="b-goal"
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={String(stampGoal ?? "")}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      setStampGoal(Number.isFinite(n) ? n : undefined);
+                    }}
+                    className="h-9 w-20 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs"
+                    placeholder="0"
+                  />
+                  <span className="text-xs text-muted-foreground">stamps from</span>
+
+                  <Select
+                    value={stampSource ?? "__none"}
+                    onValueChange={(v) => {
+                      setStampSource(v === "__none" ? undefined : (v as typeof stampSource));
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-36">
+                      <SelectValue placeholder="Activity / manual" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="upload">Each upload</SelectItem>
+                      <SelectItem value="approval">Each approval</SelectItem>
+                      <SelectItem value="save">Each save</SelectItem>
+                      <SelectItem value="bank">Each bank authored</SelectItem>
+                      <SelectItem value="manual">Hand-awarded only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  With a goal set, the member earns a stamp on their card each time they do the chosen activity.
+                </p>
+              </div>
+            </div>
+
             <Button
               onClick={handleCreate}
               disabled={busy || name.trim().length < 2}
@@ -1908,7 +1953,7 @@ function SectionHeading({ icon, title, sub }: { icon: React.ReactNode; title: st
 
 function CardLoader() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="paper-card h-28 animate-pulse" />
       ))}

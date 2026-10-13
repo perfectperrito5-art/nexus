@@ -109,6 +109,7 @@ export const updateProfile = mutation({
   args: {
     name: v.optional(v.string()),
     course: v.optional(v.string()),
+    courseCode: v.optional(v.string()),
     regNumber: v.optional(v.string()),
     yearOfStudy: v.optional(v.string()),
     badge: v.optional(v.union(...BADGES.map((b) => v.literal(b)))),
@@ -127,6 +128,9 @@ export const updateProfile = mutation({
       patch.name = name.slice(0, 60);
     }
     if (args.course !== undefined) patch.course = args.course.slice(0, 80);
+    if (args.courseCode !== undefined) {
+      patch.courseCode = args.courseCode.trim().toUpperCase().slice(0, 12);
+    }
     if (args.regNumber !== undefined) {
       patch.regNumber = args.regNumber.trim().toUpperCase().slice(0, 30);
     }
