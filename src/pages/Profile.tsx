@@ -1,118 +1,87 @@
-import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
-import { BadgeChip } from "@/components/BadgeChip";
 import { useAuth } from "@/hooks/use-auth";
 import { api } from "@/convex/_generated/api";
-import { disablePush, enablePush, isSubscribed, pushSupport } from "@/lib/push";
-import { useMutation, useQuery } from "convex/react";
-import { useEffect, useMemo, useState } from "react";
-import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
-import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
-import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
+import { useQuery } from "convex/react";
+import { useState, type CSSProperties } from "react";
+import { BellRinging } from "@phosphor-icons/react/dist/csr/BellRinging";
+import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
+import { House } from "@phosphor-icons/react/dist/csr/House";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { IdentificationBadge } from "@phosphor-icons/react/dist/csr/IdentificationBadge";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 
-/** Two static samples the mockup expects, one per page state. */
-const SAMPLES = {
-  active: {
-    name: "Neema Joseph",
-    reg: "KIUT/CS/2023/1234",
-    prog: "BCS",
-    year: "Year 2",
-  },
-  new: {
-    name: "",
-    reg: "",
-    prog: "Not sure yet",
-    year: "None",
-  },
-};
-
-const samp = SAMPLES.active;
-const userCount = 0;
-
+/**
+ * The profile page is the member's library card.
+ *
+ * Front: identity — name, programme, year, registration number, badge stamp.
+ * Back: the stamp card. Each achievement badge the admin designs around an
+ * activity (uploads ×20, question banks ×3, …) fills this card with one stamp
+ * per qualifying action and reads progress as `N / goal`.
+ * Below the card: a live tally of every activity type (uploads, approved,
+ * question banks, saved…), so progress is legible even before a badge exists.
+ *
+ * Activity types come from one registry (`@/lib/activities`), so new natures
+ * can be added without touching this page.
+ */
 export default function Profile() {
-  const { user, signOut } = useAuth();
-  const vapidKey = useQuery(api.pushSubscriptions.vapidPublicKeyForBrowser);
-  const register = useMutation(api.pushSubscriptions.subscribe);
-  const unregister = useMutation(api.pushSubscriptions.unsubscribe);
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const sheet = useQuery(api.badges.myStampSheet);
 
-  const [state, setState] = useState<"active" | "new">("active");
-  const [dirty, setDirty] = useState(false);
+  // "New" is a preview of an empty card; "active" shows the member's real data.
+  const [preview, setPreview] = useState<"active" | "new">("active");
   const [flipped, setFlipped] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [confirmOwn, setConfirmOwn] = useState("");
   const [soundOn, setSoundOn] = useState(true);
   const [notifyOn, setNotifyOn] = useState(false);
   const [theme, setTheme] = useState("paper");
-  const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
 
-  const supported = pushSupport() === "supported" && !!vapidKey;
+  const isActive = preview === "active";
+  const cards = sheet?.cards ?? [];
+  const tally = sheet?.tally ?? [];
+  // The badge being tracked on the card: the first one still in progress,
+  // otherwise the first automatic badge the admin designed.
+  const featured = cards.find((c) => !c.earned) ?? cards[0];
+  const goal = isActive ? (featured?.goal ?? 0) : 0;
+  const count = isActive ? (featured?.count ?? 0) : 0;
+  const cellCount = Math.min(goal, 12); // keep the grid tidy for big goals
+  const filled = Math.min(count, cellCount);
 
-  const handleToggle = async (next: boolean) => {
-    setBusy(true);
-    try {
-      if (next) {
-        const result = await enablePush(vapidKey ?? "", register);
-        if (result === "denied") {
-          toast.error("Notifications blocked", {
-            description: "Allow notifications for Nexus in your browser settings, then try again.",
-          });
-          return;
-        }
-        setNotifyOn(true);
-        toast.success("Allow notifications", {
-          description: "You'll hear from Nexus even when it's closed.",
-        });
-      } else {
-        await disablePush(unregister);
-        setNotifyOn(false);
-        toast.success("Notifications off");
-      }
-    } catch {
-      /* closed on the client already */
-    } finally {
-      setBusy(false);
-    }
-  };
+  const activityLabel = (id?: string) =>
+    tally.find((t) => t.id === id)?.label ?? "stamps";
 
-  const soundChoice = "chime";
-  const playNotificationSound = async () => {
-    /* Sound playback is already wired to the app-wide playNotificationSound
-     * loader; the mockup only asks for a Test action, so this is a quiet no-op
-     * that keeps the handler honest without adding a dependency. */
-  };
+  const badgeLine = featured
+    ? `${activityLabel(featured.activity).toLowerCase()} · fill the card to unlock ${featured.badge.emoji} ${featured.badge.name}.`
+    : "No stamp badge yet. Your admin designs these, then your card starts filling automatically.";
 
   return (
-    <div className="wrap">
+    <div className="nx-card-lab">
       <header className="top">
         <p className="sc">Nexus · Profile page</p>
         <h1>Your profile is your library card</h1>
         <p>
           Nexus is a library, so the profile is a library card. One object, a few
           quiet rows, nothing else. Flip the card to see your stamps: every
-          approved upload earns one.
+          qualifying action your admin chose earns one, and the card reads your
+          progress as N / goal.
         </p>
         <div className="seg" role="group" aria-label="Show state">
           <button
             type="button"
             data-st="active"
-            aria-pressed={state === "active"}
-            onClick={() => {
-              setState("active");
-              document.body.setAttribute("data-state", "active");
-            }}
+            aria-pressed={isActive}
+            onClick={() => setPreview("active")}
           >
             Active member
           </button>
           <button
             type="button"
             data-st="new"
-            aria-pressed={state === "new"}
-            onClick={() => {
-              setState("new");
-              document.body.setAttribute("data-state", "new");
-            }}
+            aria-pressed={!isActive}
+            onClick={() => setPreview("new")}
           >
             New member
           </button>
@@ -120,6 +89,7 @@ export default function Profile() {
       </header>
 
       <main className="stage">
+        {/* ---------- Front of the card ---------- */}
         <figure className="slot">
           <figcaption>
             <b>Paper</b>
@@ -129,7 +99,7 @@ export default function Profile() {
             className="phone"
             data-theme="paper"
             data-flipped="0"
-            data-key="active"
+            data-key={preview}
           >
             <div className="app">
               <div className="bar">
@@ -138,12 +108,8 @@ export default function Profile() {
                   <b>Nexus</b>
                 </div>
                 <div className="bar-ic">
-                  <svg className="i">
-                    <use href="#i-bell" />
-                  </svg>
-                  <svg className="i">
-                    <use href="#i-pal" />
-                  </svg>
+                  <BellRinging className="i" />
+                  <Palette className="i" />
                 </div>
               </div>
               <div className="body">
@@ -156,127 +122,27 @@ export default function Profile() {
                         <i className="sym" />
                         <span>KIUT Study Hub · Library card</span>
                       </div>
-                      <input
-                        className="nm"
-                        type="text"
-                        value={samp.name}
-                        placeholder="Your full name"
-                        aria-label="Full name"
-                        autoComplete="off"
-                        onChange={(e) => {
-                          samp.name = e.target.value;
-                          setDirty(true);
-                        }}
-                      />
+                      <div className="nm">{user?.name ?? "Your full name"}</div>
                       <div className="meta">
                         <span className="sel">
                           <span className="v" />
-                          <select
-                            className="prog-sel"
-                            value={samp.prog}
-                            aria-label="Programme"
-                            onChange={(e) => {
-                              samp.prog = e.target.value;
-                              setDirty(true);
-                            }}
-                          >
-                            <option>Not sure yet</option>
-                            <option>BCS</option>
-                            <option>BIT</option>
-                          </select>
+                          <span>{user?.course ?? "Not sure yet"}</span>
                         </span>
                         <span className="dot">·</span>
                         <span className="sel">
                           <span className="v" />
-                          <select
-                            className="year-sel"
-                            value={samp.year}
-                            aria-label="Year of study"
-                            onChange={(e) => {
-                              samp.year = e.target.value;
-                              setDirty(true);
-                            }}
-                          >
-                            <option>None</option>
-                            <option>Year 1</option>
-                            <option>Year 2</option>
-                            <option>Year 3</option>
-                            <option>Year 4</option>
-                            <option>Year 5</option>
-                          </select>
+                          <span>{user?.yearOfStudy ?? "None"}</span>
                         </span>
                       </div>
                       <div className="regl">Registration no.</div>
-                      <input
-                        className="rg"
-                        type="text"
-                        value={samp.reg}
-                        placeholder="KIUT/CS/2023/1234"
-                        aria-label="Registration number"
-                        autoComplete="off"
-                        onChange={(e) => {
-                          samp.reg = e.target.value;
-                          setDirty(true);
-                        }}
-                      />
-                      <div className="rstamp" aria-label="Badge: Student">
-                        <input
-                          className="identity-word"
-                          type="text"
-                          value={
-                            samp.name
-                              ? samp.name
-                              : "Student"
-                          }
-                          placeholder="Student"
-                          aria-label="Identity word"
-                          maxLength={16}
-                          autoComplete="off"
-                          onChange={(e) => {
-                            samp.name = e.target.value;
-                            setDirty(true);
-                          }}
-                        />
+                      <div className="rg">{user?.regNumber ?? "—"}</div>
+                      <div className="rstamp" aria-label="Badge">
+                        <span className="identity-word">
+                          {user?.badge === "custom" && user?.customBadge
+                            ? user.customBadge
+                            : (user?.name ?? "Student")}
+                        </span>
                         <small>KIUT · Nexus</small>
-                      </div>
-                    </section>
-
-                    <section
-                      className="face back"
-                      aria-label="Back of your card: stamps"
-                      aria-hidden={flipped ? "false" : "true"}
-                    >
-                      <div className="bh">
-                        <p className="script">Your stamps</p>
-                        <span>Date stamped</span>
-                      </div>
-                      <div className="grid">
-                        {[0, 1, 2].map((i) => (
-                          <div
-                            key={i}
-                            className="ds"
-                            data-need="active"
-                            style={{ ["--r"]: `${5 * (i - 1)}deg` } as React.CSSProperties}
-                          >
-                            <i>
-                              <small>SEP</small>
-                              <b>02</b>
-                            </i>
-                          </div>
-                        ))}
-                        {Array.from({ length: 9 }).map((_, i) => (
-                          <div key={`empty-${i}`} className="ds"></div>
-                        ))}
-                      </div>
-                      <div className="bcap">
-                        <span data-show="active">
-                          3 of 12 stamps. Fill the card to earn the Contributor
-                          badge.
-                        </span>
-                        <span data-show="new">
-                          Every approved upload earns a stamp. 12 stamps earn the
-                          Contributor badge.
-                        </span>
                       </div>
                     </section>
                   </div>
@@ -284,12 +150,11 @@ export default function Profile() {
 
                 <div className="tally">
                   <div className="tx">
-                    <span data-show="active">
-                      4 uploads · 3 approved · 12 saved · 1 question bank
-                    </span>
-                    <span data-show="new">
-                      Nothing yet. Upload a past paper to get your first stamp.
-                    </span>
+                    {tally.map((t) => (
+                      <span key={t.id} className="count">
+                        {t.label} <b>{isActive ? t.count : 0}</b>
+                      </span>
+                    ))}
                   </div>
                   <button
                     className="link flip"
@@ -297,220 +162,46 @@ export default function Profile() {
                     aria-pressed={flipped}
                     onClick={() => setFlipped((p) => !p)}
                   >
-                    <svg className="i">
-                      <use href="#i-flip" />
-                    </svg>
                     <span className="fl">{flipped ? "Flip back" : "Flip"}</span>
                   </button>
                 </div>
 
-                <div className="prefs">
-                  <p className="script" style={{ marginBottom: 6 }}>
-                    Make it yours
-                  </p>
-                  <div className="row">
-                    <div>
-                      <b>Sound on new notifications</b>
-                      <small>Soft chime or pop.</small>
-                    </div>
-                    <button
-                      className="tg"
-                      role="switch"
-                      aria-checked={soundOn}
-                      aria-label="Notification sound"
-                      onClick={() => setSoundOn((p) => !p)}
-                    />
-                  </div>
-                  <div className="row">
-                    <div>
-                      <b>Allow notifications</b>
-                      <small>Banners appear outside the app, like other apps do.</small>
-                    </div>
-                    <button
-                      className="tg"
-                      role="switch"
-                      aria-checked={notifyOn}
-                      aria-label="Device notifications"
-                      disabled={!supported}
-                      onClick={() => handleToggle(!notifyOn)}
-                    />
-                  </div>
-                  <div className="row">
-                    <div>
-                      <b>Theme</b>
-                    </div>
-                    <div className="sw" role="group" aria-label="Notebook theme">
-                      <button
-                        className="p"
-                        type="button"
-                        data-t="paper"
-                        aria-label="Paper"
-                        aria-pressed={theme === "paper"}
-                        onClick={() => {
-                          setTheme("paper");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "paper")));
-                          toast("Paper notebook");
-                        }}
-                      />
-                      <button
-                        className="g"
-                        type="button"
-                        data-t="golden"
-                        aria-label="Golden"
-                        aria-pressed={theme === "golden"}
-                        onClick={() => {
-                          setTheme("golden");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "golden")));
-                          toast("Golden notebook");
-                        }}
-                      />
-                      <button
-                        className="n"
-                        type="button"
-                        data-t="neon"
-                        aria-label="Neon"
-                        aria-pressed={theme === "neon"}
-                        onClick={() => {
-                          setTheme("neon");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "neon")));
-                          toast("Neon notebook");
-                        }}
-                      />
-                      <button
-                        className="k"
-                        type="button"
-                        data-t="kiut"
-                        aria-label="KIUT"
-                        aria-pressed={theme === "kiut"}
-                        onClick={() => {
-                          setTheme("kiut");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "kiut")));
-                          toast("KIUT notebook");
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
+                <Prefs
+                  soundOn={soundOn}
+                  setSoundOn={setSoundOn}
+                  notifyOn={notifyOn}
+                  setNotifyOn={setNotifyOn}
+                  theme={theme}
+                  setTheme={setTheme}
+                />
 
-                <div className="acct">
-                  <button
-                    className="txt out"
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText("signed-out").catch(() => {});
-                      toast("Signed out in the mockup", { duration: 1200 });
-                    }}
-                  >
-                    Sign out
-                  </button>
-                  <button
-                    className="txt del"
-                    type="button"
-                    aria-expanded={showConfirm}
-                    onClick={() => setShowConfirm((p) => !p)}
-                  >
-                    Delete account
-                  </button>
-                  {showConfirm ? (
-                    <div className="confirm open">
-                      This permanently removes your account, saved library,
-                      notes and payment history. Your uploads stay in the hub as
-                      “Former member”.
-                      <input
-                        type="text"
-                        placeholder="Type DELETE"
-                        aria-label="Type DELETE to confirm"
-                        autoComplete="off"
-                        value={confirmOwn}
-                        onChange={(e) => setConfirmOwn(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            if (confirmOwn.trim() === "DELETE") {
-                              toast("Mockup only. Nothing deleted", { duration: 1200 });
-                              setShowConfirm(false);
-                              setConfirmOwn("");
-                            }
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        disabled={confirmOwn.trim() !== "DELETE"}
-                        onClick={() => {
-                          toast("Mockup only. Nothing deleted", { duration: 1200 });
-                          setShowConfirm(false);
-                          setConfirmOwn("");
-                        }}
-                      >
-                        Delete my account
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
+                <Account
+                  confirmOpen={confirmOpen}
+                  setConfirmOpen={setConfirmOpen}
+                  confirmText={confirmText}
+                  setConfirmText={setConfirmText}
+                  onSignOut={() => {
+                    toast("Signed out in the mockup", { duration: 1200 });
+                    navigate("/");
+                  }}
+                />
               </div>
-              <div className="save">
-                <button type="button" disabled={!dirty}>
-                  <svg className="i">
-                    <use href="#i-check" />
-                  </svg>
-                  Save changes
-                </button>
-              </div>
-              <nav className="nav" aria-label="Main">
-                <div className="on">
-                  <svg className="i">
-                    <use href="#i-home" />
-                  </svg>
-                  Home
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-search" />
-                  </svg>
-                  Search
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-upload" />
-                  </svg>
-                  Upload
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-lib" />
-                  </svg>
-                  Library
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-id" />
-                  </svg>
-                  Profile
-                </div>
-              </nav>
-              <div className="toast" role="status"></div>
+              <BottomNav on="Profile" />
             </div>
           </div>
         </figure>
 
+        {/* ---------- Back of the card (stamps) ---------- */}
         <figure className="slot">
           <figcaption>
-            <b>Neon</b>
-            <span>Back of the card (stamps)</span>
+            <b>Stamps</b>
+            <span>Back of the card : N / goal</span>
           </figcaption>
           <div
             className="phone"
             data-theme="neon"
             data-flipped="1"
-            data-key="active"
+            data-key={preview}
           >
             <div className="app">
               <div className="bar">
@@ -519,71 +210,51 @@ export default function Profile() {
                   <b>Nexus</b>
                 </div>
                 <div className="bar-ic">
-                  <svg className="i">
-                    <use href="#i-bell" />
-                  </svg>
-                  <svg className="i">
-                    <use href="#i-pal" />
-                  </svg>
+                  <BellRinging className="i" />
+                  <Palette className="i" />
                 </div>
               </div>
               <div className="body">
-                <p className="script">Your library card</p>
+                <p className="script">Your stamps</p>
 
                 <div className="card">
                   <div className="cardin">
-                    <section
-                      className="face front"
-                      aria-hidden="true"
-                    >
-                      <div className="ch">
-                        <i className="sym" />
-                        <span>Front cover</span>
-                      </div>
-                      <input
-                        className="nm"
-                        type="text"
-                        placeholder="Your full name"
-                        aria-label="Full name"
-                        autoComplete="off"
-                      />
-                    </section>
-                    <section
-                      className="face back"
-                      aria-label="Back of your card: stamps"
-                      aria-hidden="false"
-                    >
+                    <section className="face back" aria-label="Stamps">
                       <div className="bh">
-                        <p className="script">Your stamps</p>
+                        <p className="script">
+                          {featured ? featured.badge.name : "Stamp card"}
+                        </p>
                         <span>Date stamped</span>
                       </div>
                       <div className="grid">
-                        {[0, 1, 2].map((i) => (
-                          <div
-                            key={i}
-                            className="ds"
-                            data-need="active"
-                            style={{ ["--r"]: `${5 * (i - 1)}deg` } as React.CSSProperties}
-                          >
-                            <i>
-                              <small>SEP</small>
-                              <b>02</b>
-                            </i>
-                          </div>
-                        ))}
-                        {Array.from({ length: 9 }).map((_, i) => (
-                          <div key={`empty-${i}`} className="ds"></div>
-                        ))}
+                        {Array.from({ length: cellCount }).map((_, i) =>
+                          i < filled ? (
+                            <div
+                              key={`s-${i}`}
+                              className="ds"
+                              data-need="active"
+                              style={
+                                { ["--r"]: `${5 * ((i % 3) - 1)}deg` } as CSSProperties
+                              }
+                            >
+                              <i>
+                                <b>{featured?.badge.emoji ?? "✓"}</b>
+                              </i>
+                            </div>
+                          ) : (
+                            <div key={`e-${i}`} className="ds" />
+                          ),
+                        )}
+                        {cellCount === 0 &&
+                          Array.from({ length: 12 }).map((_, i) => (
+                            <div key={`empty-${i}`} className="ds" />
+                          ))}
                       </div>
                       <div className="bcap">
-                        <span data-show="active">
-                          3 of 12 stamps. Fill the card to earn the Contributor
-                          badge.
-                        </span>
-                        <span data-show="new">
-                          Every approved upload earns a stamp. 12 stamps earn the
-                          Contributor badge.
-                        </span>
+                        <b>
+                          {count} / {goal || "—"}
+                        </b>{" "}
+                        {badgeLine}
                       </div>
                     </section>
                   </div>
@@ -591,221 +262,35 @@ export default function Profile() {
 
                 <div className="tally">
                   <div className="tx">
-                    <span data-show="active">
-                      4 uploads · 3 approved · 12 saved · 1 question bank
-                    </span>
-                    <span data-show="new">
-                      Nothing yet. Upload a past paper to get your first stamp.
-                    </span>
-                  </div>
-                  <button
-                    className="link flip"
-                    type="button"
-                    aria-pressed={flipped}
-                    onClick={() => setFlipped((p) => !p)}
-                  >
-                    <svg className="i">
-                      <use href="#i-flip" />
-                    </svg>
-                    <span className="fl">{flipped ? "Flip back" : "Flip"}</span>
-                  </button>
-                </div>
-
-                <div className="prefs">
-                  <p className="script" style={{ marginBottom: 6 }}>
-                    Make it yours
-                  </p>
-                  <div className="row">
-                    <div>
-                      <b>Sound on new notifications</b>
-                      <small>Soft chime or pop.</small>
-                    </div>
-                    <button
-                      className="tg"
-                      role="switch"
-                      aria-checked={soundOn}
-                      aria-label="Notification sound"
-                      onClick={() => setSoundOn((p) => !p)}
-                    />
-                  </div>
-                  <div className="row">
-                    <div>
-                      <b>Allow notifications</b>
-                      <small>Banners appear outside the app, like other apps do.</small>
-                    </div>
-                    <button
-                      className="tg"
-                      role="switch"
-                      aria-checked={notifyOn}
-                      aria-label="Device notifications"
-                      disabled={!supported}
-                      onClick={() => handleToggle(!notifyOn)}
-                    />
-                  </div>
-                  <div className="row">
-                    <div>
-                      <b>Theme</b>
-                    </div>
-                    <div className="sw" role="group" aria-label="Notebook theme">
-                      <button
-                        className="p"
-                        type="button"
-                        data-t="paper"
-                        aria-label="Paper"
-                        aria-pressed={theme === "paper"}
-                        onClick={() => {
-                          setTheme("paper");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "paper")));
-                          toast("Paper notebook");
-                        }}
-                      />
-                      <button
-                        className="g"
-                        type="button"
-                        data-t="golden"
-                        aria-label="Golden"
-                        aria-pressed={theme === "golden"}
-                        onClick={() => {
-                          setTheme("golden");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "golden")));
-                          toast("Golden notebook");
-                        }}
-                      />
-                      <button
-                        className="n"
-                        type="button"
-                        data-t="neon"
-                        aria-label="Neon"
-                        aria-pressed={theme === "neon"}
-                        onClick={() => {
-                          setTheme("neon");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "neon")));
-                          toast("Neon notebook");
-                        }}
-                      />
-                      <button
-                        className="k"
-                        type="button"
-                        data-t="kiut"
-                        aria-label="KIUT"
-                        aria-pressed={theme === "kiut"}
-                        onClick={() => {
-                          setTheme("kiut");
-                          document
-                            .querySelectorAll(".phone")
-                            .forEach((p) => (p.setAttribute("data-theme", "kiut")));
-                          toast("KIUT notebook");
-                        }}
-                      />
-                    </div>
+                    {tally.map((t) => (
+                      <span key={t.id} className="count">
+                        {t.label} <b>{isActive ? t.count : 0}</b>
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                <div className="acct">
-                  <button
-                    className="txt out"
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText("signed-out").catch(() => {});
-                      toast("Signed out in the mockup", { duration: 1200 });
-                    }}
-                  >
-                    Sign out
-                  </button>
-                  <button
-                    className="txt del"
-                    type="button"
-                    aria-expanded={showConfirm}
-                    onClick={() => setShowConfirm((p) => !p)}
-                  >
-                    Delete account
-                  </button>
-                  {showConfirm ? (
-                    <div className="confirm open">
-                      This permanently removes your account, saved library,
-                      notes and payment history. Your uploads stay in the hub as
-                      “Former member”.
-                      <input
-                        type="text"
-                        placeholder="Type DELETE"
-                        aria-label="Type DELETE to confirm"
-                        autoComplete="off"
-                        value={confirmOwn}
-                        onChange={(e) => setConfirmOwn(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            if (confirmOwn.trim() === "DELETE") {
-                              toast("Mockup only. Nothing deleted", {
-                                duration: 1200,
-                              });
-                              setShowConfirm(false);
-                              setConfirmOwn("");
-                            }
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        disabled={confirmOwn.trim() !== "DELETE"}
-                        onClick={() => {
-                          toast("Mockup only. Nothing deleted", { duration: 1200 });
-                          setShowConfirm(false);
-                          setConfirmOwn("");
-                        }}
-                      >
-                        Delete my account
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
+                <Prefs
+                  soundOn={soundOn}
+                  setSoundOn={setSoundOn}
+                  notifyOn={notifyOn}
+                  setNotifyOn={setNotifyOn}
+                  theme={theme}
+                  setTheme={setTheme}
+                />
+
+                <Account
+                  confirmOpen={confirmOpen}
+                  setConfirmOpen={setConfirmOpen}
+                  confirmText={confirmText}
+                  setConfirmText={setConfirmText}
+                  onSignOut={() => {
+                    toast("Signed out in the mockup", { duration: 1200 });
+                    navigate("/");
+                  }}
+                />
               </div>
-              <div className="save">
-                <button type="button" disabled={!dirty}>
-                  <svg className="i">
-                    <use href="#i-check" />
-                  </svg>
-                  Save changes
-                </button>
-              </div>
-              <nav className="nav" aria-label="Main">
-                <div className="on">
-                  <svg className="i">
-                    <use href="#i-home" />
-                  </svg>
-                  Home
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-search" />
-                  </svg>
-                  Search
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-upload" />
-                  </svg>
-                  Upload
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-lib" />
-                  </svg>
-                  Library
-                </div>
-                <div>
-                  <svg className="i">
-                    <use href="#i-id" />
-                  </svg>
-                  Profile
-                </div>
-              </nav>
-              <div className="toast" role="status"></div>
+              <BottomNav on="Profile" />
             </div>
           </div>
         </figure>
@@ -823,16 +308,17 @@ export default function Profile() {
         <div>
           <h3>Why it’s Nexus</h3>
           <p>
-            Your badge becomes the rubber stamp on the card (Student, CR,
-            Lecturer or your custom name). Contributions become date stamps on
-            the back, so progress is something you see, not a number in a box.
+            Your badge is the rubber stamp on the card. Admins pick an activity
+            and a goal, and the back of the card fills itself : reading N / goal
+            — so progress is something you see, not a number in a box.
           </p>
         </div>
         <div>
-          <h3>Edit without a form</h3>
+          <h3>Activity tally</h3>
           <p>
-            Tap the name, number, programme or year right on the card. A small
-            Save button appears only after a change.
+            The row under the card counts each activity type live (uploads,
+            approved, question banks, saved). New natures are added in one
+            registry, so the tally and the badge builder grow together.
           </p>
         </div>
       </section>
@@ -840,5 +326,153 @@ export default function Profile() {
   );
 }
 
-// Stub kept so the file stays importable outside the hosted preview.
+function Prefs({
+  soundOn,
+  setSoundOn,
+  notifyOn,
+  setNotifyOn,
+  theme,
+  setTheme,
+}: {
+  soundOn: boolean;
+  setSoundOn: (v: boolean) => void;
+  notifyOn: boolean;
+  setNotifyOn: (v: boolean) => void;
+  theme: string;
+  setTheme: (v: string) => void;
+}) {
+  const themes: { id: string; label: string; cls: string }[] = [
+    { id: "paper", label: "Paper", cls: "p" },
+    { id: "golden", label: "Golden", cls: "g" },
+    { id: "neon", label: "Neon", cls: "n" },
+    { id: "kiut", label: "KIUT", cls: "k" },
+  ];
+  return (
+    <div className="prefs">
+      <p className="script" style={{ marginBottom: 6 }}>
+        Make it yours
+      </p>
+      <div className="row">
+        <div>
+          <b>Sound on new notifications</b>
+          <small>Soft chime or pop.</small>
+        </div>
+        <button
+          className="tg"
+          role="switch"
+          aria-checked={soundOn}
+          aria-label="Notification sound"
+          onClick={() => setSoundOn(!soundOn)}
+        />
+      </div>
+      <div className="row">
+        <div>
+          <b>Allow notifications</b>
+          <small>Banners appear outside the app, like other apps do.</small>
+        </div>
+        <button
+          className="tg"
+          role="switch"
+          aria-checked={notifyOn}
+          aria-label="Device notifications"
+          onClick={() => setNotifyOn(!notifyOn)}
+        />
+      </div>
+      <div className="row">
+        <div>
+          <b>Theme</b>
+        </div>
+        <div className="sw" role="group" aria-label="Notebook theme">
+          {themes.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={t.cls}
+              aria-label={t.label}
+              aria-pressed={theme === t.id}
+              onClick={() => {
+                setTheme(t.id);
+                toast(`${t.label} notebook`);
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
+function Account({
+  confirmOpen,
+  setConfirmOpen,
+  confirmText,
+  setConfirmText,
+  onSignOut,
+}: {
+  confirmOpen: boolean;
+  setConfirmOpen: (v: boolean) => void;
+  confirmText: string;
+  setConfirmText: (v: string) => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <div className="acct">
+      <button className="txt out" type="button" onClick={onSignOut}>
+        Sign out
+      </button>
+      <button
+        className="txt del"
+        type="button"
+        aria-expanded={confirmOpen}
+        onClick={() => setConfirmOpen(!confirmOpen)}
+      >
+        Delete account
+      </button>
+      {confirmOpen ? (
+        <div className="confirm open">
+          This permanently removes your account, saved library, notes and
+          payment history. Your uploads stay in the hub as “Former member”.
+          <input
+            type="text"
+            placeholder="Type DELETE"
+            aria-label="Type DELETE to confirm"
+            autoComplete="off"
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+          />
+          <button
+            type="button"
+            disabled={confirmText.trim() !== "DELETE"}
+            onClick={() => {
+              toast("Mockup only. Nothing deleted", { duration: 1200 });
+              setConfirmOpen(false);
+              setConfirmText("");
+            }}
+          >
+            Delete my account
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function BottomNav({ on }: { on: string }) {
+  const items = [
+    { label: "Home", Icon: House },
+    { label: "Search", Icon: MagnifyingGlass },
+    { label: "Upload", Icon: UploadSimple },
+    { label: "Library", Icon: BookmarkSimple },
+    { label: "Profile", Icon: IdentificationBadge },
+  ];
+  return (
+    <nav className="nav" aria-label="Main">
+      {items.map(({ label, Icon }) => (
+        <div key={label} className={label === on ? "on" : undefined}>
+          <Icon className="i" />
+          {label}
+        </div>
+      ))}
+    </nav>
+  );
+}

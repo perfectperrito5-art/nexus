@@ -261,11 +261,11 @@ const schema = defineSchema(
     /* Achievements the admin designs for the campus. Badges are created and
      * awarded by admins (and revocable), then displayed on member profiles.
      *
-     * The card on the profile's back page uses these fields to decide whether a
-     * badge auto-fills itself from activity (stampGoal + stampSource) or whether
-     * it is purely hand-awarded by an admin today. When stampSource is set, the
-     * profile page counts live activity against that source and renders each
-     * earned stamp once the badge has been awarded to the member.
+     * A badge is either purely hand-awarded, or it is earned automatically:
+     * when the admin sets both an activity (e.g. "upload") and a goal count
+     * (e.g. 10), the member's card fills itself from live activity and shows
+     * progress as "N / goal". Activity ids live in convex/activities.ts, so
+     * new natures can be added there without touching this schema.
      */
     badges: defineTable({
       name: v.string(),
@@ -276,39 +276,11 @@ const schema = defineSchema(
       active: v.boolean(),
       createdBy: v.id("users"),
       createdAt: v.number(),
-      // Card: the member earns a physical stamp for every qualifying activity
-      // (upload / approval / save / bank authored) until stampGoal is reached.
-      // Absent means the badge is only hand-awarded for now.
+      // The activity this badge counts (an id from STAMP_ACTIVITIES) and how
+      // many times it must happen to earn the badge. No goal = hand-awarded.
+      stampActivity: v.optional(v.string()),
       stampGoal: v.optional(v.number()),
-      // Which activity counts toward the stamp card. One of the four live
-      // activity types Nexus already records, or "manual" for admin-awarded.
-      stampSource: v.optional(
-        v.union(
-          v.literal("upload"),
-          v.literal("approval"),
-          v.literal("save"),
-          v.literal("bank"),
-          v.literal("manual"),
-        ),
-      ),
     }).index("by_active", ["active"]),
-
-    // A member's stamp card (front of the card): one row per qualifying
-    // activity, written by the automatic stamp writers below. Same userId + a
-    // per-member/per-badge row, so the card can show each earned activity as a
-    // date stamp and the grey→colour fade as the goal is approached.
-    stamps: defineTable({
-      userId: v.id("users"),
-      badgeId: v.id("badges"),
-      activity: v.union(
-        v.literal("upload"),
-        v.literal("approval"),
-        v.literal("save"),
-        v.literal("bank"),
-      ),
-      createdAt: v.number(),
-      sourceId: v.optional(v.union(v.id("documents"), v.id("questionBanks"))),
-    }).index("by_user_badge", ["userId", "badgeId"]),
 
     userBadges: defineTable({
       userId: v.id("users"),

@@ -1,5 +1,6 @@
 import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { BadgeChip } from "@/components/BadgeChip";
+import { STAMP_ACTIVITIES } from "@/lib/activities";
 import { NexusIcon } from "@/components/icons/NexusIcon";
 import { AdminSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -1008,7 +1009,7 @@ function BadgesTab() {
   const [criteria, setCriteria] = useState("");
   const [color, setColor] = useState("#b45309");
   const [stampGoal, setStampGoal] = useState<number | undefined>(undefined);
-  const [stampSource, setStampSource] = useState<"manual" | "upload" | "approval" | "save" | "bank" | undefined>(undefined);
+  const [stampActivity, setStampActivity] = useState<string | undefined>(undefined);
   const [awardUser, setAwardUser] = useState("");
   const [awardBadgeId, setAwardBadgeId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1016,11 +1017,22 @@ function BadgesTab() {
   const handleCreate = async () => {
     setBusy(true);
     try {
-      await createBadge({ name, emoji, description, criteria, color });
+      await createBadge({
+        name,
+        emoji,
+        description,
+        criteria,
+        color,
+        // Only send the pair when the admin actually wants an earned badge.
+        stampGoal: stampGoal && stampGoal > 0 ? stampGoal : undefined,
+        stampActivity: stampGoal && stampGoal > 0 ? stampActivity : undefined,
+      });
       toast.success(`Badge “${name.trim()}” created`);
       setName("");
       setDescription("");
       setCriteria("");
+      setStampGoal(undefined);
+      setStampActivity(undefined);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create badge");
     } finally {
@@ -1107,47 +1119,48 @@ function BadgesTab() {
                 className="mt-1.5 min-h-16"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div>
-                <Label htmlFor="b-goal">Stamp card</Label>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <input
-                    id="b-goal"
-                    type="number"
-                    min={1}
-                    max={999}
-                    value={String(stampGoal ?? "")}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      setStampGoal(Number.isFinite(n) ? n : undefined);
-                    }}
-                    className="h-9 w-20 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs"
-                    placeholder="0"
-                  />
-                  <span className="text-xs text-muted-foreground">stamps from</span>
-
-                  <Select
-                    value={stampSource ?? "__none"}
-                    onValueChange={(v) => {
-                      setStampSource(v === "__none" ? undefined : (v as typeof stampSource));
-                    }}
-                  >
-                    <SelectTrigger className="h-9 w-36">
-                      <SelectValue placeholder="Activity / manual" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="upload">Each upload</SelectItem>
-                      <SelectItem value="approval">Each approval</SelectItem>
-                      <SelectItem value="save">Each save</SelectItem>
-                      <SelectItem value="bank">Each bank authored</SelectItem>
-                      <SelectItem value="manual">Hand-awarded only</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  With a goal set, the member earns a stamp on their card each time they do the chosen activity.
-                </p>
+            <div>
+              <Label htmlFor="b-goal">How it's earned</Label>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <Select
+                  value={stampActivity ?? "__none"}
+                  onValueChange={(v) =>
+                    setStampActivity(v === "__none" ? undefined : v)
+                  }
+                >
+                  <SelectTrigger className="h-9 w-44">
+                    <SelectValue placeholder="Activity" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STAMP_ACTIVITIES.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-xs text-muted-foreground">
+                  × how many times
+                </span>
+                <input
+                  id="b-goal"
+                  type="number"
+                  min={1}
+                  max={9999}
+                  value={String(stampGoal ?? "")}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    setStampGoal(Number.isFinite(n) && n > 0 ? n : undefined);
+                  }}
+                  className="h-9 w-20 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs"
+                  placeholder="e.g. 20"
+                />
               </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {stampActivity && stampGoal
+                  ? `Earned automatically: the member needs ${stampGoal} ${STAMP_ACTIVITIES.find((a) => a.id === stampActivity)?.label.toLowerCase() ?? "stamps"}. Their card then shows progress as N / ${stampGoal}.`
+                  : "Leave empty to hand-award the badge from the medal panel instead."}
+              </p>
             </div>
 
             <Button
