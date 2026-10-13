@@ -382,7 +382,7 @@ export default function DocumentViewer() {
                 </>
               ) : (
                 <>
-                  <CloudArrowDown className="mr-2 size-4" /> FloppyDisk for offline
+                  <CloudArrowDown className="mr-2 size-4" />Save offline
                 </>
               )}
             </Button>
