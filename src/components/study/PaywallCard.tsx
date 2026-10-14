@@ -24,7 +24,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
     try {
       await onRequest();
       toast.success("Confirmation sent", {
-        description: "An admin will verify your payment : usually within a few hours.",
+        description: "An admin will verify your payment : usually within a few minutes.",
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send confirmation");
@@ -43,7 +43,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
         <p className="max-w-md text-sm leading-6 text-muted-foreground">
           Thanks! Your payment confirmation for{" "}
           <span className="font-semibold text-foreground">{formatMonth(month)}</span> is with the
-          admin. As soon as it&apos;s verified, this document (and the whole hub) unlocks : check
+          admin. As soon as it&apos;s verified, and the whole hub unlocks : check
           back soon.
         </p>
       </div>
@@ -77,7 +77,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
         <div className="max-w-sm rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-6 text-muted-foreground">
           Pay the amount via mobile money to{" "}
           <span className="font-semibold text-foreground">{phone}</span> (DIGITAL CLUB FINANCE), then confirm below. The
-          admin verifies and unlocks your access.
+          admin verifies and unlocks your access. You can reach the admin&apos;s number(<span className="font-semibold text-foreground">{phone}</span>) to confirm your payment.
         </div>
       ) : (
         <p className="max-w-sm text-xs leading-5 text-muted-foreground">
@@ -91,8 +91,7 @@ export function PaywallCard({ amount, month, phone, status, onRequest }: Paywall
       </Button>
 
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <SealCheck className="size-3.5" /> Never pay before admin confirmation. Downloads stay off
- : you read everything here.
+        <SealCheck className="size-3.5" /> Never pay before admin confirmation.
       </p>
     </div>
   );
