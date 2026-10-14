@@ -52,6 +52,7 @@ function BadgeMenu({
           aria-label={`Badge: ${profile.badge.label}. Change badge`}
           title="Change badge"
         >
+          <span className="lc-badge-stamp__inner" aria-hidden />
           {profile.badge.label}
         </button>
       </DropdownMenuTrigger>

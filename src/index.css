@@ -1875,13 +1875,16 @@ body::before {
 }
 
 /* The badge, rubber-stamped onto the card and slightly crooked.
-   Shape is a circle; the badge label sits inside it, centred. */
+   Shape is a circle: a larger outer ring, then a smaller inner ring, then
+   the badge label centred inside. The inner ring's border is lighter so it
+   reads as a second pressed line rather than a heavy solid one. */
 .lc-badge-stamp {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 68px;
-  height: 68px;
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
   border-radius: 9999px;
   padding: 0;
@@ -1903,6 +1906,16 @@ body::before {
 .lc-badge-stamp:focus-visible {
   outline: 2px solid var(--card-stamp);
   outline-offset: 2px;
+}
+
+.lc-badge-stamp__inner {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 1px solid currentColor;
+  background: none;
+  pointer-events: none;
 }
 
 /* -------- The calendar on the back face (CardCalendar) -------- */
