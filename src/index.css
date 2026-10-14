@@ -1811,9 +1811,9 @@ body::before {
 
 /* ==========================================================================
    PROFILE — the member's library card.
-   A two-sided catalogue card: identity on the front, the stamp sheet on the
-   back. Every colour comes from the per-theme `--card-*` tokens, so the card
-   always looks printed in the active notebook's ink.
+   A two-sided catalogue card: identity on the front, the personal calendar
+   on the back. Every colour comes from the per-theme `--card-*` tokens, so
+   the card always looks printed in the active notebook's ink.
    ========================================================================== */
 .lib-card {
   perspective: 1600px;
