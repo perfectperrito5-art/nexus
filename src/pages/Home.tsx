@@ -146,8 +146,7 @@ export default function HomePage() {
               )}
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The KIUT study hub by the Digital Club : past papers, lecture notes
-              ,reference books, question banks.. Academics
+              The KIUT study hub by the Digital Club
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
