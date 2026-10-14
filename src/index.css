@@ -1874,19 +1874,23 @@ body::before {
   color: color-mix(in srgb, var(--card-ink) 64%, transparent);
 }
 
-/* The badge, rubber-stamped onto the card and slightly crooked. */
+/* The badge, rubber-stamped onto the card and slightly crooked.
+   Shape is a circle — text inside stays readable. */
 .lc-badge-stamp {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
-  padding: 7px 12px;
+  border-radius: 9999px;
+  padding: 0;
   border: 2px solid currentColor;
-  border-radius: 8px;
   color: var(--card-stamp);
   background: color-mix(in srgb, var(--card-stamp) 6%, transparent);
   transform: rotate(-5deg);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1903,7 +1907,7 @@ body::before {
 
 .lc-badge-stamp:focus-visible {
   outline: 2px solid var(--card-stamp);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 /* -------- The calendar on the back face (CardCalendar) -------- */
