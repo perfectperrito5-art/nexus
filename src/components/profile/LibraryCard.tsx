@@ -84,13 +84,13 @@ function BadgeMenu({
             <DropdownMenuSeparator />
             {profile.restrictedBadges.map((kind) => (
               <DropdownMenuItem key={kind} disabled className="opacity-70">
-                <span className="flex items-center gap-2">
+                {/*<span className="flex items-center gap-2">
                   <Lock className="size-4" />
                   {RESTRICTED_LABELS[kind] ?? kind}
                 </span>
                 <span className="ml-auto text-xs text-muted-foreground">
                   Granted by staff
-                </span>
+                </span>*/}
               </DropdownMenuItem>
             ))}
           </>

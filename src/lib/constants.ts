@@ -119,17 +119,17 @@ export const BADGE_META: Record<
     chip: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
     dot: "#38bdf8",
   },
-  cr: {
-    label: "CR",
-    icon: Star,
-    chip: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-    dot: "#f59e0b",
-  },
   lecturer: {
     label: "Lecturer",
     icon: BookOpen,
     chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
     dot: "#10b981",
+  },
+  cr: {
+    label: "CR",
+    icon: Star,
+    chip: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    dot: "#f59e0b",
   },
   alumni: {
     label: "Alumni",

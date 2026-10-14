@@ -56,7 +56,7 @@ export function BadgeChip({
         className,
       )}
     >
-      <Icon className="size-3" style={{ color: meta.dot }} />
+      <Icon className="size-5" style={{ color: meta.dot }} />
       {meta.label}
     </span>
   );

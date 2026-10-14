@@ -1880,15 +1880,15 @@ body::before {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 68px;
+  height: 68px;
   flex-shrink: 0;
   border-radius: 9999px;
   padding: 0;
   border: 2px solid currentColor;
   color: var(--card-stamp);
   background: color-mix(in srgb, var(--card-stamp) 6%, transparent);
-  transform: rotate(-5deg);
+  transform: rotate(-8deg);
   cursor: pointer;
   transition:
     transform 0.18s ease,
