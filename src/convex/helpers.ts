@@ -8,6 +8,7 @@ export type NotifyKind =
   | "approval"
   | "payment"
   | "badge"
+  | "reminder"
   | "system";
 
 /** Push an in-app notification to a member (bell + PWA badge + OS banner). */

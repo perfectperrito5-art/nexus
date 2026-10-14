@@ -8,25 +8,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { NexusIcon } from "@/components/icons/NexusIcon";
 import NexusLogo from "@/components/brand/NexusLogo";
 import { BADGE_META, type BadgeKind } from "@/lib/constants";
-import {
-  STAMPS_PER_CARD,
-  cardCaption,
-  cardProgress,
-  stampDetailText,
-  stampsOnCard,
-  type ProfileData,
-} from "@/lib/stamps";
+import type { ProfileData } from "@/lib/stamps";
 import { cn } from "@/lib/utils";
-import { XIcon } from "lucide-react";
-import { StampSlot } from "./Stamp";
+import { CardCalendar } from "./CardCalendar";
 
 /**
  * The member's library card — a two-sided catalogue card in CSS 3D.
  * Front: identity, member number and the rubber-stamped badge.
- * Back: the twelve-slot stamp sheet earned through approved uploads.
+ * Back: the personal calendar — the month in view, dots under planned
+ * days, and a tap to add or edit an activity.
  * All colour comes from the per-theme `--card-*` tokens (see index.css).
  */
 
@@ -111,24 +103,12 @@ function BadgeMenu({
 export function LibraryCard({
   profile,
   flipped,
-  animating,
-  selectedId,
-  onSelectStamp,
-  onClearDetail,
   onPickBadge,
 }: {
   profile: ProfileData;
   flipped: boolean;
-  /** Stamp ids currently playing the first-time "stamp down" replay. */
-  animating: string[];
-  selectedId: string | null;
-  onSelectStamp: (id: string) => void;
-  onClearDetail: () => void;
   onPickBadge: (kind: BadgeKind) => void;
 }) {
-  const progress = cardProgress(profile.stamps.length);
-  const onCard = stampsOnCard(profile.stamps);
-  const selected = profile.stamps.find((s) => s.id === selectedId) ?? null;
   const serial = cardSerial(
     profile.registrationNumber || profile.fullName || "nexus",
   );
@@ -194,98 +174,20 @@ export function LibraryCard({
             <BadgeMenu profile={profile} onPickBadge={onPickBadge} />
           </div>
 
-          <footer className="flex items-end justify-between gap-3">
-            {profile.contributor ? (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase"
-                style={{
-                  borderColor: "var(--card-stamp)",
-                  color: "var(--card-stamp)",
-                }}
-              >
-                <NexusIcon name="award" size={13} />
-                Contributor
-              </span>
-            ) : (
-              <span className="annotation lc-dim text-[10px]">
-                {STAMPS_PER_CARD} stamps earn the Contributor badge
-              </span>
-            )}
+          <footer className="flex items-end justify-end gap-3">
             <span className="annotation lc-dim text-[10px]">
               Non-transferable
             </span>
           </footer>
         </section>
 
-        {/* ---------------- Back: stamp sheet ---------------- */}
+        {/* ---------------- Back: the personal calendar ---------------- */}
         <section
-          className="lib-card__face lib-card__face--back gap-3 p-5 sm:p-7"
+          className="lib-card__face lib-card__face--back p-5 pb-4 sm:p-7 sm:pb-5"
           aria-hidden={!flipped}
           inert={!flipped}
         >
-          <header className="flex items-baseline justify-between gap-3">
-            <div className="leading-tight">
-              <p className="annotation lc-dim text-[10px]">Stamp sheet</p>
-              <p className="font-serif text-xl font-bold">
-                Card {progress.cardNumber}
-              </p>
-            </div>
-            <p className="font-serif text-sm font-bold tabular-nums">
-              {progress.filledOnCard} / {STAMPS_PER_CARD}
-            </p>
-          </header>
-
-          <div className="grid min-h-0 flex-1 grid-cols-4 content-center gap-2 sm:gap-3">
-            {Array.from({ length: STAMPS_PER_CARD }, (_, i) => {
-              const stamp = onCard[i];
-              if (!stamp) {
-                return (
-                  <span
-                    key={`empty-${i}`}
-                    className="lc-slot"
-                    data-empty="true"
-                    aria-hidden
-                  />
-                );
-              }
-              const dropOrder = animating.indexOf(stamp.id);
-              return (
-                <StampSlot
-                  key={stamp.id}
-                  stamp={stamp}
-                  dropOrder={dropOrder >= 0 ? dropOrder : undefined}
-                  active={selectedId === stamp.id}
-                  onToggle={() => onSelectStamp(stamp.id)}
-                />
-              );
-            })}
-          </div>
-
-          <footer className="min-h-[2.5rem]">
-            {selected ? (
-              <button
-                type="button"
-                onClick={onClearDetail}
-                className="flex w-full items-start gap-2 text-left text-xs leading-5"
-                title="Show the card caption again"
-              >
-                <span className="line-clamp-2 flex-1">
-                  {stampDetailText(selected)}
-                </span>
-                <XIcon className="mt-0.5 size-3.5 shrink-0 opacity-60" />
-                <span className="sr-only">Clear stamp details</span>
-              </button>
-            ) : (
-              <p className="lc-dim text-xs leading-5">
-                {cardCaption({
-                  total: profile.stamps.length,
-                  filledOnCard: progress.filledOnCard,
-                  complete: progress.complete,
-                  pending: profile.counts.pending,
-                })}
-              </p>
-            )}
-          </footer>
+          <CardCalendar />
         </section>
       </div>
     </div>

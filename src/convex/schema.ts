@@ -65,6 +65,13 @@ export const bankVisibilityValidator = v.union(
   ...BANK_VISIBILITY.map((t) => v.literal(t)),
 );
 
+// Personal calendar activity kinds (the icon the member picks).
+export const EVENT_KINDS = ["study", "lesson", "rest", "nap", "exam"] as const;
+export const eventKindValidator = v.union(
+  ...EVENT_KINDS.map((k) => v.literal(k)),
+);
+export type EventKind = Infer<typeof eventKindValidator>;
+
 const schema = defineSchema(
   {
     // default auth tables using convex auth.
@@ -353,6 +360,23 @@ const schema = defineSchema(
     })
       .index("by_user_created", ["userId", "createdAt"])
       .index("by_user_read", ["userId", "read"]),
+
+    /* The member's personal calendar, printed on the back of their library
+     * card. Each event sits on a local calendar day; reminders are absolute
+     * timestamps the server fires as in-app + push notifications. An
+     * all-day event keeps midnight as startsAt; a timed event stores the
+     * exact minute. */
+    events: defineTable({
+      userId: v.id("users"),
+      title: v.string(),
+      kind: eventKindValidator,
+      day: v.string(), // "YYYY-MM-DD" in the member's own time zone
+      startsAt: v.number(), // epoch ms (local midnight for all-day)
+      allDay: v.boolean(),
+      reminders: v.array(v.object({ at: v.number() })), // absolute fire times
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    }).index("by_user_startsAt", ["userId", "startsAt"]),
 
     /* Web Push subscriptions — one row per device that allowed OS-level
      * notifications. Endpoint is the browser's push service URL; keys hold

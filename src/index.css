@@ -1906,78 +1906,106 @@ body::before {
   outline-offset: 3px;
 }
 
-/* One of the twelve stamp slots on the back. */
-.lc-slot {
-  position: relative;
-  width: 100%;
-  max-width: 96px;
-  aspect-ratio: 1;
-  justify-self: center;
-  display: grid;
-  place-items: center;
-  padding: 0;
+/* -------- The calendar on the back face (CardCalendar) -------- */
+
+/* Small round month-step / year-step arrows. */
+.lc-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--card-ink) 26%, transparent);
   background: none;
-  color: inherit;
+  color: color-mix(in srgb, var(--card-ink) 68%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.lc-nav:hover {
+  background: color-mix(in srgb, var(--card-ink) 8%, transparent);
+  color: var(--card-ink);
+}
+
+.lc-nav:focus-visible {
+  outline: 2px solid var(--card-stamp);
+  outline-offset: 2px;
+}
+
+/* Month chips in the picker. */
+.lc-month {
+  background: none;
+  border: none;
+  color: color-mix(in srgb, var(--card-ink) 62%, transparent);
   cursor: pointer;
 }
 
-.lc-slot[data-empty="true"] {
-  border: 1.5px dashed color-mix(in srgb, var(--card-ink) 32%, transparent);
-  opacity: 0.5;
-  cursor: default;
+.lc-month:hover {
+  background: color-mix(in srgb, var(--card-ink) 8%, transparent);
+  color: var(--card-ink);
 }
 
-.lc-stamp {
+.lc-month:focus-visible {
+  outline: 2px solid var(--card-stamp);
+  outline-offset: 1px;
+}
+
+.lc-month--active {
+  background: color-mix(in srgb, var(--card-stamp) 16%, transparent);
+  color: var(--card-stamp);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--card-stamp) 55%, transparent);
+}
+
+/* One date cell: number over a dot strip. */
+.lc-day {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  width: 88%;
-  aspect-ratio: 1;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
   border-radius: 9999px;
-  border: 2px solid var(--card-stamp);
-  color: var(--card-stamp);
-  background: color-mix(in srgb, var(--card-stamp) 8%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--card-stamp) 42%, transparent);
-  transition: background-color 0.18s ease;
+  background: none;
+  color: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
-.lc-slot:hover .lc-stamp {
-  background: color-mix(in srgb, var(--card-stamp) 18%, transparent);
+.lc-day:hover {
+  background: color-mix(in srgb, var(--card-ink) 9%, transparent);
 }
 
-.lc-slot:focus-visible {
+.lc-day:focus-visible {
   outline: 2px solid var(--card-stamp);
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
 
-.lc-slot[aria-pressed="true"] .lc-stamp {
-  background: color-mix(in srgb, var(--card-stamp) 24%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-stamp) 32%, transparent);
+/* Today gets a keyline ring in the stamp colour. */
+.lc-day[data-today="true"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--card-stamp) 70%, transparent);
+  font-weight: 700;
 }
 
-/* "Stamp down" replay for approvals the member hasn't looked at yet. */
-@keyframes lc-stamp-drop {
-  0% {
-    transform: scale(2.3) rotate(-14deg);
-    opacity: 0;
-  }
-  55% {
-    transform: scale(0.9) rotate(3deg);
-    opacity: 1;
-  }
-  75% {
-    transform: scale(1.05);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
+.lc-day--selected {
+  background: color-mix(in srgb, var(--card-stamp) 20%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--card-stamp);
+  font-weight: 700;
 }
 
-.lc-slot[data-drop="true"] .lc-stamp {
-  animation: lc-stamp-drop 0.45s cubic-bezier(0.22, 0.9, 0.32, 1.2) both;
+/* The little activity marks under a date. */
+.lc-dot {
+  display: block;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 9999px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1986,8 +2014,5 @@ body::before {
   }
   .lc-badge-stamp {
     transition: none;
-  }
-  .lc-slot[data-drop="true"] .lc-stamp {
-    animation: none;
   }
 }

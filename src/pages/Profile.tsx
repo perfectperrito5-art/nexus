@@ -19,7 +19,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,24 +34,17 @@ import { Switch } from "@/components/ui/switch";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile, type ProfileDraft } from "@/hooks/useProfile";
-import { useStamps } from "@/hooks/useStamps";
 import { BADGE_META, THEMES, type BadgeKind } from "@/lib/constants";
 import { clearAllSnapshots } from "@/lib/offline";
-import {
-  EMPTY_TALLY,
-  MAX_YEAR,
-  tallyText,
-  type BadgeState,
-  type ProfileData,
-} from "@/lib/stamps";
+import { MAX_YEAR, type BadgeState, type ProfileData } from "@/lib/stamps";
 import { playNotificationSound, type SoundChoice } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
 /**
- * The member's own page: their library card (identity on the front, earned
- * stamps on the back), the tally of what they've contributed, the editable
- * card details, and a flat "Make it yours" list for the everyday switches —
- * no panels, just hairlines, the way a form printed on paper reads.
+ * The member's own page: their library card (identity on the front, the
+ * personal calendar on the back), the editable card details, and a flat
+ * "Make it yours" list for the everyday switches — no panels, just
+ * hairlines, the way a form printed on paper reads.
  */
 
 const SOUND_CHOICES: { id: SoundChoice; label: string }[] = [
@@ -91,12 +83,10 @@ export default function ProfilePage() {
   const deleteAccount = useMutation(api.users.deleteMyAccount);
 
   const [flipped, setFlipped] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { animating } = useStamps(data?.stamps ?? [], user?._id, flipped);
 
   // Draft of the editable card fields. `dirty` is only ever set by a user
-  // edit, so live server updates (new approvals, badge changes) flow into
-  // the form without clobbering whatever is being typed.
+  // edit, so live server updates (badge changes) flow into the form
+  // without clobbering whatever is being typed.
   const draft0 = useMemo(() => (data ? toDraft(data) : null), [data]);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -200,109 +190,37 @@ export default function ProfilePage() {
 
   if (loading || !data || !draft) return <ProfileSkeleton />;
 
-  const counts = data.counts;
-  const tally = tallyText(counts);
-  const tiles = [
-    { label: "Uploads", value: counts.uploads },
-    { label: "Approved", value: counts.approved },
-    { label: "Saved", value: counts.saved },
-    { label: "Question banks", value: counts.questionBanks },
-  ];
   const topYear = Math.max(MAX_YEAR, draft.yearOfStudy ?? 0);
 
   return (
     <div className="space-y-10">
       {/* ---------------- The card ---------------- */}
       <section>
-        <SectionHead
-          
-          subtitle="Your Identity"
-          title="My Profile"
-        />
+        <SectionHead subtitle="Your Identity" title="My Profile" />
 
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          <div className="w-full max-w-[540px]">
-            <LibraryCard
-              profile={data}
-              flipped={flipped}
-              animating={animating}
-              selectedId={selectedId}
-              onSelectStamp={(id) =>
-                setSelectedId((prev) => (prev === id ? null : id))
-              }
-              onClearDetail={() => setSelectedId(null)}
-              onPickBadge={pickBadge}
-            />
-            {/*<p className="mt-3 text-xs leading-5 text-muted-foreground">
-              {flipped
-                ? "Back"
-                : "Front"}
-            </p>*/}
-            <SectionHead
-             action={
-              <Button
-               variant="outline"
-               size="sm"
-               aria-pressed={flipped}
-               onClick={() => {
-                setFlipped((f) => !f);
-                setSelectedId(null);
-              }}
+        <div className="w-full max-w-[540px]">
+          <LibraryCard
+            profile={data}
+            flipped={flipped}
+            onPickBadge={pickBadge}
+          />
+          <div className="mt-3 flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={flipped}
+              onClick={() => setFlipped((f) => !f)}
             >
               <FlipHorizontal className="mr-2 size-4" />
-               {flipped ? "Flip" : "Flip"}
+              {flipped ? "Show front" : "Show calendar"}
             </Button>
-          }
-        />
-          </div>
-
-          {/* Tally of contributions */}
-          <div className="min-w-0 flex-1 space-y-3">
-            {tally ? (
-              <>
-                <p className="sr-only">{tally}</p>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {tiles.map((t) => (
-                    <div key={t.label} className={panelCls}>
-                      <p className="font-serif text-3xl leading-none font-bold tabular-nums">
-                        {t.value}
-                      </p>
-                      <p className="annotation mt-2 text-xs text-muted-foreground">
-                        {t.label}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className={panelCls}>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {EMPTY_TALLY}
-                </p>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={data.contributor ? "default" : "secondary"}>
-                {data.contributor
-                  ? "Contributor"
-                  : `${counts.approved} of 12 stamps`}
-              </Badge>
-              {counts.pending > 0 && (
-                <Badge variant="outline">
-                  {counts.pending} awaiting approval
-                </Badge>
-              )}
-            </div>
           </div>
         </div>
       </section>
 
       {/* ---------------- Card details ---------------- */}
       <section>
-        <SectionHead
-          subtitle="Card details"
-        />
-        {/*<p className="annotation text-xl text-muted-foreground">Card details</p>*/}
+        <SectionHead subtitle="Your identity" title="Card details" />
         <form
           className={cn(panelCls, "grid gap-4 sm:grid-cols-2")}
           onSubmit={(e) => {
@@ -418,9 +336,7 @@ export default function ProfilePage() {
 
       {/* ---------------- Make it yours ---------------- */}
       <section>
-        <SectionHead 
-          subtitle="Make it yours" 
-        />
+        <SectionHead title="Make it yours" />
 
         {/* Flat rows, no panels: label left, control right, hairline below.
             On wide screens the two groups sit side by side; grid stretch
@@ -486,42 +402,39 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Account actions: the same two buttons, on a quietly darker band. 
-        <div className="mt-6 rounded-xl bg-muted/60 px-4 py-4 sm:px-5"> */}
-          <div className="flex flex-wrap items-center py-4 justify-center gap-3 sm:justify-start">
-            <Button variant="outline" onClick={() => void signOutNow()}>
-              <SignOut className="mr-2 size-4" />
-              Sign out
-            </Button>
+        <div className="flex flex-wrap items-center justify-center gap-3 py-4 sm:justify-start">
+          <Button variant="outline" onClick={() => void signOutNow()}>
+            <SignOut className="mr-2 size-4" />
+            Sign out
+          </Button>
 
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                  <Trash className="mr-2 size-4" />
-                  Delete account
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    Delete your account for good?
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This removes your profile, saved items and session from
-                    this device and the server. Uploads you've contributed
-                    stay in the library. This can't be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep my account</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => void confirmDelete()}>
-                    Delete everything
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-        {/*</div>*/}
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive">
+                <Trash className="mr-2 size-4" />
+                Delete account
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Delete your account for good?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  This removes your profile, saved items and session from
+                  this device and the server. Uploads you've contributed
+                  stay in the library. This can't be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep my account</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void confirmDelete()}>
+                  Delete everything
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
 
         {!online && (
           <p className="mt-3 text-center text-xs text-muted-foreground sm:text-left">
@@ -547,14 +460,7 @@ function ProfileSkeleton() {
           <Skeleton className="h-9 w-32" />
         </div>
         <div className="section-rule" />
-        <div className="flex flex-col gap-6 lg:flex-row">
-          <Skeleton className="h-[452px] w-full max-w-[540px] rounded-2xl sm:h-[520px]" />
-          <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-24 rounded-xl" />
-            ))}
-          </div>
-        </div>
+        <Skeleton className="h-[452px] w-full max-w-[540px] rounded-2xl sm:h-[520px]" />
       </div>
       <div className="space-y-4">
         <Skeleton className="h-7 w-40" />

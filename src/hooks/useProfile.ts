@@ -146,7 +146,7 @@ export function useProfile() {
           pending: stats.pending,
         },
         stamps,
-        stampsSeen: 0, // resolved per device by useStamps
+        stampsSeen: 0, // no per-device seen tracking since the calendar replaced the stamp sheet
         contributor,
       };
     } catch {
