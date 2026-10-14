@@ -158,7 +158,7 @@ export function LibraryCard({
               </p>
               <p
                 className={cn(
-                  "lc-hair mt-1 pb-1.5 font-serif text-2xl leading-tight font-bold sm:text-3xl",
+                  "lc-hair mt-1 pb-1.5 font-serif text-2xl leading-tight font-bold sm:text-3xl uppercase",
                   !profile.fullName && "lc-dim italic",
                 )}
               >
