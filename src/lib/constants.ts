@@ -23,7 +23,6 @@ export const APP_TAGLINE = "One campus. One study hub.";
 export const COURSES = [
   "BSc Computer Science",
   "BSc Information Technology",
-  "BSc Cyber Security",
   "BSc Business Administration",
   "BSc Accounting & Finance",
   "BSc Economics",
@@ -31,8 +30,7 @@ export const COURSES = [
   "BSc Public Administration",
   "BSc Education",
   "Bachelor of Medicine (MBChB)",
-  "LLB Law",
-  "Diploma in IT",
+  "Dip Information Technology",
   "Other",
 ] as const;
 
