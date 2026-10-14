@@ -220,7 +220,7 @@ export default function ProfilePage() {
 
       {/* ---------------- Card details ---------------- */}
       <section>
-        <SectionHead subtitle="Card details" title="" />
+        <SectionHead title="Card details" subtitle="" />
         <form
           className={cn(panelCls, "grid gap-4 rounded-[13px_13px_5px_5px] sm:grid-cols-2")}
           onSubmit={(e) => {
@@ -336,7 +336,7 @@ export default function ProfilePage() {
 
       {/* ---------------- Make it yours ---------------- */}
       <section>
-        <SectionHead title="Make it yours" subtitle="Make it yours" />
+        <SectionHead title="Make it yours" subtitle="" />
 
         {/* Flat rows, no panels: label left, control right, hairline below.
             On wide screens the two groups sit side by side; grid stretch
