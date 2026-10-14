@@ -53,7 +53,7 @@ function BadgeMenu({
           title="Change badge"
         >
           <span className="lc-badge-stamp__inner" aria-hidden />
-          {profile.badge.label}
+          <span className="lc-badge-stamp__label">{profile.badge.label}</span>
           <span className="lc-badge-stamp__kiut">KIUT • NEXUS</span>
         </button>
       </DropdownMenuTrigger>

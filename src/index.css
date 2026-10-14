@@ -1876,8 +1876,10 @@ body::before {
 
 /* The badge, rubber-stamped onto the card and slightly crooked.
    Shape is a circle: a larger outer ring, then a smaller inner ring, then
-   the badge label centred inside. The inner ring's border is lighter so it
-   reads as a second pressed line rather than a heavy solid one. */
+   the badge label centred inside (serif, uppercase). The inner ring's
+   border is lighter so it reads as a second pressed line rather than a
+   heavy solid one. Below the badge label sits a smaller sans-serif
+   uppercase 'KIUT • NEXUS' line. */
 .lc-badge-stamp {
   position: relative;
   display: inline-flex;
@@ -1916,6 +1918,16 @@ body::before {
   border: 1px solid currentColor;
   background: none;
   pointer-events: none;
+}
+
+.lc-badge-stamp__label {
+  font-family: var(--font-serif), ui-serif, Georgia, "Times New Roman", Times, serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--card-stamp);
 }
 
 .lc-badge-stamp__kiut {
