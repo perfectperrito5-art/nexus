@@ -33,6 +33,23 @@ const RESTRICTED_LABELS: Record<string, string> = {
   admin: "Admin",
 };
 
+function BadgeMenuTrigger({
+  profile,
+}: {
+  profile: ProfileData;
+}) {
+  return (
+    <button
+      type="button"
+      className="lc-badge-stamp"
+      aria-label={`Badge: ${profile.badge.label}. Change badge`}
+      title="Change badge"
+    >
+      <span className="lc-badge-stamp__label">{profile.badge.label}</span>
+    </button>
+  );
+}
+
 function BadgeMenu({
   profile,
   onPickBadge,
@@ -46,25 +63,7 @@ function BadgeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="lc-badge-stamp"
-          aria-label={`Badge: ${profile.badge.label}. Change badge`}
-          title="Change badge"
-        >
-          <span className="lc-badge-top" aria-hidden>
-            {profile.badge.label}
-          </span>
-          <span className="lc-badge-bottom" aria-hidden>
-            <span className="lc-badge-bottom-inner">
-              <span className="lc-badge-bottom-left">KIUT</span>
-              <span className="lc-badge-nexus">
-                <NexusLogo variant="symbol" height={18} />
-              </span>
-              <span className="lc-badge-bottom-right">NEXUS</span>
-            </span>
-          </span>
-        </button>
+        <BadgeMenuTrigger profile={profile} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuLabel className="annotation text-muted-foreground">
@@ -183,6 +182,7 @@ export function LibraryCard({
               </p>
             </div>
             <BadgeMenu profile={profile} onPickBadge={onPickBadge} />
+            <BadgeMenuTrigger profile={profile} />
           </div>
 
           <footer className="flex items-end justify-end gap-3">
