@@ -133,7 +133,7 @@ export default function HomePage() {
           margin rule, closed by a hairline — no card box around it. */}
       <section className="relative overflow-hidden border-b border-border px-6 py-8 sm:px-8">
         <div className="ruled pointer-events-none absolute inset-0 opacity-60" />
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between pl-2 sm:pl-3">
           <div className="max-w-xl">
             <p className="annotation text-xl text-muted-foreground">{greeting} 👋</p>
             <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
