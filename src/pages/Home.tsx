@@ -147,7 +147,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               The KIUT study hub by the Digital Club : past papers, lecture notes
-              ,reference books.. Academix
+              ,reference books, question banks.. Academics
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
@@ -273,10 +273,10 @@ export default function HomePage() {
       {/* ===== Categories : navigation, not a shelf, so this stays a grid ===== */}
       <section>
         <SectionHead
-          title="Browse academix"
-          subtitle="What are you studying today?"
+          title="Studying today?"
+          
           action={<SeeMore onClick={() => navigate("/search")} />}
-        />
+        />{/*subtitle="What are you studying today?"*/}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((c, i) => (
             <motion.button
@@ -313,10 +313,8 @@ export default function HomePage() {
       ) : forYou.length > 0 && (
         <section>
           <SectionHead
-            title="For you"
-            subtitle={
-              user?.course ? `Most saved in ${user.course}` : "Most saved across campus"
-            }
+            title="Most saved"
+            
             action={
               <SeeMore
                 onClick={() => navigate("/search?sort=most-saved")}
@@ -324,7 +322,9 @@ export default function HomePage() {
                 More
               </SeeMore>
             }
-          />
+          />{/*subtitle={
+              user?.course ? `Most saved in ${user.course}` : "Most saved across campus"
+            }*/}
           <DocRail label="Documents most saved in your courses">
             {forYou.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} variant="cover" />
@@ -343,7 +343,7 @@ export default function HomePage() {
         <section>
           <SectionHead
             title="Trending this week"
-            subtitle="Trending this week"
+            subtitle=""
             action={
               <SeeMore onClick={() => navigate("/search?sort=popular")}>
                 More
@@ -362,11 +362,11 @@ export default function HomePage() {
       <section>
         <SectionHead
           title="New this week"
-          subtitle={`The latest uploads : ${
-            myCourseNew.length > 0 ? ` ${myCourseNew.length} in your course` : ""
-          }.`}
+          
           action={<SeeMore onClick={() => navigate("/search?sort=recent")} />}
-        />
+        /> {/*subtitle={`The latest uploads : ${
+            myCourseNew.length > 0 ? ` ${myCourseNew.length} in your course` : ""
+          }.`}*/}
         {!recent ? (
           <ShelfSkeleton />
         ) : recent.length === 0 ? (
