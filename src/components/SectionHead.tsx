@@ -19,12 +19,12 @@ export function SectionHead({
     <div className="mb-4">
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-serif text-2xl font-bold tracking-tight">{title}</h2>
           {subtitle && (
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{subtitle}</p>
+            <p className="annotation text-xl text-muted-foreground">{subtitle}</p>
           )}
+          <h2 className="font-serif text-3xl font-bold tracking-tight">{title}</h2>
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="shrink-0 py-4">{action}</div>}
       </div>
       <div className="section-rule mt-3" />
     </div>

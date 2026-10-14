@@ -215,22 +215,9 @@ export default function ProfilePage() {
       {/* ---------------- The card ---------------- */}
       <section>
         <SectionHead
-          title="Member card"
-          subtitle="Your identity on Nexus, and every approved upload stamped on the back."
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              aria-pressed={flipped}
-              onClick={() => {
-                setFlipped((f) => !f);
-                setSelectedId(null);
-              }}
-            >
-              <FlipHorizontal className="mr-2 size-4" />
-              {flipped ? "Show details" : "Show stamps"}
-            </Button>
-          }
+          
+          subtitle="Your Identity"
+          title="My Profile"
         />
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -246,11 +233,27 @@ export default function ProfilePage() {
               onClearDetail={() => setSelectedId(null)}
               onPickBadge={pickBadge}
             />
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">
+            {/*<p className="mt-3 text-xs leading-5 text-muted-foreground">
               {flipped
-                ? "Tap a stamp to see what it was for."
-                : "Tap the badge on the card to change it."}
-            </p>
+                ? "Back"
+                : "Front"}
+            </p>*/}
+            <SectionHead
+             action={
+              <Button
+               variant="outline"
+               size="sm"
+               aria-pressed={flipped}
+               onClick={() => {
+                setFlipped((f) => !f);
+                setSelectedId(null);
+              }}
+            >
+              <FlipHorizontal className="mr-2 size-4" />
+               {flipped ? "Flip" : "Flip"}
+            </Button>
+          }
+        />
           </div>
 
           {/* Tally of contributions */}
@@ -297,9 +300,9 @@ export default function ProfilePage() {
       {/* ---------------- Card details ---------------- */}
       <section>
         <SectionHead
-          title="Card details"
-          subtitle="The details printed on the front of your card."
+          subtitle="Card details"
         />
+        {/*<p className="annotation text-xl text-muted-foreground">Card details</p>*/}
         <form
           className={cn(panelCls, "grid gap-4 sm:grid-cols-2")}
           onSubmit={(e) => {
@@ -308,7 +311,7 @@ export default function ProfilePage() {
           }}
         >
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="pf-name">Full name</Label>
+            <Label htmlFor="pf-name">Name</Label>
             <Input
               id="pf-name"
               value={draft.fullName}
@@ -328,7 +331,7 @@ export default function ProfilePage() {
                 update({ registrationNumber: e.target.value.toUpperCase() })
               }
               maxLength={30}
-              placeholder="e.g. HCI/22/0142"
+              placeholder="e.g. BPH/2342/2201/DT"
             />
           </div>
 
@@ -404,7 +407,7 @@ export default function ProfilePage() {
                 ? online
                   ? "Unsaved changes."
                   : "You're offline — saving waits for a connection."
-                : "Everything saved."}
+                : ""}
             </p>
             <Button type="submit" disabled={!dirty || saving || !online}>
               {saving ? "Saving…" : "Save card"}
@@ -415,9 +418,8 @@ export default function ProfilePage() {
 
       {/* ---------------- Make it yours ---------------- */}
       <section>
-        <SectionHead
-          title="Make it yours"
-          subtitle="Sounds, the notebook you write in — and how to leave."
+        <SectionHead 
+          subtitle="Make it yours" 
         />
 
         {/* Flat rows, no panels: label left, control right, hairline below.
@@ -461,7 +463,7 @@ export default function ProfilePage() {
 
           <div className="border-b border-border py-4 sm:py-5">
             <div className="flex items-center justify-between gap-6">
-              <p className="text-sm font-medium">Notebook</p>
+              <p className="text-sm font-medium">Notebook theme</p>
               <div className="flex shrink-0 gap-2">
                 {THEMES.map((t) => (
                   <button
@@ -484,9 +486,9 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Account actions: the same two buttons, on a quietly darker band. */}
-        <div className="mt-6 rounded-xl bg-muted/60 px-4 py-4 sm:px-5">
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+        {/* Account actions: the same two buttons, on a quietly darker band. 
+        <div className="mt-6 rounded-xl bg-muted/60 px-4 py-4 sm:px-5"> */}
+          <div className="flex flex-wrap items-center py-4 justify-center gap-3 sm:justify-start">
             <Button variant="outline" onClick={() => void signOutNow()}>
               <SignOut className="mr-2 size-4" />
               Sign out
@@ -519,7 +521,7 @@ export default function ProfilePage() {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-        </div>
+        {/*</div>*/}
 
         {!online && (
           <p className="mt-3 text-center text-xs text-muted-foreground sm:text-left">
