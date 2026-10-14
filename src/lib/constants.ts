@@ -109,15 +109,12 @@ export function fileKindLabel(value: string) {
   );
 }export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
 
-/** Bottom ring text stamped into the member card's badge circle. */
-export const BADGE_BOTTOM = "KIUT \u2022 NEXUS";
-
 export const BADGE_META: Record<
   BadgeKind,
   { label: string; icon: LucideIcon; chip: string; dot: string }
 > = {
   student: {
-    label: "STUDENT",
+    label: "Student",
     icon: GraduationCap,
     chip: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
     dot: "#38bdf8",

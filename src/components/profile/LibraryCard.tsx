@@ -12,7 +12,6 @@ import NexusLogo from "@/components/brand/NexusLogo";
 import { BADGE_META, type BadgeKind } from "@/lib/constants";
 import type { ProfileData } from "@/lib/stamps";
 import { cn } from "@/lib/utils";
-import { BadgeStamp } from "./BadgeStamp";
 import { CardCalendar } from "./CardCalendar";
 
 /**
@@ -184,7 +183,6 @@ export function LibraryCard({
               </p>
             </div>
             <BadgeMenu profile={profile} onPickBadge={onPickBadge} />
-          <BadgeStamp profile={profile} label={profile.badge.label} />
           </div>
 
           <footer className="flex items-end justify-end gap-3">
