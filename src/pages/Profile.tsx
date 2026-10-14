@@ -220,9 +220,9 @@ export default function ProfilePage() {
 
       {/* ---------------- Card details ---------------- */}
       <section>
-        <SectionHead subtitle="Your identity" title="Card details" />
+        <SectionHead subtitle="Card details" title="" />
         <form
-          className={cn(panelCls, "grid gap-4 sm:grid-cols-2")}
+          className={cn(panelCls, "grid gap-4 rounded-[13px_13px_5px_5px] sm:grid-cols-2")}
           onSubmit={(e) => {
             e.preventDefault();
             void onSave();
@@ -336,7 +336,7 @@ export default function ProfilePage() {
 
       {/* ---------------- Make it yours ---------------- */}
       <section>
-        <SectionHead title="Make it yours" />
+        <SectionHead subtitle="Make it yours" />
 
         {/* Flat rows, no panels: label left, control right, hairline below.
             On wide screens the two groups sit side by side; grid stretch
@@ -364,7 +364,7 @@ export default function ProfilePage() {
                     aria-pressed={soundChoice === s.id}
                     onClick={() => void chooseSound(s.id)}
                     className={cn(
-                      "rounded-lg border px-3 py-1.5 text-xs transition",
+                      "rounded-[9px_9px_5px_5px] border px-3 py-1.5 text-xs transition",
                       soundChoice === s.id
                         ? "border-primary bg-primary/10 font-semibold text-primary"
                         : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -390,7 +390,7 @@ export default function ProfilePage() {
                     aria-pressed={theme === t.id}
                     onClick={() => setTheme(t.id)}
                     className={cn(
-                      "size-9 rounded-xl border shadow-inner transition",
+                      "size-9 rounded-[9px_9px_5px_5px] border shadow-inner transition",
                       theme === t.id &&
                         "ring-2 ring-primary ring-offset-2 ring-offset-background",
                     )}
