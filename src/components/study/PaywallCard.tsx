@@ -59,7 +59,7 @@ export function PaywallCard({
           Thanks! Your payment confirmation for{" "}
           <span className="font-semibold text-foreground">{formatMonth(month)}</span> is with the
           admin. As soon as it&apos;s verified, and the whole hub unlocks : check
-          back soon.
+          back soon. You can reach the admin&apos;s number(<span className="font-semibold text-foreground">{phone}</span>) to confirm your payment.
         </p>
       </div>
     );
@@ -92,7 +92,7 @@ export function PaywallCard({
         <div className="max-w-sm rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-6 text-muted-foreground">
           Pay the amount via mobile money to{" "}
           <span className="font-semibold text-foreground">{phone}</span> (DIGITAL CLUB FINANCE), then confirm below. The
-          admin verifies and unlocks your access. You can reach the admin&apos;s number(<span className="font-semibold text-foreground">{phone}</span>) to confirm your payment.
+          admin verifies and unlocks your access.
         </div>
       ) : (
         <p className="max-w-sm text-xs leading-5 text-muted-foreground">
