@@ -54,6 +54,7 @@ function BadgeMenu({
         >
           <span className="lc-badge-stamp__inner" aria-hidden />
           {profile.badge.label}
+          <span className="lc-badge-stamp__kiut">KIUT • NEXUS</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">

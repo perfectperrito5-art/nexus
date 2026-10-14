@@ -114,7 +114,7 @@ export const BADGE_META: Record<
   { label: string; icon: LucideIcon; chip: string; dot: string }
 > = {
   student: {
-    label: "Student",
+    label: "STUDENT",
     icon: GraduationCap,
     chip: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
     dot: "#38bdf8",

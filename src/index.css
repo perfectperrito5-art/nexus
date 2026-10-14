@@ -1918,6 +1918,22 @@ body::before {
   pointer-events: none;
 }
 
+.lc-badge-stamp__kiut {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 /* -------- The calendar on the back face (CardCalendar) -------- */
 
 /* Small round month-step / year-step arrows. */
