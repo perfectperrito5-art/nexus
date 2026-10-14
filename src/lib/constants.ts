@@ -107,16 +107,17 @@ export function fileKindLabel(value: string) {
   return (
     CATEGORIES.find((c) => c.value === value)?.label ?? "Other"
   );
-}
+}export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
 
-export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
+/** Bottom ring text stamped into the member card's badge circle. */
+export const BADGE_BOTTOM = "KIUT \u2022 NEXUS";
 
 export const BADGE_META: Record<
   BadgeKind,
   { label: string; icon: LucideIcon; chip: string; dot: string }
 > = {
   student: {
-    label: "Student",
+    label: "STUDENT",
     icon: GraduationCap,
     chip: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
     dot: "#38bdf8",

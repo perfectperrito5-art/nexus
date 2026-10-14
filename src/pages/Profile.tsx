@@ -336,7 +336,7 @@ export default function ProfilePage() {
 
       {/* ---------------- Make it yours ---------------- */}
       <section>
-        <SectionHead subtitle="Make it yours" />
+        <SectionHead title="Make it yours" subtitle="Make it yours" />
 
         {/* Flat rows, no panels: label left, control right, hairline below.
             On wide screens the two groups sit side by side; grid stretch

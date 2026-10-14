@@ -12,6 +12,7 @@ import NexusLogo from "@/components/brand/NexusLogo";
 import { BADGE_META, type BadgeKind } from "@/lib/constants";
 import type { ProfileData } from "@/lib/stamps";
 import { cn } from "@/lib/utils";
+import { BadgeStamp } from "./BadgeStamp";
 import { CardCalendar } from "./CardCalendar";
 
 /**
@@ -52,7 +53,18 @@ function BadgeMenu({
           aria-label={`Badge: ${profile.badge.label}. Change badge`}
           title="Change badge"
         >
-          {profile.badge.label}
+          <span className="lc-badge-top" aria-hidden>
+            {profile.badge.label}
+          </span>
+          <span className="lc-badge-bottom" aria-hidden>
+            <span className="lc-badge-bottom-inner">
+              <span className="lc-badge-bottom-left">KIUT</span>
+              <span className="lc-badge-nexus">
+                <NexusLogo variant="symbol" height={18} />
+              </span>
+              <span className="lc-badge-bottom-right">NEXUS</span>
+            </span>
+          </span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
@@ -172,6 +184,7 @@ export function LibraryCard({
               </p>
             </div>
             <BadgeMenu profile={profile} onPickBadge={onPickBadge} />
+          <BadgeStamp profile={profile} label={profile.badge.label} />
           </div>
 
           <footer className="flex items-end justify-end gap-3">

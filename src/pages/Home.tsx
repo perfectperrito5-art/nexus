@@ -273,10 +273,10 @@ export default function HomePage() {
       {/* ===== Categories : navigation, not a shelf, so this stays a grid ===== */}
       <section>
         <SectionHead
-          
+          title="Browse academix"
           subtitle="What are you studying today?"
           action={<SeeMore onClick={() => navigate("/search")} />}
-        /> {/*title="Browse Academix"*/}
+        />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((c, i) => (
             <motion.button
@@ -313,10 +313,10 @@ export default function HomePage() {
       ) : forYou.length > 0 && (
         <section>
           <SectionHead
+            title="For you"
             subtitle={
               user?.course ? `Most saved in ${user.course}` : "Most saved across campus"
             }
-            
             action={
               <SeeMore
                 onClick={() => navigate("/search?sort=most-saved")}
@@ -324,7 +324,7 @@ export default function HomePage() {
                 More
               </SeeMore>
             }
-          /> {/*rounded-[9px_9px_5px_5px]*/}
+          />
           <DocRail label="Documents most saved in your courses">
             {forYou.map((doc) => (
               <DocumentCard key={doc._id} doc={doc} variant="cover" />
@@ -342,6 +342,7 @@ export default function HomePage() {
       ) : trending.length > 0 && (
         <section>
           <SectionHead
+            title="Trending this week"
             subtitle="Trending this week"
             action={
               <SeeMore onClick={() => navigate("/search?sort=popular")}>
@@ -360,12 +361,12 @@ export default function HomePage() {
       {/* ===== New this week / Fresh from the hub ===== */}
       <section>
         <SectionHead
-          
+          title="New this week"
           subtitle={`The latest uploads : ${
             myCourseNew.length > 0 ? ` ${myCourseNew.length} in your course` : ""
           }.`}
           action={<SeeMore onClick={() => navigate("/search?sort=recent")} />}
-        /> {/*title="New this week"*/}
+        />
         {!recent ? (
           <ShelfSkeleton />
         ) : recent.length === 0 ? (
