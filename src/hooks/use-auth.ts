@@ -15,6 +15,7 @@ export function useAuth() {
   const user = useQuery(api.users.currentUser);
   const { signIn, signOut } = useAuthActions();
   const online = useOnline();
+  const isGuestSession = user?.isGuest === true;
 
   // Remember the signed-in user on this device so an offline boot can
   // restore the session without waiting on the (unreachable) backend.

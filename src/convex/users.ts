@@ -87,19 +87,34 @@ export const ensureSetup = mutation({
         badge: (user.badge as (typeof BADGES)[number]) ?? "student",
         isApproved: user.isApproved ?? settings!.autoApproveUsers,
         lastActiveAt: Date.now(),
+        isGuest: !user.email,
       });
       await logActivity(ctx, {
         type: "signup",
         userId: user._id,
         meta: user.email ?? "guest",
       });
-    } else {
-      await ctx.db.patch(user._id, { lastActiveAt: Date.now() });
+      return await ctx.db.get(user._id);
     }
+    await ctx.db.patch(user._id, { lastActiveAt: Date.now() });
 
-    return { role: (await ctx.db.get(user._id))?.role ?? null };
+    return await ctx.db.get(user._id);
   },
 });
+
+/**
+ * Returns true when the given user is a guest-session user (no real email
+ * account, restricted from paid gates until they sign in normally).
+ */
+export const getIsGuest = query({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }) => {
+    const row = await ctx.db.get(userId);
+    if (!row) return false;
+    return row.isGuest === true;
+  },
+});
+
 
 /**
  * Updates the member's public profile: name, course, registration number,
@@ -225,6 +240,7 @@ export const getPublicProfile = query({
       course: user.course,
       yearOfStudy: user.yearOfStudy,
       role: user.role,
+      isGuest: user.isGuest ?? false,
       uploads: docsCount.length,
       saved: savesCount.length,
     };

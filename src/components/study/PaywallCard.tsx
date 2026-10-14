@@ -14,12 +14,27 @@ interface PaywallCardProps {
   phone: string | null;
   status: "none" | "pending" | "paid";
   onRequest: () => Promise<void>;
+  isGuest: boolean;
 }
 
-export function PaywallCard({ amount, month, phone, status, onRequest }: PaywallCardProps) {
+export function PaywallCard({
+  amount,
+  month,
+  phone,
+  status,
+  onRequest,
+  isGuest,
+}: PaywallCardProps) {
   const [busy, setBusy] = useState(false);
 
   const handleRequest = async () => {
+    if (isGuest) {
+      toast.warning("Guest users are restricted for this service", {
+        description: "Sign in to proceed.",
+      });
+      return;
+    }
+
     setBusy(true);
     try {
       await onRequest();
