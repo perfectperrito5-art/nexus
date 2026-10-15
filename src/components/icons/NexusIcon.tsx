@@ -37,6 +37,7 @@ import chevronRightIcon from "@iconify-icons/heroicons/chevron-right";
 import galaSearchIcon from "@iconify-icons/gala/search";
 import fluentDocSearchIcon from "@iconify-icons/fluent/document-search-16-filled";
 import fluentQuestionMarkIcon from "@iconify-icons/fluent/document-question-mark-24-filled";
+import bookQuestionMarkIcon from "@iconify-icons/line-md/book-question-twotone";
 import notesUploadIcon from "@iconify-icons/streamline-ultimate/notes-upload";
 import papersIcon from "@iconify-icons/game-icons/papers";
 import bellIcon from "@iconify-icons/iconoir/bell-notification";
@@ -76,6 +77,7 @@ export type NexusIconName =
   | "notes"
   | "book"
   | "question-bank"
+  | "questions"
   | "literature"
   | "shield"
   | "clock"
@@ -110,6 +112,7 @@ const REGISTRY: Record<NexusIconName, { icon: IconData; ink: Ink }> = {
   notes:           { icon: notesPaperIcon,      ink: [0.001, 0.001, 23.999, 23.999] },
   book:            { icon: bookOpenIcon,        ink: [2.25, 3.0, 19.5, 18.042] },
   "question-bank": { icon: fluentQuestionMarkIcon, ink: [1.0, 2.0, 19.0, 21.0] },
+  "questions": { icon: bookQuestionMarkIcon, ink: [2.0, 2.0, 18.0, 20.0] },
   literature:      { icon: colorPaletteIcon,    ink: [1.998, 1.998, 32.006, 32.006] },
   shield:          { icon: shieldCheckIcon,    ink: [2.25, 1.964, 19.5, 20.158] },
   clock:           { icon: clockIcon,           ink: [2.25, 2.25, 19.5, 19.5] },

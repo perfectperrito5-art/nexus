@@ -134,6 +134,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-b border-border px-6 py-8 sm:px-8">
         <div className="ruled pointer-events-none absolute inset-0 opacity-60" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between pl-2 sm:pl-3">
+
           <div className="max-w-xl">
             <p className="annotation text-xl text-muted-foreground">{greeting} 👋</p>
             <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
@@ -169,9 +170,9 @@ export default function HomePage() {
               onSubmit={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)}
               className="w-full md:w-80"
             />
-            <Button variant="outline" onClick={() => navigate("/upload")}>
-              <Sparkle className="mr-2 size-4" />
-              Upload a file
+            <Button variant="outline" onClick={() => navigate("/question-banks")}>
+              <NexusIcon name="question-bank" className="mr-2" />
+              Question banks
             </Button>
           </div>
         </div>
@@ -196,13 +197,11 @@ export default function HomePage() {
             <Sparkle className="size-3.5" /> This week in your courses
           </p>
           <h2 className="mt-1.5 font-serif text-xl font-bold tracking-tight">
-            {myCourseNew.length > 0
-              ? `${newThisWeek.length} new materials hit Academix : ${myCourseNew.length} for ${user?.course}.`
-              : `${newThisWeek.length} new materials landed in Academix this week.`}
+            You have {newThisWeek.length} new materials in Academics this week.
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            {myCourseNew.length > 0
-              ? `Start with “${myCourseNew[0].title}” : fresh for your course, readable online, savable offline.`
+            {newThisWeek.length > 0
+              ? `Start with “${myCourseNew[0]?.title ?? 'a recent upload'}” — fresh for your course, readable online and savable offline.`
               : "Browse what's fresh below : past papers, notes and books uploaded by fellow members."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -273,9 +272,9 @@ export default function HomePage() {
       <section>
         <SectionHead
           title="Studying today?"
-          
+          subtitle="What do you want to revise?"
           action={<SeeMore onClick={() => navigate("/search")} />}
-        />{/*subtitle="What are you studying today?"*/}
+        />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((c, i) => (
             <motion.button
@@ -296,8 +295,7 @@ export default function HomePage() {
               >
                 <NexusIcon name={c.nexusIcon} size={28} />
               </span>
-              <span className="font-serif text-base font-semibold leading-tight">{c.label}</span>
-              <span className="text-xs text-muted-foreground">{c.hint}</span>
+              <span className="font-serif text-base font-semibold leading-tight">{c.label}</span>              <span className="text-xs text-muted-foreground">{c.hint}</span>
             </motion.button>
           ))}
         </div>
@@ -311,8 +309,7 @@ export default function HomePage() {
         </section>
       ) : forYou.length > 0 && (
         <section>
-          <SectionHead
-            title="Most saved"
+          <SectionHead title="Most saved"
             
             action={
               <SeeMore
@@ -399,11 +396,11 @@ export default function HomePage() {
             </div>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Poetry, quotations, novels and stories : the creative wing of Nexus.
-              It&apos;s being designed right now, so for v1 all your study energy
-              lives in Academix.
+              It's being designed right now, so for v1 all your study energy
+              lives in Academics.
             </p>
-          </div>
-          <Button variant="outline" onClick={() => navigate("/literature")}>
+          </div>              <Button variant="outline" onClick={() => navigate("/literature")}>
+              <Feather className="mr-2 size-4" weight="duotone" />
             See the preview
           </Button>
         </div>

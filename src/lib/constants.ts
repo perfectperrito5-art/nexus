@@ -54,7 +54,7 @@ export const CATEGORIES: {
   hint: string;
   icon: LucideIcon;
   /** Custom Nexus glyph — preferred wherever <NexusIcon> can render. */
-  nexusIcon: NexusIconName;
+  nexusIcon: string;
   color: string;
 }[] = [
   {
@@ -83,22 +83,24 @@ export const CATEGORIES: {
   },
   {
     value: "question-bank",
-    label: "Question Bank",
-    hint: "Questions & Answers",
+    label: "Question Banks",
+    hint: "Questions & answers",
     icon: FileText,
-    nexusIcon: "file",
+    nexusIcon: "questions",
     color: "#7a3e6d",
   },
 ];
 
-export function categoryMeta(value: string): Omit<(typeof CATEGORIES)[number], "value" | "hint"> & { label: string } {
+export function categoryMeta(value: string) {
   const found = CATEGORIES.find((c) => c.value === value);
-  return (
-    found ?? {
-      ...CATEGORIES[3],
-      label: "File",
-    }
-  );
+  return found ?? {
+    value: "question-bank",
+    label: "Question Bank",
+    hint: "Questions & answers",
+    icon: FileText,
+    nexusIcon: "questions",
+    color: "#7a3e6d",
+  };
 }
 
 /** Short, display-friendly label for a document's kind: Past Papers, Reference
