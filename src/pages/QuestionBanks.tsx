@@ -121,11 +121,11 @@ export default function QuestionBanks() {
           <p className="annotation text-xl text-muted-foreground">
             Become the lecturer your course needs
           </p>
-          <h1 className="font-serif text-3xl font-bold tracking-tight">Question banks</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+          <h1 className="font-serif text-3xl font-bold tracking-tight">Question banks</h1><br/>
+          {/*<p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
             Revision papers written by fellow students and lecturers : multiple
             choice, true/false, fill-in-the-blank, short answers and essays.
-          </p>
+          </p>*/}
         </div>
         <Button onClick={() => navigate("/bank/new")}>
           <Plus className="mr-2 size-4" /> Create a question bank
