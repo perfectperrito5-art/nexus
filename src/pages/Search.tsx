@@ -141,7 +141,7 @@ export default function SearchPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <p className="annotation text-xl text-muted-foreground">Academix</p>
+        <p className="annotation text-xl text-muted-foreground">Academics</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Search the hub</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           

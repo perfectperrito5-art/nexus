@@ -479,7 +479,7 @@ export default function Upload() {
                   </>
                 ) : (
                   <>
-                    <FileArrowUp className="mr-2 size-4" /> Publish to Academix
+                    <FileArrowUp className="mr-2 size-4" /> Publish to Academics
                   </>
                 )}
               </Button>
@@ -581,7 +581,7 @@ function StatusChip({ status, rejectReason }: { status: string; rejectReason?: s
   if (status === "approved") {
     return (
       <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-        Live in Academix
+        Live in Academics
       </Badge>
     );
   }

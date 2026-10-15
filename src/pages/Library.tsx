@@ -123,7 +123,7 @@ export default function LibraryPage() {
           <EmptyHeader>
             <EmptyTitle>Your shelf is empty</EmptyTitle>
             <EmptyDescription>
-              All your Academix live here : ready to be learnt.
+              All your Academics live here : ready to be learnt.
             </EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => navigate("/search")}>

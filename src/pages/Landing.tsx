@@ -22,7 +22,7 @@ const fadeUp = {
 };
 
 const NAV = [
-  { href: "#academix", label: "Academix" },
+  { href: "#academics", label: "Academics" },
   { href: "#literature", label: "Literature Hub" },
   { href: "#how", label: "How it works" },
 ];
@@ -227,7 +227,7 @@ export default function Landing() {
 
           <div className="grid gap-10 pt-10 md:grid-cols-2 md:divide-x md:divide-border">
             <motion.div
-              id="academix"
+              id="academics"
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -242,7 +242,7 @@ export default function Landing() {
                   Live · v1
                 </span>
               </div>
-              <h3 className="mt-5 font-serif text-2xl font-bold">Academix</h3>
+              <h3 className="mt-5 font-serif text-2xl font-bold">Academics</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Past papers, lecture notes and reference books for KIUT · read
                 in your browser, saved offline.
@@ -269,7 +269,7 @@ export default function Landing() {
                 onClick={() => navigate(isAuthenticated ? "/home" : "/auth")}
                 className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary"
               >
-                Explore Academix
+                Explore Academics
                 <NexusIcon
                   name="arrow-right"
                   size={14}
@@ -472,11 +472,11 @@ export default function Landing() {
             </p>
           </div>
 
-          {/* Three columns: Academix · Coming in v2 · The club */}
+          {/* Three columns: Academics · Coming in v2 · The club */}
           <div className="grid gap-8 py-10 sm:grid-cols-3">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-                Academix — study
+                Academics — study
               </p>
               <ul className="mt-4 space-y-2.5 text-sm font-medium text-foreground">
                 <li>Past papers</li>
@@ -632,7 +632,7 @@ function Bar({ className }: { className?: string }) {
   return <span className={cn("block h-2 rounded-full bg-foreground/15", className)} />;
 }
 
-function ScreenAcademix() {
+function ScreenAcademics() {
   const rows = [
     { w: "w-40", meta: "w-20", tint: CATEGORIES[0].color },
     { w: "w-32", meta: "w-16", tint: null },
@@ -730,7 +730,7 @@ function ScreenOffline() {
 }
 
 const HERO_SCREENS = [
-  { id: "academix", node: <ScreenAcademix /> },
+  { id: "academics", node: <ScreenAcademics /> },
   { id: "reader", node: <ScreenReader /> },
   { id: "offline", node: <ScreenOffline /> },
 ];

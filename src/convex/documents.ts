@@ -185,7 +185,7 @@ export const createDocument = mutation({
       await notifyUser(ctx, {
         userId: user._id,
         kind: "approval",
-        title: "Your upload is live in Academix",
+        title: "Your upload is live in Academics",
         body: title,
         link: `/doc/${id}`,
       });
@@ -277,7 +277,7 @@ export const recordView = mutation({
 const SORT_OPTIONS = ["recent", "popular", "most-saved"] as const;
 
 /**
- * Browse/search Academix. Only approved documents are visible to members.
+ * Browse/search Academics. Only approved documents are visible to members.
  */
 export const listDocuments = query({
   args: {
@@ -670,7 +670,7 @@ export const reviewDocument = mutation({
         await notifyUser(ctx, {
           userId: uploader._id,
           kind: "approval",
-          title: "Your upload is live in Academix",
+          title: "Your upload is live in Academics",
           body: doc.title,
           link: `/doc/${doc._id}`,
         });

@@ -21,7 +21,7 @@ export const BADGES = ["student", "cr", "lecturer", "alumni", "custom"] as const
 export const badgeValidator = v.union(...BADGES.map((b) => v.literal(b)));
 export type Badge = Infer<typeof badgeValidator>;
 
-// Document categories (Academix side of Nexus).
+// Document categories (Academics side of Nexus).
 export const DOC_CATEGORIES = [
   "past-paper",
   "reference-book",
@@ -227,7 +227,7 @@ const schema = defineSchema(
 
     /* ================================================================
      * Admin-managed course catalogue. Courses are the canonical spine of
-     * Academix; documents and question banks reference them by name (a
+     * Academics; documents and question banks reference them by name (a
      * flexible string), so new programmes can appear organically — but the
      * admin keeps the official list tidy here.
      * ================================================================ */

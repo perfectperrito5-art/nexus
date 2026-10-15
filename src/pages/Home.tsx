@@ -170,7 +170,7 @@ export default function HomePage() {
               onSubmit={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)}
               className="w-full md:w-80"
             />
-            <Button variant="outline" onClick={() => navigate("/question-banks")}>
+            <Button variant="outline" onClick={() => navigate("/banks")}>
               <NexusIcon name="question-bank" className="mr-2" />
               Question banks
             </Button>
@@ -282,7 +282,13 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              onClick={() => navigate(`/search?category=${c.value}`)}
+              onClick={() =>
+                navigate(
+                  c.value === "question-bank"
+                    ? "/banks"
+                    : `/search?category=${c.value}`,
+                )
+              }
               className="group flex flex-col items-start gap-2 p-4 text-left transition-colors hover:bg-muted/40"
               style={{
                 borderRadius: "var(--arch-sm)",

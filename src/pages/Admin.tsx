@@ -832,7 +832,7 @@ function CoursesTab() {
       <SectionHeading
         icon={<Stack className="size-5" />}
         title="Courses & flexible tags"
-        sub="Courses are the official spine of Academix : add the programmes the campus actually runs. Tag (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
+        sub="Courses are the official spine of Academics : add the programmes the campus actually runs. Tag (course / module / year) stay flexible: members type them freely, and you can promote the good ones to canonical so they surface first."
       />
 
       <Card className="paper-card shadow-none">

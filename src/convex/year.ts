@@ -1,7 +1,7 @@
 /**
  * Study-year resolution.
  *
- * Academix shelves are scoped by year of study, so a document needs a year.
+ * Academics shelves are scoped by year of study, so a document needs a year.
  * Resolution runs strongest-evidence-first; this order is the contract:
  *
  *   1. `yearOfStudy` chosen at upload time — the member said so outright.

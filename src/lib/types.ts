@@ -11,7 +11,7 @@ export interface DocumentRow {
   _creationTime: number;
   title: string;
   description: string;
-  category: "past-paper" | "reference-book" | "lecture-notes" | "other";
+  category: "past-paper" | "reference-book" | "lecture-notes" | "question-bank";
   course: string;
   courseIds?: string[];
   fileName: string;

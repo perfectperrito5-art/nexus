@@ -54,7 +54,7 @@ export const CATEGORIES: {
   hint: string;
   icon: LucideIcon;
   /** Custom Nexus glyph — preferred wherever <NexusIcon> can render. */
-  nexusIcon: string;
+  nexusIcon: NexusIconName;
   color: string;
 }[] = [
   {

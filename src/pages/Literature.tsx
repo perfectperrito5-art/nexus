@@ -37,7 +37,7 @@ export default function Literature() {
             Where words take flight
           </h2>
           <p className="text-sm leading-7 text-muted-foreground">
-            Nexus v1 is all about <span className="font-semibold text-foreground">Academix</span> :             the study side. In v2, the same hub grows a second wing for poetry,
+            Nexus v1 is all about <span className="font-semibold text-foreground">Academics</span> :             the study side. In v2, the same hub grows a second wing for poetry,
             quotations, short stories and novels, written and shared by KIUT
             students.
           </p>
@@ -59,7 +59,7 @@ export default function Literature() {
             offline reading, new world.
           </p>
           <Button onClick={() => navigate("/home")} className="mt-4">
-            <ArrowLeft className="mr-2 size-4" /> Back to Academix
+            <ArrowLeft className="mr-2 size-4" /> Back to Academics
           </Button>
         </div>
       </section>
