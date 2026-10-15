@@ -98,73 +98,155 @@ export function AppShell({ children }: { children?: ReactNode }) {
   // Content-only zoom: pinch (trackpad/tablet) or Ctrl+scroll over the
   // content column scales just the content — the sidebar, the bell/theme
   // cluster and the mobile bars never move. No visible control: the
-  // gesture itself is the feature. Double-tap the content resets to 100%.
+  // gesture itself is the feature. Double-tap / double-click bare content
+  // resets to 100%.
   const [contentZoom, setContentZoom] = useState(1);
+  const contentZoomRef = useRef(contentZoom);
+  useEffect(() => {
+    contentZoomRef.current = contentZoom;
+  }, [contentZoom]);
+
+  const zoomPendingRef = useRef<number | null>(null);
+  const zoomScheduledRef = useRef(false);
+
+  // Apply the latest pending zoom value on the next animation frame.
+  // This avoids React re-render churn for every raw gesture event while
+  // still keeping the content directly coupled to the user's fingers.
+  const scheduleZoomApply = () => {
+    if (!zoomScheduledRef.current) {
+      zoomScheduledRef.current = true;
+      requestAnimationFrame(() => {
+        zoomScheduledRef.current = false;
+        const next = zoomPendingRef.current;
+        if (next !== null) {
+          zoomPendingRef.current = null;
+          setContentZoom(Math.min(2, Math.max(0.75, next)));
+        }
+      });
+    }
+  };
+
+  const commitZoom = (next: number) => {
+    zoomPendingRef.current = next;
+    scheduleZoomApply();
+  };
+
+  const resetZoom = () => {
+    commitZoom(1);
+  };
+
+  // Desktop: Ctrl+scroll over the content column.
+  // Proportional to the gesture, not a fixed step per wheel event.
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches === false) return;
-    const clamp = (z: number) => Math.min(2, Math.max(0.75, Math.round(z * 100) / 100));
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       // Only the content column zooms — over the sidebar the browser's
       // native page zoom still applies.
       if (!contentRef.current?.contains(e.target as Node)) return;
       e.preventDefault();
-      setContentZoom((z) => clamp(z * (e.deltaY < 0 ? 1.05 : 1 / 1.05)));
+      const sensitivity = 0.0018;
+      const factor = Math.exp(-e.deltaY * sensitivity);
+      commitZoom(contentZoomRef.current * factor);
     };
     document.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       document.removeEventListener("wheel", onWheel);
     };
   }, []);
+
+  // Mobile: pinch-to-zoom and double-tap reset.
   const contentRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
-    let dist = 0;
+
+    // Mobile double-tap detection for a reliable reset on touch devices.
+    // `onDoubleClick` is mouse-oriented and is not a dependable proxy for a
+    // touch double-tap across browsers, so we detect the gesture directly.
+    type Tap = { time: number; x: number; y: number } | null;
+    let firstTap: Tap = null;
+    const DOUBLE_TAP_MS = 280;
+    const DOUBLE_TAP_PX = 32;
+
+    const isInteractive = (node: EventTarget | null) => {
+      const t = node as HTMLElement | null;
+      if (!t) return false;
+      if (t.closest("button, a, input, textarea, select, [role=button]")) return true;
+      // Any reader that owns its own zoom handles gestures itself.
+      if (t.closest(".nexus-pdf-host, .nexus-reader-root")) return true;
+      return false;
+    };
+
     const onTouchStart = (e: TouchEvent) => {
-      // The PDF reader manages its own pinch — never double-zoom there.
       const t = e.target as HTMLElement;
-      // Any reader that owns its zoom handles the pinch itself. Text and Word
-      // documents only started doing so once they grew real zoom support —
-      // before that this guard let a page-level pinch fight them.
-      if (t.closest(".nexus-pdf-host, .nexus-reader-root")) {
-        dist = 0;
+      if (isInteractive(t)) {
+        firstTap = null;
         return;
       }
       if (e.touches.length === 2) {
-        const [a, b] = [e.touches[0], e.touches[1]];
-        dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        // Pinch-to-zoom; don't mistake a later single-finger nuance for a
+        // double-tap reset while the fingers are still down.
+        firstTap = null;
+        return;
+      }
+      if (e.touches.length === 1) {
+        const p = e.touches[0];
+        const now = performance.now();
+        if (
+          firstTap !== null &&
+          now - firstTap.time <= DOUBLE_TAP_MS &&
+          Math.hypot(p.clientX - firstTap.x, p.clientY - firstTap.y) <=
+            DOUBLE_TAP_PX
+        ) {
+          resetZoom();
+          firstTap = null;
+          return;
+        }
+        firstTap = { time: now, x: p.clientX, y: p.clientY };
       }
     };
+
+    let pinchStart: { dist: number; zoom: number } | null = null;
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length !== 2 || !dist) return;
-      e.preventDefault();
-      const [a, b] = [e.touches[0], e.touches[1]];
-      const next = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      setContentZoom((z) => Math.min(2, Math.max(0.75, Math.round(z * (next / dist) * 100) / 100)));
-      dist = next;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const [a, b] = [e.touches[0], e.touches[1]];
+        const dist = Math.hypot(
+          a.clientX - b.clientX,
+          a.clientY - b.clientY,
+        );
+        if (pinchStart === null) {
+          pinchStart = { dist, zoom: contentZoomRef.current };
+        }
+        const ratio = dist / pinchStart.dist;
+        commitZoom(pinchStart.zoom * ratio);
+      } else if (pinchStart !== null) {
+        pinchStart = null;
+      }
     };
     const onTouchEnd = () => {
-      dist = 0;
+      firstTap = null;
+      pinchStart = null;
     };
-    el.addEventListener("touchstart", onTouchStart, { passive: false });
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchmove", onTouchMove, { passive: false });
     el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
     return () => {
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
     };
   }, []);
-  const resetZoom = () => {
-    setContentZoom(1);
-  };
 
   // Zoom is a gesture over one page, not a preference. Without this a member
   // who pinch-zooms Search lands on Home still zoomed with no visible control
   // to undo it, and the layout stays in whatever reflow that scale caused.
   useEffect(() => {
-    setContentZoom(1);
+    resetZoom();
   }, [location.pathname]);
 
   useEffect(() => {
@@ -314,12 +396,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <div
         ref={contentRef}
         onDoubleClick={(e) => {
-          // Reset to 100% when double-clicking bare backdrop — never steal a
-          // double-click meant for content like cards or the PDF reader.
+          // Desktop reset. Keep the same eligible-content rules as the mobile
+          // double-tap path so interactive elements and readers are not hijacked.
           const t = e.target as HTMLElement;
-          if (!t.closest("button, a, input, textarea, select, [role=button]")) {
-            resetZoom();
-          }
+          if (t.closest("button, a, input, textarea, select, [role=button]")) return;
+          if (t.closest(".nexus-pdf-host, .nexus-reader-root")) return;
+          resetZoom();
         }}
         className={cn(
           "transition-[padding] duration-200 ease-out",
