@@ -176,7 +176,7 @@ export function AppSidebar({
       {/* Nav */}
       <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 py-4">
         <GroupLabel expanded={expanded} dense>
-          Academix
+          Academics
         </GroupLabel>
         {STUDY.map((item) => (
           <RailLink key={item.to} item={item} expanded={expanded} active={isActive(item.to)} />

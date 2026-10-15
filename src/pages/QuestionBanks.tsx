@@ -255,7 +255,7 @@ export default function QuestionBanks() {
                     navigate(`/bank/${bank._id}`);
                   }
                 }}
-                className="paper-card group relative flex cursor-pointer flex-col gap-3 p-4 text-left transition-transform hover:-translate-y-0.5"
+                className="paper-card group relative flex cursor-pointer flex-col max-w-65 gap-3 p-4 text-left transition-transform hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
@@ -283,10 +283,10 @@ export default function QuestionBanks() {
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
-                    <CheckCircle className="size-3" /> {bank.questionCount} questions
+                    {/*<CheckCircle className="size-3" />*/} {bank.questionCount} questions
                   </span>
                   <span className="flex items-center gap-1">
-                    <BookmarkSimple className="size-3" /> {bank.saveCount}
+                    {/*<BookmarkSimple className="size-3" />*/} {bank.saveCount} Saved
                   </span>
                   {offline && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -309,12 +309,12 @@ export default function QuestionBanks() {
         </div>
       )}
 
-      {banks !== undefined && banks.length > 0 && (
+      {/*{banks !== undefined && banks.length > 0 && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           Tip: open a bank to save it for offline : quiz yourself anytime, even
           with zero data.
         </p>
-      )}
+      )}*/}
     </div>
   );
 }

@@ -32,7 +32,7 @@ export const COURSES = [
   "BSc Education",
   "Bachelor of Medicine (MBChB)",
   "LLB Law",
-  "Diploma in IT",
+  "Dip Information Technology",
   "Other",
 ] as const;
 
@@ -46,7 +46,7 @@ export const YEARS_OF_STUDY = [
   "Staff",
 ] as const;
 
-export type DocCategory = "past-paper" | "reference-book" | "lecture-notes" | "other";
+export type DocCategory = "past-paper" | "reference-book" | "lecture-notes" | "question-bank";
 
 export const CATEGORIES: {
   value: DocCategory;
@@ -82,9 +82,9 @@ export const CATEGORIES: {
     color: "#3f6f8f",
   },
   {
-    value: "other",
-    label: "Other",
-    hint: "Anything academic",
+    value: "question-bank",
+    label: "Question Bank",
+    hint: "Questions & Answers",
     icon: FileText,
     nexusIcon: "file",
     color: "#7a3e6d",
@@ -107,29 +107,31 @@ export function fileKindLabel(value: string) {
   return (
     CATEGORIES.find((c) => c.value === value)?.label ?? "Other"
   );
-}export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
+}
+
+export type BadgeKind = "student" | "cr" | "lecturer" | "alumni" | "custom";
 
 export const BADGE_META: Record<
   BadgeKind,
   { label: string; icon: LucideIcon; chip: string; dot: string }
 > = {
   student: {
-    label: "STUDENT",
+    label: "Student",
     icon: GraduationCap,
     chip: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
     dot: "#38bdf8",
-  },
-  lecturer: {
-    label: "Lecturer",
-    icon: BookOpen,
-    chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-    dot: "#10b981",
   },
   cr: {
     label: "CR",
     icon: Star,
     chip: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
     dot: "#f59e0b",
+  },
+  lecturer: {
+    label: "Lecturer",
+    icon: BookOpen,
+    chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+    dot: "#10b981",
   },
   alumni: {
     label: "Alumni",

@@ -26,7 +26,7 @@ export const DOC_CATEGORIES = [
   "past-paper",
   "reference-book",
   "lecture-notes",
-  "other",
+  "question-bank",
 ] as const;
 export const docCategoryValidator = v.union(
   ...DOC_CATEGORIES.map((c) => v.literal(c)),
