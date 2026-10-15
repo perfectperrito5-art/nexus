@@ -86,10 +86,10 @@ export const CATEGORIES: {
     label: "Question Banks",
     hint: "Questions & answers",
     icon: FileText,
-    nexusIcon: "questions",
+    nexusIcon: "question-bank",
     color: "#7a3e6d",
   },
-];
+];{/*<NexusIcon name="question-bank" className="mr-2" />*/}
 
 export function categoryMeta(value: string) {
   const found = CATEGORIES.find((c) => c.value === value);

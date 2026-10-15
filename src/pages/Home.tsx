@@ -137,7 +137,15 @@ export default function HomePage() {
 
           <div className="max-w-xl">
             <p className="annotation text-xl text-muted-foreground">{greeting} 👋</p>
-            <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
+            <h1 className="mt-1 font-serif text-[clamp(2.25rem,5vw,3.5rem)] font-bold tracking-tight leading-tight">
+             {user?.name ? (
+                <>
+                  Welcome back, <span className="text-primary">{user.name}</span>
+                </>
+              ) : (
+                "Welcome to Nexus"
+              )}
+            </h1>{/*<h1 className="mt-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl">
               {user?.name ? (
                 <>
                   Welcome back, <span className="text-primary">{user.name}</span>
@@ -145,11 +153,11 @@ export default function HomePage() {
               ) : (
                 "Welcome to Nexus"
               )}
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            </h1>*/}
+            {/*<p className="mt-2 text-sm leading-6 text-muted-foreground">
               The KIUT study hub by the Digital Club
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            </p>*/}
+            <div className="mt-4 flex py-2 flex-wrap items-center gap-2">
               <BadgeChip badge={user?.badge} customBadge={user?.customBadge} role={user?.role} />
               {user?.course && (
                 <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -171,7 +179,7 @@ export default function HomePage() {
               className="w-full md:w-80"
             />
             <Button variant="outline" onClick={() => navigate("/banks")}>
-              <NexusIcon name="question-bank" className="mr-2" />
+              {/*<NexusIcon name="question-bank" className="mr-2" />*/}
               Question banks
             </Button>
           </div>
@@ -272,7 +280,7 @@ export default function HomePage() {
       <section>
         <SectionHead
           title="Studying today?"
-          subtitle="What do you want to revise?"
+          subtitle=""
           action={<SeeMore onClick={() => navigate("/search")} />}
         />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
