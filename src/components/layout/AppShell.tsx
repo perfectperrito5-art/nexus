@@ -344,7 +344,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           While the page is scrolling the cluster gently fades back (the
           user's eyes are moving : chrome steps aside), then eases back to
           full visibility ~600ms after scrolling stops. Interaction-only,
-          never looping. */}
+          never looping. */} 
       <div
         aria-hidden={clusterDim}
         className={cn(
@@ -352,17 +352,17 @@ export function AppShell({ children }: { children?: ReactNode }) {
           clusterDim && "nexus-cluster-dimmed",
         )}
       >
-        <NotificationBell size={26} />
-        <ThemeSwitcher triggerClassName="arch-sm size-12 bg-transparent shadow-none hover:bg-sidebar-accent/50 focus-visible:bg-transparent" />
+        <NotificationBell size={26}/>
+        <ThemeSwitcher triggerClassName="arch-sm size-9 bg-transparent shadow-none hover:bg-sidebar-accent/50 focus-visible:bg-transparent" />
       </div>
 
       {/* ===== Mobile top bar ===== */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
         <BrandLockup />
         <div className="flex items-center gap-1">
-          <BanksButton />
-          <ThemeSwitcher />
-          <NotificationBell />
+          <BanksButton size={26} />
+          <ThemeSwitcher triggerClassName="arch-sm size-9"/>
+          <NotificationBell/>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="relative">
@@ -416,15 +416,15 @@ export function AppShell({ children }: { children?: ReactNode }) {
         )}
         <main
           style={{ zoom: contentZoom }}
-          className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:pb-12 xl:max-w-7xl"
+          className="mx-auto w-full max-w-7xl px-2 pb-24 pt-6 sm:px-6 lg:pb-12 2xl:max-w-screen-2xl"
         >
           {children ?? <Outlet />}
         </main>
       </div>
 
       {/* ===== Mobile bottom nav ===== */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-around">
+      <nav className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex w-full max-w-md items-stretch justify-around">
           {NAV.map((item) => {
             const active =
               item.to === "/home"
@@ -436,13 +436,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors",
+                    "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] leading-tight font-medium transition-colors",
                     isActive ? "text-primary" : "text-muted-foreground",
-                  )
+                    )
                 }
               >
-                <span className="nexus-ico-host flex items-center justify-center">
-                  <NexusIcon name={item.icon} size={25} active={active} />
+                <span className="nexus-ico-host flex shrink-0 items-center justify-center">
+                  <NexusIcon name={item.icon} size={29.5} active={active} />
                 </span>
                 {item.label.replace("My ", "")}
               </NavLink>
@@ -476,7 +476,7 @@ function BanksButton({ size = 22 }: { size?: number }) {
 }
 
 /** BellSimple + PWA app badge: unread notifications for the signed-in member. */
-function NotificationBell({ size = 22 }: { size?: number }) {
+function NotificationBell({ size = 25 }: { size?: number }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const notifications = useQuery(api.notifications.myNotifications, { limit: 20 });
