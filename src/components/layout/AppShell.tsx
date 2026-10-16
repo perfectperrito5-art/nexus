@@ -226,7 +226,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
       }
     };
     const onTouchEnd = () => {
-      firstTap = null;
+      // Keep the first tap until the next touchstart so the second tap can
+      // actually be compared against it; a timer window expires it naturally.
       pinchStart = null;
     };
 
