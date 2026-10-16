@@ -11,7 +11,7 @@ import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import kiutMark from "@/assets/kiut-mark.svg";
 import clubMark from "@/assets/digital-club-mark.svg";
@@ -91,11 +91,104 @@ export default function Landing() {
 
   const [scrolled, setScrolled] = useState(false);
 
+  // Match AppShell's content-only zoom: 75%–200%, with Ctrl+wheel on desktop
+  // and pinch-to-zoom on touch devices. The sticky landing header stays fixed
+  // at its natural size while the page content scales below it.
+  const [landingZoom, setLandingZoom] = useState(1);
+  const landingZoomRef = useRef(1);
+  const landingContentRef = useRef<HTMLDivElement | null>(null);
+
+  const applyLandingZoom = (next: number) => {
+    const bounded = Math.min(2, Math.max(0.75, next));
+    landingZoomRef.current = bounded;
+    setLandingZoom(bounded);
+  };
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey || !landingContentRef.current?.contains(e.target as Node)) return;
+      e.preventDefault();
+      applyLandingZoom(landingZoomRef.current * Math.exp(-e.deltaY * 0.0018));
+    };
+    document.addEventListener("wheel", onWheel, { passive: false });
+    return () => document.removeEventListener("wheel", onWheel);
+  }, []);
+
+  useEffect(() => {
+    const el = landingContentRef.current;
+    if (!el) return;
+
+    let pinchStart: { distance: number; zoom: number } | null = null;
+    let touchStart: { time: number; x: number; y: number; target: EventTarget | null } | null = null;
+    let lastTap: { time: number; x: number; y: number } | null = null;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const [a, b] = [e.touches[0], e.touches[1]];
+        pinchStart = {
+          distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+          zoom: landingZoomRef.current,
+        };
+        touchStart = null;
+        lastTap = null;
+      } else if (e.touches.length === 1) {
+        const p = e.touches[0];
+        touchStart = { time: performance.now(), x: p.clientX, y: p.clientY, target: e.target };
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2) {
+        if (pinchStart) pinchStart = null;
+        return;
+      }
+      e.preventDefault();
+      const [a, b] = [e.touches[0], e.touches[1]];
+      const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (!pinchStart) {
+        pinchStart = { distance, zoom: landingZoomRef.current };
+      } else if (pinchStart.distance > 0) {
+        applyLandingZoom(pinchStart.zoom * (distance / pinchStart.distance));
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (pinchStart && e.touches.length < 2) pinchStart = null;
+      if (!touchStart || e.changedTouches.length !== 1) return;
+      const elapsed = performance.now() - touchStart.time;
+      const p = e.changedTouches[0];
+      const moved = Math.hypot(p.clientX - touchStart.x, p.clientY - touchStart.y);
+      const target = touchStart.target as HTMLElement | null;
+      const interactive = !!target?.closest("button, a, input, textarea, select, [role=button], .nexus-pdf-host, .nexus-reader-root");
+      if (elapsed <= 250 && moved <= 14 && !interactive) {
+        const now = performance.now();
+        if (lastTap && now - lastTap.time <= 280 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) <= 32) {
+          applyLandingZoom(1);
+          lastTap = null;
+        } else {
+          lastTap = { time: now, x: p.clientX, y: p.clientY };
+        }
+      }
+      touchStart = null;
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
   }, []);
 
   return (
@@ -142,6 +235,15 @@ export default function Landing() {
         </div>
       </header>
 
+      <div
+        ref={landingContentRef}
+        style={{ zoom: landingZoom, touchAction: "pan-y" }}
+        onDoubleClick={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest("button, a, input, textarea, select, [role=button], .nexus-pdf-host, .nexus-reader-root")) return;
+          applyLandingZoom(1);
+        }}
+      >
       {/* ===== Hero : one full-bleed ruled sheet, text left / media right ===== */}
       <section className="relative border-b border-border">
         {/* Ruled lines dissolve at the edges on desktop, run full-bleed on phones */}
@@ -527,6 +629,7 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }
