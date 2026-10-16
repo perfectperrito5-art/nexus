@@ -102,7 +102,7 @@ export default function LibraryPage() {
       </header>
 
       {!library ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="paper-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
               <Skeleton className="size-7 shrink-0 rounded-lg" />
@@ -131,7 +131,7 @@ export default function LibraryPage() {
           </Button>
         </Empty>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {library.map((doc, i) => {
             const meta = categoryMeta(doc.category);
             const isOffline = doc.storageUrl ? offline.has(doc.storageUrl) : false;
@@ -141,7 +141,7 @@ export default function LibraryPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="paper-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4 lg:px-6"
+                className="paper-card arch-hover flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4 lg:px-6"
               >
                 <span
                   className="nexus-ico-host inline-block shrink-0"

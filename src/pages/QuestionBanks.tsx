@@ -53,7 +53,7 @@ type BankSort = "recent" | "saved";
 const SEARCH_DEBOUNCE_MS = 200;
 
 const SELECT_CLASS =
-  "h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30";
+  "h-10 min-w-0 rounded-[var(--arch-sm)] border border-input bg-background px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30";
 
 export default function QuestionBanks() {
   const navigate = useNavigate();
@@ -240,7 +240,7 @@ export default function QuestionBanks() {
           )}
         </Empty>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {banks.map((bank) => {
             const offline = isBankCachedOffline(bank._id);
             return (
@@ -255,7 +255,7 @@ export default function QuestionBanks() {
                     navigate(`/bank/${bank._id}`);
                   }
                 }}
-                className="paper-card group relative flex cursor-pointer flex-col max-w-65 gap-3 p-3 text-left transition-transform hover:-translate-y-0.5"
+                className="paper-card arch-hover group relative flex h-full min-w-0 cursor-pointer flex-col gap-3 p-4 text-left hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
