@@ -255,9 +255,9 @@ export default function QuestionBanks() {
                     navigate(`/bank/${bank._id}`);
                   }
                 }}
-                className="paper-card group relative flex cursor-pointer flex-col max-w-65 gap-3 p-4 text-left transition-transform hover:-translate-y-0.5"
+                className="paper-card group relative flex cursor-pointer flex-col max-w-65 gap-3 p-3 text-left transition-transform hover:-translate-y-0.5"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-1">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
                     <Sparkle className="size-3" /> {bank.course}
                   </span>
