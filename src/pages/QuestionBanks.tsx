@@ -255,7 +255,7 @@ export default function QuestionBanks() {
                     navigate(`/bank/${bank._id}`);
                   }
                 }}
-                className="paper-card group relative flex h-full min-w-0 cursor-pointer flex-col gap-3 p-4 text-left transition-transform hover:-translate-y-0.5"
+                className="paper-card arch-hover group relative flex h-full min-w-0 cursor-pointer flex-col gap-3 p-4 text-left hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
