@@ -222,7 +222,7 @@ export default function ProfilePage() {
       <section>
         <SectionHead title="Card details" subtitle="" />
         <form
-          className={cn(panelCls, "grid gap-4 rounded-[13px_13px_5px_5px] sm:grid-cols-2")}
+          className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             void onSave();
