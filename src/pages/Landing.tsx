@@ -11,7 +11,7 @@ import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import kiutMark from "@/assets/kiut-mark.svg";
 import clubMark from "@/assets/digital-club-mark.svg";
@@ -98,11 +98,11 @@ export default function Landing() {
   const landingZoomRef = useRef(1);
   const landingContentRef = useRef<HTMLDivElement | null>(null);
 
-  const applyLandingZoom = (next: number) => {
+  const applyLandingZoom = useCallback((next: number) => {
     const bounded = Math.min(2, Math.max(0.75, next));
     landingZoomRef.current = bounded;
     setLandingZoom(bounded);
-  };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -119,7 +119,7 @@ export default function Landing() {
     };
     document.addEventListener("wheel", onWheel, { passive: false });
     return () => document.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [applyLandingZoom]);
 
   useEffect(() => {
     const el = landingContentRef.current;
@@ -189,7 +189,7 @@ export default function Landing() {
       el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, []);
+  }, [applyLandingZoom]);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
