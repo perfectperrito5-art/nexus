@@ -239,7 +239,7 @@ export default function FeedbackPage() {
           <div className="flex rounded-[12px_12px_7px_7px] border border-border bg-muted/40 p-1">
             <button onClick={() => setView("ideas")} className={`rounded-[9px_9px_5px_5px] px-3 py-1.5 text-xs font-medium transition-colors ${view === "ideas" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Ideas</button>
             <button onClick={() => setView("mine")} className={`rounded-[9px_9px_5px_5px] px-3 py-1.5 text-xs font-medium transition-colors ${view === "mine" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>My submissions</button>
-            {isStaff && <button onClick={() => setView("admin")} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${view === "admin" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Team inbox</button>}
+            {isStaff && <button onClick={() => setView("admin")} className={`rounded-[9px_9px_5px_5px] px-3 py-1.5 text-xs font-medium transition-colors ${view === "admin" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Team inbox</button>}
           </div>
         </div>
 
