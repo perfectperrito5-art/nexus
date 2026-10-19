@@ -394,7 +394,8 @@ export const listBanks = query({
   args: {
     q: v.optional(v.string()),
     type: v.optional(v.string()),
-    sort: v.optional(v.union(v.literal("recent"), v.literal("saved"))),
+    course: v.optional(v.string()),
+    sort: v.optional(v.union(v.literal("recent"), v.literal("popular"), v.literal("saved"))),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
@@ -402,12 +403,16 @@ export const listBanks = query({
     const limit = Math.min(args.limit ?? 40, 60);
     const tokens = (args.q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
     const filterType = args.type ?? "";
+    const courseFilter = (args.course ?? "").trim().toLowerCase();
     const sort = args.sort ?? "recent";
 
     let rows = await ctx.db.query("questionBanks").collect();
     rows = rows.filter(
       (b) => b.visibility === "published" || (me !== null && b.createdBy === me._id),
     );
+    if (courseFilter) {
+      rows = rows.filter((b) => b.course.toLowerCase().includes(courseFilter));
+    }
 
     let facts = await loadBankFacts(ctx, rows);
     if (tokens.length > 0) {
@@ -431,11 +436,15 @@ export const listBanks = query({
       })),
     );
 
-    withSaves.sort((a, b) =>
-      sort === "saved"
-        ? b.saves.length - a.saves.length || b.b.createdAt - a.b.createdAt
-        : b.b.createdAt - a.b.createdAt,
-    );
+    withSaves.sort((a, b) => {
+      if (sort === "saved") {
+        return b.saves.length - a.saves.length || b.b.createdAt - a.b.createdAt;
+      }
+      if (sort === "popular") {
+        return (b.b.views ?? 0) - (a.b.views ?? 0) || b.b.createdAt - a.b.createdAt;
+      }
+      return b.b.createdAt - a.b.createdAt;
+    });
 
     return withSaves.slice(0, limit).map(({ b, creator, questions, saves }) => ({
       ...b,
