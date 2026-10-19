@@ -123,10 +123,10 @@ export function AppSidebar({
       {/* Header: full lockup when open, crest when collapsed */}
       <div
         className={cn(
-          "flex border-b border-sidebar-border",
+          "relative flex h-[76px] shrink-0 border-b border-sidebar-border",
           expanded
-            ? "items-center justify-between gap-2 px-3 py-4"
-            : "flex-col items-center gap-2 px-2 py-4",
+            ? "items-center justify-between gap-2 px-3"
+            : "flex-col items-center justify-center gap-2 px-2",
         )}
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -233,31 +233,28 @@ export function AppSidebar({
 function GroupLabel({
   children,
   expanded,
-  dense,
 }: {
   children: ReactNode;
   expanded: boolean;
   dense?: boolean;
 }) {
-  if (!expanded) {
-    return (
-      <div aria-hidden className={cn("px-2", dense ? "pb-2 pt-1" : "pb-2 pt-4")}>
-        <div className="mx-auto h-px w-6 bg-sidebar-border" />
-      </div>
-    );
-  }
+  // Keep a fixed-height slot in both states so labels fade in over the
+  // collapsed hairline without pushing navigation rows down on hover.
   return (
-    <motion.p
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.15 }}
-      className={cn(
-        "px-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground",
-        dense ? "pb-2 pt-1" : "pb-2 pt-4",
+    <div className="relative flex h-8 shrink-0 items-center px-2">
+      {!expanded ? (
+        <div aria-hidden className="mx-auto h-px w-6 bg-sidebar-border" />
+      ) : (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.15 }}
+          className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
+        >
+          {children}
+        </motion.p>
       )}
-    >
-      {children}
-    </motion.p>
+    </div>
   );
 }
 
