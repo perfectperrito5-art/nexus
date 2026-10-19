@@ -30,6 +30,7 @@ export function PresentationReader({
   const [error, setError] = useState(false);
   const [rendering, setRendering] = useState(true);
   const [hostWidth, setHostWidth] = useState(760);
+  const rootRef = useRef<HTMLElement | null>(null);
   const focusedCanvas = useRef<HTMLCanvasElement>(null);
   const continuousHost = useRef<HTMLDivElement>(null);
   const pageNodes = useRef(new Map<number, HTMLDivElement>());
@@ -72,14 +73,14 @@ export function PresentationReader({
   }, [pdf, page, onPageChange]);
 
   useEffect(() => {
-    const host = continuousHost.current;
+    const host = rootRef.current;
     if (!host) return;
     const update = () => setHostWidth(Math.max(280, Math.min(host.clientWidth - 32, 1400)));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(host);
     return () => observer.disconnect();
-  }, [mode]);
+  }, []);
 
   const renderPage = useCallback(async (
     pageNumber: number,
@@ -223,7 +224,7 @@ export function PresentationReader({
   }
 
   return (
-    <section className="overflow-hidden rounded-[1.25rem] border border-border/70 bg-background">
+    <section ref={rootRef} className="overflow-hidden rounded-[1.25rem] border border-border/70 bg-background">
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2">
         <span className="mr-auto text-xs font-medium text-muted-foreground">
           {count ? `Slide ${page} of ${count}` : "Preparing slides"}
