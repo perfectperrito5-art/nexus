@@ -29,6 +29,7 @@ export const markStatus = internalMutation({
     documentId: v.id("documents"),
     status: v.union(v.literal("processing"), v.literal("ready"), v.literal("failed")),
     pdfStorageId: v.optional(v.id("_storage")),
+    pdfSize: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const doc = await ctx.db.get(args.documentId);
@@ -36,6 +37,7 @@ export const markStatus = internalMutation({
     await ctx.db.patch(args.documentId, {
       presentationConversionStatus: args.status,
       ...(args.pdfStorageId ? { presentationPdfStorageId: args.pdfStorageId } : {}),
+      ...(args.pdfSize !== undefined ? { presentationPdfSize: args.pdfSize } : {}),
     });
   },
 });
@@ -104,6 +106,7 @@ export const convertPresentation = internalAction({
         documentId,
         status: "ready",
         pdfStorageId,
+        pdfSize: pdfBytes.byteLength,
       });
 
       if (source.existingPdfStorageId) {
