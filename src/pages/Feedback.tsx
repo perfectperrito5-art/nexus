@@ -244,7 +244,11 @@ export default function FeedbackPage() {
         </div>
 
         <div className="space-y-3">
-          {currentItems.length === 0 ? (
+          {(view === "ideas" ? ideas === undefined : view === "mine" ? mine === undefined : adminItems === undefined) ? (
+            <div className="rounded-2xl border border-border px-5 py-8 text-center text-sm text-muted-foreground">
+              Loading feedback…
+            </div>
+          ) : currentItems.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border px-5 py-10 text-center">
               <ChatCircleDots className="mx-auto size-6 text-muted-foreground/70" />
               <p className="mt-3 text-sm font-medium">
