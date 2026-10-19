@@ -475,7 +475,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 }
 
 /** Compact account/actions menu shared by desktop and mobile top bars. */
-function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
+function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void; showFeedback?: boolean }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
@@ -532,13 +532,15 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
           <NexusIcon name="question-bank" size={19} />
           <span>Question Banks</span>
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => navigate("/feedback")}
-          className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
-        >
-          <ChatCircleDots className="size-[19px] text-muted-foreground" />
-          <span>Feedback & Ideas</span>
-        </DropdownMenuItem>
+        {showFeedback && (
+          <DropdownMenuItem
+            onClick={() => navigate("/feedback")}
+            className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
+          >
+            <ChatCircleDots className="size-[19px] text-muted-foreground" />
+            <span>Feedback & Ideas</span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator className="my-1.5" />
         <DropdownMenuItem
           onClick={onSignOut}
