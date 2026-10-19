@@ -344,26 +344,6 @@ export default function DocumentViewer() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             {doc.description || "No description added by the uploader."}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              {doc.views} views
-            </span>
-            <span className="flex items-center gap-1">
-              <FileText className="size-3.5" /> {formatBytes(doc.fileSize)}
-            </span>
-            <span>{timeAgo(doc.createdAt)}</span>
-            {doc.uploader && (
-              <span className="flex items-center gap-1.5">
-                by{" "}
-                <span className="font-medium text-foreground">{doc.uploader.name}</span>
-                <BadgeChip
-                  badge={doc.uploader.badge}
-                  customBadge={doc.uploader.customBadge}
-                  role={doc.uploader.role}
-                />
-              </span>
-            )}
-          </div>
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2">

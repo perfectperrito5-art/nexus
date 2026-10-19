@@ -205,7 +205,7 @@ export default function BankEditor() {
 
   const handleSave = async () => {
     if (!online) {
-      toast.error("You need a connection to save question banks");
+      toast.error("You&apos;re offline.");
       return;
     }
     const problem = validate();

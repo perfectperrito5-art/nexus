@@ -231,8 +231,6 @@ export default function BankViewer() {
             <h1 className="font-serif text-2xl font-bold">Not saved for offline</h1>
             <p className="max-w-sm text-sm text-muted-foreground">
               You&apos;re offline and this bank isn&apos;t in your offline saves.
-              Go online once, open it, and tap “Save for offline” to quiz yourself
-              anywhere.
             </p>
             <Button onClick={() => navigate("/banks")} className="mt-2">
               Browse question banks
@@ -269,9 +267,7 @@ export default function BankViewer() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-              <GraduationCap className="size-3" /> Question bank
-            </span>
+            
             {bank.visibility === "private" && (
               <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                 Private
@@ -298,21 +294,7 @@ export default function BankViewer() {
           {bank.description && (
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{bank.description}</p>
           )}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <CheckCircle className="size-3.5" /> {questions.length} questions
-            </span>
-            <span className="flex items-center gap-1">
-              <BookmarkSimple className="size-3.5" /> {bank.saveCount} saved
-            </span>
-            <span>{timeAgo(bank.createdAt)}</span>
-            {bank.creator && (
-              <span className="flex items-center gap-1.5">
-                by <span className="font-medium text-foreground">{bank.creator.name}</span>
-                <BadgeChip badge={bank.creator.badge} customBadge={bank.creator.customBadge} />
-              </span>
-            )}
-          </div>
+          
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -335,7 +317,7 @@ export default function BankViewer() {
               </>
             ) : (
               <>
-                <CloudArrowDown className="mr-2 size-4" /> Save for offline
+                <CloudArrowDown className="mr-2 size-4" /> Save offline
               </>
             )}
           </Button>

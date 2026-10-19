@@ -152,14 +152,6 @@ export default function LibraryPage() {
 
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 font-serif text-base font-semibold">{doc.title}</p>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                    {courseLabels(
-                      (doc as { courseIds?: string[] }).courseIds?.length
-                        ? (doc as { courseIds: string[] }).courseIds
-                        : [doc.course],
-                    ).join(" · ")}{" "}
-                    · {formatBytes(doc.fileSize)} · saved {timeAgo(doc.savedAt)}
-                  </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {doc.uploader && (
                       <span className="text-xs text-muted-foreground">
@@ -177,6 +169,15 @@ export default function LibraryPage() {
                       </span>
                     )}
                   </div>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                    {courseLabels(
+                      (doc as { courseIds?: string[] }).courseIds?.length
+                        ? (doc as { courseIds: string[] }).courseIds
+                        : [doc.course],
+                    ).join(" · ")}{" "}
+                    · {formatBytes(doc.fileSize)} · saved {timeAgo(doc.savedAt)}
+                  </p>
+                
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -191,7 +192,7 @@ export default function LibraryPage() {
                         size="sm"
                         onClick={() => saveOffline(doc.storageUrl!, doc.title)}
                       >
-                        <CloudArrowDown className="mr-1.5 size-3.5" /> FloppyDisk offline
+                        <CloudArrowDown className="mr-1.5 size-3.5" /> Save offline
                       </Button>
                     ))}
                   <Button size="sm" onClick={() => navigate(`/doc/${doc._id}`)}>
