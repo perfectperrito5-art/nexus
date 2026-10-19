@@ -121,29 +121,52 @@ export function PresentationReader({
   useEffect(() => {
     if (!pdf || mode !== "continuous" || !continuousHost.current) return;
     let alive = true;
+    let hasRenderedVisibleSlide = false;
     const host = continuousHost.current;
     setRendering(true);
-    void (async () => {
-      try {
-        for (let number = 1; number <= pdf.numPages; number++) {
-          if (!alive) return;
-          const canvas = host.querySelector<HTMLCanvasElement>(`canvas[data-slide="${number}"]`);
-          if (canvas) {
-            await renderPage(number, canvas, Math.min(hostWidth, 1200));
-          }
-        }
-        if (alive) setRendering(false);
-        const target = pageNodes.current.get(pageRef.current);
-        if (target) target.scrollIntoView({ block: "start", behavior: "auto" });
-      } catch {
-        if (alive) {
-          setError(true);
-          setRendering(false);
-        }
+
+    // Render slides only near the viewport to avoid excessive canvas memory
+    // use for large lecture decks.
+    const canvases = host.querySelectorAll<HTMLCanvasElement>("canvas[data-slide]");
+    canvases.forEach((canvas) => {
+      canvas.width = 0;
+      canvas.height = 0;
+      canvas.dataset.rendered = "";
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || !alive) continue;
+        const node = entry.target as HTMLDivElement;
+        const number = Number(node.dataset.slidePage);
+        const canvas = node.querySelector<HTMLCanvasElement>("canvas[data-slide]");
+        if (!canvas || !number || canvas.dataset.rendered === "true" || canvas.dataset.rendered === "loading") continue;
+        canvas.dataset.rendered = "loading";
+        void renderPage(number, canvas, Math.min(hostWidth, 1200))
+          .then(() => {
+            if (!alive) return;
+            canvas.dataset.rendered = "true";
+            if (!hasRenderedVisibleSlide) {
+              hasRenderedVisibleSlide = true;
+              setRendering(false);
+            }
+          })
+          .catch((error) => {
+            if (!alive || (error instanceof Error && error.name === "RenderingCancelledException")) return;
+            canvas.dataset.rendered = "failed";
+            setError(true);
+            setRendering(false);
+          });
       }
-    })();
+    }, { root: host, rootMargin: "600px 0px" });
+
+    pageNodes.current.forEach((node) => observer.observe(node));
+    const target = pageNodes.current.get(pageRef.current);
+    if (target) target.scrollIntoView({ block: "start", behavior: "auto" });
+
     return () => {
       alive = false;
+      observer.disconnect();
       renderTasks.current.forEach((task) => task.cancel());
       renderTasks.current = [];
     };
