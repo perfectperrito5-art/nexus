@@ -350,6 +350,31 @@ const schema = defineSchema(
 
     /* In-app notification feed. Powers the bell + PWA app badge; sources are
      * fresh content for your course, upload approvals, payments, badges. */
+    // Feedback is private by default; only feature ideas appear on the public board.
+    feedback: defineTable({
+      userId: v.id("users"),
+      category: v.union(v.literal("bug"), v.literal("idea"), v.literal("content"), v.literal("review")),
+      title: v.string(),
+      description: v.string(),
+      visibility: v.union(v.literal("public"), v.literal("private")),
+      status: v.union(v.literal("received"), v.literal("reviewing"), v.literal("planned"), v.literal("in-progress"), v.literal("completed"), v.literal("not-planned")),
+      rating: v.optional(v.number()),
+      pagePath: v.optional(v.string()),
+      voteCount: v.number(),
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    })
+      .index("by_visibility_created", ["visibility", "createdAt"])
+      .index("by_user_created", ["userId", "createdAt"]),
+
+    feedbackVotes: defineTable({
+      feedbackId: v.id("feedback"),
+      userId: v.id("users"),
+      createdAt: v.number(),
+    })
+      .index("by_feedback", ["feedbackId"])
+      .index("by_user_feedback", ["userId", "feedbackId"]),
+
     notifications: defineTable({
       userId: v.id("users"),
       kind: v.string(), // new-content | approval | payment | badge | system
