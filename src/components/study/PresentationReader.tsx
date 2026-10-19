@@ -66,6 +66,12 @@ export function PresentationReader({
   }, [blob]);
 
   useEffect(() => {
+    if (!pdf) return;
+    const clamped = Math.max(1, Math.min(pdf.numPages, page));
+    if (clamped !== page) onPageChange(clamped);
+  }, [pdf, page, onPageChange]);
+
+  useEffect(() => {
     const host = continuousHost.current;
     if (!host) return;
     const update = () => setHostWidth(Math.max(280, Math.min(host.clientWidth - 32, 1400)));
