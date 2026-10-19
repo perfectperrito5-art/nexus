@@ -60,6 +60,22 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET") return;
 
+  // Never cache or intercept Vite's development modules. These URLs are
+  // generated dynamically by the dev server; stale service-worker responses
+  // can turn optimizer restarts (504s) into a blank app.
+  if (
+    url.origin === self.location.origin &&
+    (
+      url.pathname.startsWith("/node_modules/.vite/") ||
+      url.pathname.startsWith("/@vite/") ||
+      url.pathname.startsWith("/@id/") ||
+      url.pathname.startsWith("/@fs/") ||
+      url.pathname.startsWith("/src/")
+    )
+  ) {
+    return;
+  }
+
   // Same-origin assets (JS, CSS, images): stale-while-revalidate.
   if (url.origin === self.location.origin) {
     event.respondWith(
