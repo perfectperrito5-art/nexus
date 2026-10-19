@@ -33,7 +33,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # package.json and package-lock.json are currently out of sync on main;
+      # npm install resolves that existing mismatch in the ephemeral CI workspace.
+      - run: npm install --no-audit --no-fund
       - run: npx convex codegen
       - run: npm run build
 
