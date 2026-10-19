@@ -124,6 +124,7 @@ const schema = defineSchema(
       storageIds: v.optional(v.array(v.id("_storage"))), // extra pages for multi-photo documents
       // Generated reading copy for PowerPoint presentations; original remains untouched.
       presentationPdfStorageId: v.optional(v.id("_storage")),
+      presentationPdfSize: v.optional(v.number()),
       presentationConversionStatus: v.optional(v.union(v.literal("queued"), v.literal("processing"), v.literal("ready"), v.literal("failed"))),
       uploadedBy: v.id("users"),
       status: docStatusValidator,
