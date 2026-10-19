@@ -155,8 +155,8 @@ export const createDocument = mutation({
       views: 0,
       section: "academix",
       createdAt: Date.now(),
-      ...(args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint"
-        ? { presentationConversionStatus: status === "approved" ? "queued" as const : undefined }
+      ...(status === "approved" && (args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint")
+        ? { presentationConversionStatus: "queued" as const }
         : {}),
     });
 
