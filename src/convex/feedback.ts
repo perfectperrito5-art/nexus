@@ -21,15 +21,8 @@ export const listIdeas = query({
       .order("desc")
       .take(60);
     const ideas = rows.filter((row) => row.category === "idea");
-    return Promise.all(
-      ideas.map(async (idea) => {
-        const author = await ctx.db.get(idea.userId);
-        return {
-          ...idea,
-          authorName: author?.name ?? "Nexus member",
-        };
-      }),
-    );
+    // Public ideas don't expose the author's identity by default.
+    return ideas.map((idea) => ({ ...idea, authorName: "Nexus member" }));
   },
 });
 
