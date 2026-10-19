@@ -33,6 +33,20 @@ export const listIdeas = query({
   },
 });
 
+/** IDs this member has already supported; one indexed read for clear vote state. */
+export const myVotes = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await getCurrentUser(ctx);
+    if (!me) return [];
+    const votes = await ctx.db
+      .query("feedbackVotes")
+      .withIndex("by_user_feedback", (q) => q.eq("userId", me._id))
+      .collect();
+    return votes.map((vote) => vote.feedbackId);
+  },
+});
+
 /** A member sees only their own submissions, including private reports. */
 export const mySubmissions = query({
   args: {},
