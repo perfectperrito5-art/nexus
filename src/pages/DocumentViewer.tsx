@@ -122,6 +122,7 @@ export default function DocumentViewer() {
   const saveDocument = useMutation(api.saved.saveDocument);
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
   const requestAccess = useMutation(api.payments.requestAccess);
+  const requestPresentationConversion = useMutation(api.presentationConversion.requestPresentationConversion);
   const { labels: courseLabels } = useCourseCodes();
 
   const [blobMap, setBlobMap] = useState<Record<string, Blob>>({});
@@ -136,6 +137,27 @@ export default function DocumentViewer() {
       void recordView({ id: doc._id });
     }
   }, [doc, online, recordView]);
+
+  // Convert approved legacy presentations on first open. Admins can retry a
+  // failed conversion by reopening the document after fixing the service.
+  useEffect(() => {
+    if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl) return;
+    const canRetry = user?.role === "admin" || user?.role === "superadmin";
+    if (doc.presentationConversionStatus === undefined ||
+        (doc.presentationConversionStatus === "failed" && canRetry)) {
+      void requestPresentationConversion({ documentId: doc._id as never }).catch((error) => {
+        console.error("Could not queue presentation conversion", error);
+      });
+    }
+  }, [
+    online,
+    doc?._id,
+    doc?.fileType,
+    doc?.presentationPdfUrl,
+    doc?.presentationConversionStatus,
+    user?.role,
+    requestPresentationConversion,
+  ]);
 
   // Load the document bytes (cache-first so offline saves are honoured).
   const previewable = doc != null && PREVIEWABLE.has(doc.fileType);
