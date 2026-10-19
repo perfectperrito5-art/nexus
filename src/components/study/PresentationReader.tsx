@@ -3,8 +3,6 @@ import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
-import { Rows } from "@phosphor-icons/react/dist/csr/Rows";
-import { Presentation } from "@phosphor-icons/react/dist/csr/Presentation";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -204,10 +202,10 @@ export function PresentationReader({
         </span>
         <div className="flex items-center gap-1 rounded-xl bg-muted/60 p-1">
           <Button type="button" size="sm" variant={mode === "focused" ? "secondary" : "ghost"} onClick={() => changeMode("focused")} aria-pressed={mode === "focused"}>
-            <Presentation className="mr-1.5 size-4" /> Focused
+            Focused
           </Button>
           <Button type="button" size="sm" variant={mode === "continuous" ? "secondary" : "ghost"} onClick={() => changeMode("continuous")} aria-pressed={mode === "continuous"}>
-            <Rows className="mr-1.5 size-4" /> All slides
+            All slides
           </Button>
         </div>
       </div>
