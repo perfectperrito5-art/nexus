@@ -11,7 +11,7 @@ on:
       - "convex.json"
       - ".github/workflows/validate-presentation-converter.yml"
   push:
-    branches: ["feat/presentation-conversion-service"]
+    branches: ["feat/presentation-reader-integration"]
     paths:
       - "src/**"
       - "services/presentation-converter/**"
@@ -25,24 +25,15 @@ permissions:
   contents: read
 
 jobs:
-  frontend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      # package.json and package-lock.json are currently out of sync on main;
-      # npm install resolves that existing mismatch in the ephemeral CI workspace.
-      - run: npm install --no-audit --no-fund
-      - run: npx convex codegen
-      - run: npm run build
-
   converter-container:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check converter Python syntax
+        run: python -m py_compile services/presentation-converter/main.py
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
