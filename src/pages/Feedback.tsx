@@ -77,7 +77,7 @@ export default function FeedbackPage() {
     try {
       await submitFeedback({
         category,
-        title,
+        title: category === "review" && !title.trim() ? "Nexus rating" : title,
         description,
         ...(category === "review" ? { rating } : {}),
         pagePath: location.pathname,
@@ -142,7 +142,7 @@ export default function FeedbackPage() {
         </p>
       )}
 
-      <section className="rounded-2xl border border-border bg-card/70 p-4 sm:p-6">
+      <section className="rounded-[18px_18px_10px_10px] border border-border bg-card/70 p-4 sm:p-6">
         <div className="mb-5">
           <h2 className="text-lg font-semibold">Share something with the Nexus team</h2>
           <p className="mt-1 text-sm text-muted-foreground">A short, specific message is usually the most useful.</p>
@@ -158,7 +158,7 @@ export default function FeedbackPage() {
                 type="button"
                 onClick={() => setCategory(item.id)}
                 aria-pressed={active}
-                className={`rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-primary/50 bg-primary/[0.06]" : "border-border hover:bg-muted/50"}`}
+                className={`rounded-[12px_12px_7px_7px] border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-primary/50 bg-primary/[0.06]" : "border-border hover:bg-muted/50"}`}
               >
                 <span className="flex items-center gap-2 text-sm font-medium">
                   <Icon className="size-4 text-primary" /> {item.label}
@@ -194,20 +194,20 @@ export default function FeedbackPage() {
             <label className="space-y-1.5 text-sm font-medium">
               Title
               <input
-                required
-                minLength={4}
+                required={category !== "review"}
+                minLength={category === "review" ? undefined : 4}
                 maxLength={100}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={category === "idea" ? "e.g. Filter papers by semester" : "A short summary"}
-                className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full rounded-[12px_12px_7px_7px] border border-input bg-background px-3 py-2.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
               />
             </label>
             <label className="space-y-1.5 text-sm font-medium">
               Details
               <textarea
-                required
-                minLength={8}
+                required={category !== "review"}
+                minLength={category === "review" ? undefined : 8}
                 maxLength={2000}
                 rows={3}
                 value={description}
@@ -222,7 +222,7 @@ export default function FeedbackPage() {
             <p className="text-xs text-muted-foreground">
               {category === "idea" ? "Ideas are public and can be supported by other members." : "Only you and authorised Nexus staff can see this submission."}
             </p>
-            <Button type="submit" disabled={submitting || !online || (category === "review" && rating === 0)} className="gap-2 rounded-xl">
+            <Button type="submit" disabled={submitting || !online || (category === "review" && rating === 0)} className="arch-sm gap-2">
               <PaperPlaneTilt className="size-4" />
               {submitting ? "Sending…" : "Send feedback"}
             </Button>
@@ -236,8 +236,8 @@ export default function FeedbackPage() {
             <h2 className="text-xl font-semibold">Your voice, in progress</h2>
             <p className="mt-1 text-sm text-muted-foreground">Follow community ideas or check your own submissions.</p>
           </div>
-          <div className="flex rounded-xl border border-border bg-muted/40 p-1">
-            <button onClick={() => setView("ideas")} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${view === "ideas" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Ideas</button>
+          <div className="flex rounded-[12px_12px_7px_7px] border border-border bg-muted/40 p-1">
+            <button onClick={() => setView("ideas")} className={`rounded-[9px_9px_5px_5px] px-3 py-1.5 text-xs font-medium transition-colors ${view === "ideas" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Ideas</button>
             <button onClick={() => setView("mine")} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${view === "mine" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>My submissions</button>
             {isStaff && <button onClick={() => setView("admin")} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${view === "admin" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Team inbox</button>}
           </div>
