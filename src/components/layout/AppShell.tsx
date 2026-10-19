@@ -353,7 +353,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
     );
   }
 
-  const initialsText = initials(user.name);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -552,27 +551,6 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-/** Question banks shortcut for phones: the same glyph + ghost treatment as
- *  the bell and the theme trigger, so the three sit together as one cluster.
- *  Tapping it opens the banks directory (`/banks`). */
-function BanksButton({ size = 22 }: { size?: number }) {
-  const navigate = useNavigate();
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => navigate("/banks")}
-      aria-label="Banks"
-      title="Banks"
-      className="arch-sm relative bg-transparent shadow-none outline-none hover:bg-sidebar-accent/50 hover:text-foreground focus-visible:bg-transparent"
-    >
-      <span className="nexus-ico-host flex items-center">
-        <NexusIcon name="question-bank" size={size} />
-      </span>
-    </Button>
   );
 }
 
