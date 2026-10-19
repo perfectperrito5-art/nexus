@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/convex/_generated/api";
 import { NexusIcon } from "@/components/icons/NexusIcon";
-import { timeAgo, THEMES } from "@/lib/constants";
+import { APP_NAME, THEMES, timeAgo } from "@/lib/constants";
 import { BellSimple } from "@phosphor-icons/react/dist/csr/BellSimple";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
@@ -40,7 +40,6 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
-import { APP_NAME } from "@/lib/constants";
 import {
   playNotificationSound,
   type SoundChoice,
@@ -381,7 +380,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
           full visibility ~600ms after scrolling stops. Interaction-only,
           never looping. */} 
       <div
-        aria-hidden={clusterDim}
         className={cn(
           "nexus-cluster fixed right-5 top-3.5 z-40 hidden items-center gap-1.5 transition-[opacity,filter,transform] duration-500 ease-out lg:flex",
           clusterDim && "nexus-cluster-dimmed",
