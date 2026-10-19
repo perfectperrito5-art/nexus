@@ -184,7 +184,7 @@ export function AppSidebar({
 
         <GroupLabel expanded={expanded}>Community</GroupLabel>
         <RailLink
-          item={{ to: "/feedback", label: "Feedback & Ideas", icon: "feedback" as NexusIconName }}
+          item={{ to: "/feedback", label: "Feedback & Ideas", icon: "community" }}
           expanded={expanded}
           active={isActive("/feedback")}
         />
