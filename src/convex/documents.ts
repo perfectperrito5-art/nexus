@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { docCategoryValidator } from "./schema";
 import type { Id } from "./_generated/dataModel";
 import { MutationCtx } from "./_generated/server";
@@ -155,7 +155,14 @@ export const createDocument = mutation({
       views: 0,
       section: "academix",
       createdAt: Date.now(),
+      ...(args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint"
+        ? { presentationConversionStatus: status === "approved" ? "queued" as const : undefined }
+        : {}),
     });
+
+    if (status === "approved" && (args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint")) {
+      await ctx.scheduler.runAfter(0, internal.presentationConversion.convertPresentation, { documentId: id });
+    }
 
     // Keep the flexible tag index warm so course suggestions improve.
     for (const c of courseList) {
@@ -242,6 +249,7 @@ export const getDocument = query({
     return {
       ...doc,
       storageUrl,
+      presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
       pageUrls,
       savedByMe,
       uploader: uploader
@@ -653,10 +661,17 @@ export const reviewDocument = mutation({
 
     await ctx.db.patch(args.id, {
       status: args.status,
+      ...(args.status === "approved" && (doc.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || doc.fileType === "application/vnd.ms-powerpoint") && doc.presentationConversionStatus !== "ready"
+        ? { presentationConversionStatus: "queued" as const }
+        : {}),
       reviewedBy: admin!._id,
       reviewedAt: Date.now(),
       rejectReason: args.status === "rejected" ? args.reason : undefined,
     });
+    if (args.status === "approved" && (doc.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || doc.fileType === "application/vnd.ms-powerpoint") && doc.presentationConversionStatus !== "ready") {
+      await ctx.scheduler.runAfter(0, internal.presentationConversion.convertPresentation, { documentId: args.id });
+    }
+
     await logActivity(ctx, {
       type: args.status,
       userId: admin!._id,
