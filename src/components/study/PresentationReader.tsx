@@ -75,7 +75,7 @@ export function PresentationReader({
   useEffect(() => {
     const host = rootRef.current;
     if (!host) return;
-    const update = () => setHostWidth(Math.max(280, Math.min(host.clientWidth - 32, 1400)));
+    const update = () => setHostWidth(Math.max(180, Math.min(host.clientWidth - 48, 1400)));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(host);
