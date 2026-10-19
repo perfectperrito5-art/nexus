@@ -386,7 +386,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         )}
       >
         <NotificationBell size={26}/>
-        <AccountMenu onSignOut={handleSignOut} />
+        <AccountMenu onSignOut={handleSignOut} showFeedback={false} />
       </div>
 
       {/* ===== Mobile top bar ===== */}
