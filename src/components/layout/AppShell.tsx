@@ -71,6 +71,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
     () => (online ? null : "offline"),
   );
   const connectionNoticeTimer = useRef<number | undefined>(undefined);
+  const previousOnline = useRef(online);
 
   // The notice is temporary; connectivity itself remains owned by useOnline.
   // A restored connection replaces a visible offline notice immediately.
@@ -83,16 +84,17 @@ export function AppShell({ children }: { children?: ReactNode }) {
         () => setConnectionNotice(null),
         60_000,
       );
-    } else {
-      setConnectionNotice((current) => (current === "offline" ? "online" : null));
-      // Only the recovery notice needs a short timer. If the offline notice
-      // already expired, there is nothing to replace.
+    } else if (!previousOnline.current) {
+      setConnectionNotice("online");
       connectionNoticeTimer.current = window.setTimeout(
         () => setConnectionNotice(null),
         3_000,
       );
+    } else {
+      setConnectionNotice(null);
     }
 
+    previousOnline.current = online;
     return () => window.clearTimeout(connectionNoticeTimer.current);
   }, [online]);
 
