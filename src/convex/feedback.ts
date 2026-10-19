@@ -87,16 +87,27 @@ export const submit = mutation({
     const me = await getCurrentUser(ctx);
     if (!me) throw new Error("Sign in to send feedback");
 
-    const title = args.title.trim();
+    let title = args.title.trim();
     const description = args.description.trim();
-    if (title.length < 4 || title.length > 100) {
-      throw new Error("Title must be between 4 and 100 characters");
-    }
-    if (description.length < 8 || description.length > 2000) {
-      throw new Error("Description must be between 8 and 2,000 characters");
-    }
-    if (args.category === "review" && (!args.rating || args.rating < 1 || args.rating > 5)) {
-      throw new Error("Choose a rating from 1 to 5");
+
+    if (args.category === "review") {
+      if (!args.rating || !Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5) {
+        throw new Error("Choose a rating from 1 to 5");
+      }
+      // A star-only rating is valid. Keep a stable internal title for the
+      // submissions list while leaving the optional comment empty.
+      if (!title && !description) title = "Nexus rating";
+      else if (!title) title = "Nexus review";
+      if (title.length > 100 || description.length > 2000) {
+        throw new Error("Your rating note is too long");
+      }
+    } else {
+      if (title.length < 4 || title.length > 100) {
+        throw new Error("Title must be between 4 and 100 characters");
+      }
+      if (description.length < 8 || description.length > 2000) {
+        throw new Error("Description must be between 8 and 2,000 characters");
+      }
     }
 
     const now = Date.now();
