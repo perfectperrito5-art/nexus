@@ -67,6 +67,35 @@ function initials(name?: string | null) {
 export function AppShell({ children }: { children?: ReactNode }) {
   const { user, isLoading, signOut } = useAuth();
   const online = useOnline();
+  const [connectionNotice, setConnectionNotice] = useState<"offline" | "online" | null>(
+    () => (online ? null : "offline"),
+  );
+  const connectionNoticeTimer = useRef<number | undefined>(undefined);
+
+  // The notice is temporary; connectivity itself remains owned by useOnline.
+  // A restored connection replaces a visible offline notice immediately.
+  useEffect(() => {
+    window.clearTimeout(connectionNoticeTimer.current);
+
+    if (!online) {
+      setConnectionNotice("offline");
+      connectionNoticeTimer.current = window.setTimeout(
+        () => setConnectionNotice(null),
+        60_000,
+      );
+    } else {
+      setConnectionNotice((current) => (current === "offline" ? "online" : null));
+      // Only the recovery notice needs a short timer. If the offline notice
+      // already expired, there is nothing to replace.
+      connectionNoticeTimer.current = window.setTimeout(
+        () => setConnectionNotice(null),
+        3_000,
+      );
+    }
+
+    return () => window.clearTimeout(connectionNoticeTimer.current);
+  }, [online]);
+
   const navigate = useNavigate();
   const location = useLocation();
   const ensureSetup = useMutation(api.users.ensureSetup);
@@ -409,10 +438,20 @@ export function AppShell({ children }: { children?: ReactNode }) {
           sidebarPinned ? "lg:pl-[252px]" : "lg:pl-[72px]",
         )}
       >
-        {!online && (
-          <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
-            You&apos;re offline : showing your latest saved Nexus data. Only
-            documents you saved for offline are readable right now.
+        {connectionNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "border-b px-3 py-1.5 text-center text-[11px] font-medium transition-colors",
+              connectionNotice === "offline"
+                ? "border-amber-500/20 bg-amber-500/[0.07] text-amber-700 dark:text-amber-300"
+                : "border-emerald-500/20 bg-emerald-500/[0.07] text-emerald-700 dark:text-emerald-300",
+            )}
+          >
+            {connectionNotice === "offline"
+              ? "Offline · showing saved data"
+              : "Back online"}
           </div>
         )}
         <main
