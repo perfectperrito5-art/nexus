@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
@@ -67,7 +67,7 @@ export default function FeedbackPage() {
     return ideas ?? [];
   }, [view, mine, ideas, adminItems]);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!online) {
       toast.error("You're offline", { description: "Reconnect to send feedback." });
