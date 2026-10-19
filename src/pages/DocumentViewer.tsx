@@ -35,6 +35,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { shareNexus } from "@/lib/share";
 
+const POWERPOINT_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
+]);
+
 const PREVIEWABLE = new Set([
   "application/pdf",
   "text/plain",
@@ -42,6 +47,7 @@ const PREVIEWABLE = new Set([
   "text/html",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -137,6 +143,11 @@ export default function DocumentViewer() {
   // types just the one).
   const docUrls = useMemo(() => {
     if (!doc) return [];
+    // PowerPoint is read only through the generated slide-faithful PDF copy.
+    // Never fall back to the old text-extraction reader while conversion is pending.
+    if (POWERPOINT_TYPES.has(doc.fileType)) {
+      return doc.presentationPdfUrl ? [doc.presentationPdfUrl] : [];
+    }
     const pages = Array.isArray(doc.pageUrls) ? doc.pageUrls : [];
     return pages.length > 0 ? pages : doc.storageUrl ? [doc.storageUrl] : [];
   }, [doc]);
@@ -382,16 +393,28 @@ export default function DocumentViewer() {
             await requestAccess({});
           }}
         />
+      ) : POWERPOINT_TYPES.has(doc.fileType) && !doc.presentationPdfUrl ? (
+        <div className="paper-card flex min-h-72 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+          <FileText className="size-10 text-muted-foreground" />
+          <h2 className="font-serif text-xl font-bold">
+            {doc.presentationConversionStatus === "failed" ? "Presentation preparation failed" : "Preparing your slides"}
+          </h2>
+          <p className="max-w-md text-sm leading-6 text-muted-foreground">
+            {doc.presentationConversionStatus === "failed"
+              ? "Nexus couldn't prepare the slide pages. Please contact a Nexus administrator so the conversion can be retried."
+              : "Your presentation is being prepared for comfortable slide-by-slide or continuous reading. You can read it and save it offline once preparation is complete."}
+          </p>
+        </div>
       ) : previewable ? (
         <ReaderArea
           documentId={doc._id}
-          fileType={doc.fileType}
+          fileType={POWERPOINT_TYPES.has(doc.fileType) ? "application/pdf" : doc.fileType}
           urls={docUrls}
           blobMap={blobMap}
           loading={blobLoading}
           online={online}
           initialPage={
-            doc.fileType === "application/pdf" || doc.fileType.startsWith("image/")
+            doc.fileType === "application/pdf" || doc.fileType.startsWith("image/") || (POWERPOINT_TYPES.has(doc.fileType) && !!doc.presentationPdfUrl)
               ? initialPage
               : 0
           }
