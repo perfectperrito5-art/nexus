@@ -761,7 +761,7 @@ export const deleteDocument = mutation({
 async function purgeDocumentReferences(
   ctx: MutationCtx,
   id: Id<"documents">,
-  doc: { storageId: Id<"_storage">; storageIds?: Id<"_storage">[] } | null,
+  doc: { storageId: Id<"_storage">; storageIds?: Id<"_storage">[]; presentationPdfStorageId?: Id<"_storage"> } | null,
 ) {
   const saved = await ctx.db
     .query("savedDocs")
@@ -789,6 +789,7 @@ async function purgeDocumentReferences(
           (sid, i, arr) => arr.indexOf(sid) === i,
         )
       : [doc.storageId];
+  if (doc.presentationPdfStorageId) allIds.push(doc.presentationPdfStorageId);
   for (const sid of allIds) {
     try {
       await ctx.storage.delete(sid);
