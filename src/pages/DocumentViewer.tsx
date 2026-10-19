@@ -129,6 +129,7 @@ export default function DocumentViewer() {
   const [blobLoading, setBlobLoading] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const didRecord = useRef<string | null>(null);
+  const conversionRequested = useRef<string | null>(null);
 
   // Record the open once per document (skip while offline — it needs a connection).
   useEffect(() => {
@@ -142,9 +143,11 @@ export default function DocumentViewer() {
   // failed conversion by reopening the document after fixing the service.
   useEffect(() => {
     if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl) return;
+    if (conversionRequested.current === doc._id) return;
     const canRetry = user?.role === "admin" || user?.role === "superadmin";
     if (doc.presentationConversionStatus === undefined ||
         (doc.presentationConversionStatus === "failed" && canRetry)) {
+      conversionRequested.current = doc._id;
       void requestPresentationConversion({ documentId: doc._id as never }).catch((error) => {
         console.error("Could not queue presentation conversion", error);
       });
