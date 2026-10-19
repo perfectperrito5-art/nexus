@@ -1,10 +1,35 @@
 import { v } from "convex/values";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, mutation } from "./_generated/server";
+import { getCurrentUser, isAdmin } from "./helpers";
 import { internal } from "./_generated/api";
 
 const PPTX =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 const PPT = "application/vnd.ms-powerpoint";
+
+
+/** Queue conversion for legacy approved presentations or let admins retry failures. */
+export const requestPresentationConversion = mutation({
+  args: { documentId: v.id("documents") },
+  handler: async (ctx, { documentId }) => {
+    const user = await getCurrentUser(ctx);
+    if (!user || user.isApproved === false) throw new Error("Approved account required");
+    const doc = await ctx.db.get(documentId);
+    if (!doc || doc.status !== "approved" || ![PPTX, PPT].includes(doc.fileType)) {
+      throw new Error("Approved PowerPoint presentation not found");
+    }
+    if (doc.presentationConversionStatus === "ready" ||
+        doc.presentationConversionStatus === "queued" ||
+        doc.presentationConversionStatus === "processing") return;
+    if (doc.presentationConversionStatus === "failed" && !isAdmin(user)) {
+      throw new Error("Only an administrator can retry a failed conversion");
+    }
+    await ctx.db.patch(documentId, { presentationConversionStatus: "queued" });
+    await ctx.scheduler.runAfter(0, internal.presentationConversion.convertPresentation, {
+      documentId,
+    });
+  },
+});
 
 export const getSource = internalQuery({
   args: { documentId: v.id("documents") },
