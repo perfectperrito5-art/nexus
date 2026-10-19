@@ -4,8 +4,6 @@ import { clearAllSnapshots } from "@/lib/offline";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { BrandLockup } from "@/components/Brand";
 import { BadgeChip } from "@/components/BadgeChip";
-import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,13 +12,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/convex/_generated/api";
 import { NexusIcon } from "@/components/icons/NexusIcon";
-import { timeAgo } from "@/lib/constants";
+import { timeAgo, THEMES } from "@/lib/constants";
 import { BellSimple } from "@phosphor-icons/react/dist/csr/BellSimple";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { CrownSimple } from "@phosphor-icons/react/dist/csr/CrownSimple";
 import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
 import { FileArrowUp } from "@phosphor-icons/react/dist/csr/FileArrowUp";
 import { House } from "@phosphor-icons/react/dist/csr/House";
@@ -32,6 +32,10 @@ import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { Notebook } from "@phosphor-icons/react/dist/csr/Notebook";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { User } from "@phosphor-icons/react/dist/csr/User";
+import { List } from "@phosphor-icons/react/dist/csr/List";
+import { ChatCircleDots } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
+import { Check } from "@phosphor-icons/react/dist/csr/Check";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -385,38 +389,15 @@ export function AppShell({ children }: { children?: ReactNode }) {
         )}
       >
         <NotificationBell size={26}/>
-        <ThemeSwitcher triggerClassName="arch-sm size-9 bg-transparent shadow-none hover:bg-sidebar-accent/50 focus-visible:bg-transparent" />
+        <AccountMenu onSignOut={handleSignOut} />
       </div>
 
       {/* ===== Mobile top bar ===== */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
         <BrandLockup />
         <div className="flex items-center gap-1">
-          <BanksButton size={26} />
-          <ThemeSwitcher triggerClassName="arch-sm size-9"/>
-          <NotificationBell/>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative">
-                <Avatar className="size-8">
-                  <AvatarImage src={user.image ?? undefined} />
-                  <AvatarFallback className="text-xs">{initialsText}</AvatarFallback>
-                </Avatar>
-                {isStaff && (
-                  <CrownSimple className="absolute -right-0.5 -top-0.5 size-3.5 text-amber-500" />
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <UserMenuContent
-              name={user.name ?? "Member"}
-              email={user.email}
-              badge={user.badge}
-              customBadge={user.customBadge}
-              role={user.role}
-              isStaff={isStaff}
-              onSignOut={handleSignOut}
-            />
-          </DropdownMenu>
+          <NotificationBell />
+          <AccountMenu onSignOut={handleSignOut} />
         </div>
       </header>
 
@@ -493,6 +474,84 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </div>
       </nav>
     </div>
+  );
+}
+
+/** Compact account/actions menu shared by desktop and mobile top bars. */
+function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
+  const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Open Nexus menu"
+          title="Nexus menu"
+          className="arch-sm size-9 bg-transparent shadow-none transition-transform duration-200 hover:bg-sidebar-accent/50 data-[state=open]:bg-sidebar-accent/60 data-[state=open]:text-foreground"
+        >
+          <List className="size-5 transition-transform duration-200" weight="bold" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-60 rounded-xl border-border/80 bg-popover/95 p-1.5 shadow-lg backdrop-blur-xl"
+      >
+        <DropdownMenuLabel className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Nexus
+        </DropdownMenuLabel>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2">
+            <NexusIcon name="theme" size={19} />
+            <span>Theme</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-56 rounded-xl border-border/80 p-1.5 shadow-lg">
+            {THEMES.map((item) => (
+              <DropdownMenuItem
+                key={item.id}
+                onClick={() => setTheme(item.id)}
+                className="cursor-pointer justify-between gap-3 rounded-lg px-2.5 py-2"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className="size-3.5 shrink-0 rounded-full border border-border shadow-inner"
+                    style={{ background: item.swatch }}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {theme === item.id && <Check className="size-4 text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem
+          onClick={() => navigate("/banks")}
+          className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
+        >
+          <NexusIcon name="question-bank" size={19} />
+          <span>Question Banks</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => navigate("/feedback")}
+          className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
+        >
+          <ChatCircleDots className="size-[19px] text-muted-foreground" />
+          <span>Feedback & Ideas</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator className="my-1.5" />
+        <DropdownMenuItem
+          onClick={onSignOut}
+          className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-destructive focus:text-destructive"
+        >
+          <SignOut className="size-[19px]" />
+          <span>Sign out</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
