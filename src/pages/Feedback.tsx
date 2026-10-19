@@ -284,10 +284,11 @@ export default function FeedbackPage() {
                       size="sm"
                       disabled={!online || isOwn}
                       onClick={() => void supportIdea(item._id)}
-                      className="shrink-0 gap-1.5 rounded-lg"
-                      title={isOwn ? "You can't vote for your own idea" : "Support this idea"}
+                      className={`shrink-0 gap-1.5 rounded-lg ${myVotes?.includes(item._id) ? "border-primary/40 bg-primary/[0.06] text-primary" : ""}`}
+                      title={isOwn ? "You cannot vote for your own idea" : myVotes?.includes(item._id) ? "Remove your support" : "Support this idea"}
+                      aria-label={myVotes?.includes(item._id) ? `Remove support; ${item.voteCount} votes` : `Support this idea; ${item.voteCount} votes`}
                     >
-                      <ThumbsUp className={`size-3.5 ${myVotes?.includes(item._id) ? "fill-current" : ""}`} /> {myVotes?.includes(item._id) ? "Supported" : item.voteCount}
+                      <ThumbsUp className={`size-3.5 ${myVotes?.includes(item._id) ? "fill-current" : ""}`} /> {item.voteCount}
                     </Button>
                   )}
                   {view === "admin" && (
