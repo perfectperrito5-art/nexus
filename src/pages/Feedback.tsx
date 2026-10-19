@@ -77,7 +77,7 @@ export default function FeedbackPage() {
     try {
       await submitFeedback({
         category,
-        title: category === "review" && !title.trim() ? "Nexus rating" : title,
+        title,
         description,
         ...(category === "review" ? { rating } : {}),
         pagePath: location.pathname,
@@ -137,7 +137,7 @@ export default function FeedbackPage() {
       </header>
 
       {!online && (
-        <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-4 py-3 text-sm text-muted-foreground">
+        <p className="rounded-[14px_14px_8px_8px] border border-amber-500/20 bg-amber-500/[0.06] px-4 py-3 text-sm text-muted-foreground">
           You're offline. You can read saved content, but feedback and votes need a connection.
         </p>
       )}
@@ -181,7 +181,7 @@ export default function FeedbackPage() {
                     aria-label={`${value} out of 5 stars`}
                     aria-pressed={rating === value}
                     onClick={() => setRating(value)}
-                    className="rounded-md p-1.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-[7px_7px_4px_4px] p-1.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Star className={`size-6 ${value <= rating ? "fill-amber-400 text-amber-500" : "text-muted-foreground/50"}`} />
                   </button>
@@ -213,7 +213,7 @@ export default function FeedbackPage() {
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="What happened, or what would make Nexus better?"
-                className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2.5 text-sm leading-5 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full resize-y rounded-[12px_12px_7px_7px] border border-input bg-background px-3 py-2.5 text-sm leading-5 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="block text-right text-[11px] font-normal text-muted-foreground">{description.length}/2000</span>
             </label>
@@ -238,18 +238,18 @@ export default function FeedbackPage() {
           </div>
           <div className="flex rounded-[12px_12px_7px_7px] border border-border bg-muted/40 p-1">
             <button onClick={() => setView("ideas")} className={`rounded-[9px_9px_5px_5px] px-3 py-1.5 text-xs font-medium transition-colors ${view === "ideas" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Ideas</button>
-            <button onClick={() => setView("mine")} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${view === "mine" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>My submissions</button>
+            <button onClick={() => setView("mine")} className={`rounded-[9px_9px_5px_5px] px-3 py-1.5 text-xs font-medium transition-colors ${view === "mine" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>My submissions</button>
             {isStaff && <button onClick={() => setView("admin")} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${view === "admin" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Team inbox</button>}
           </div>
         </div>
 
         <div className="space-y-3">
           {(view === "ideas" ? ideas === undefined : view === "mine" ? mine === undefined : adminItems === undefined) ? (
-            <div className="rounded-2xl border border-border px-5 py-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-[18px_18px_10px_10px] border border-border px-5 py-8 text-center text-sm text-muted-foreground">
               Loading feedback…
             </div>
           ) : currentItems.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border px-5 py-10 text-center">
+            <div className="rounded-[18px_18px_10px_10px] border border-dashed border-border px-5 py-10 text-center">
               <ChatCircleDots className="mx-auto size-6 text-muted-foreground/70" />
               <p className="mt-3 text-sm font-medium">
                 {view === "ideas" ? "No ideas yet" : view === "mine" ? "No submissions yet" : "Your team inbox is clear"}
@@ -262,7 +262,7 @@ export default function FeedbackPage() {
             const itemStatus = item.status as Status;
             const isOwn = item.userId === user?._id;
             return (
-              <article key={item._id} className="rounded-2xl border border-border bg-card/60 p-4 sm:p-5">
+              <article key={item._id} className="rounded-[18px_18px_10px_10px] border border-border bg-card/60 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -284,7 +284,7 @@ export default function FeedbackPage() {
                       size="sm"
                       disabled={!online || isOwn}
                       onClick={() => void supportIdea(item._id)}
-                      className={`shrink-0 gap-1.5 rounded-lg ${myVotes?.includes(item._id) ? "border-primary/40 bg-primary/[0.06] text-primary" : ""}`}
+                      className={`shrink-0 gap-1.5 rounded-[10px_10px_6px_6px] ${myVotes?.includes(item._id) ? "border-primary/40 bg-primary/[0.06] text-primary" : ""}`}
                       title={isOwn ? "You cannot vote for your own idea" : myVotes?.includes(item._id) ? "Remove your support" : "Support this idea"}
                       aria-label={myVotes?.includes(item._id) ? `Remove support; ${item.voteCount} votes` : `Support this idea; ${item.voteCount} votes`}
                     >
@@ -295,7 +295,7 @@ export default function FeedbackPage() {
                     <select
                       value={itemStatus}
                       onChange={(event) => void changeStatus(item._id, event.target.value as Status)}
-                      className="max-w-36 rounded-lg border border-input bg-background px-2 py-1.5 text-xs"
+                      className="max-w-36 rounded-[9px_9px_5px_5px] border border-input bg-background px-2 py-1.5 text-xs"
                       aria-label={`Update status for ${item.title}`}
                     >
                       {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
