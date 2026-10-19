@@ -120,13 +120,24 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
 /** Registered once at boot: makes Nexus installable and powers offline study. */
 function registerServiceWorker() {
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        /* offline mode stays optional */
-      });
+  if (!("serviceWorker" in navigator)) return;
+
+  // Vite preview/dev modules must not be intercepted by the production
+  // offline cache. Also remove any worker left behind from an earlier preview.
+  if (import.meta.env.DEV) {
+    void navigator.serviceWorker.getRegistrations().then((registrations) => {
+      registrations.forEach((registration) => void registration.unregister());
+    }).catch(() => {
+      /* dev preview remains usable if service-worker cleanup is unavailable */
     });
+    return;
   }
+
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      /* offline mode stays optional */
+    });
+  });
 }
 registerServiceWorker();
 
