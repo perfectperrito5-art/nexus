@@ -1,7 +1,6 @@
 import { v } from "convex/values";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
 
 const PPTX =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -76,7 +75,7 @@ export const convertPresentation = internalAction({
       const form = new FormData();
       let fileName = source.fileName.replace(/[\\/]/g, "_").slice(0, 180) || "presentation";
       const mime = source.fileType === PPT ? PPT : PPTX;
-      if (!/\\.pptx?$/i.test(fileName)) fileName += mime === PPT ? ".ppt" : ".pptx";
+      if (!/\.pptx?$/i.test(fileName)) fileName += mime === PPT ? ".ppt" : ".pptx";
       form.append("file", new Blob([sourceBytes], { type: mime }), fileName);
 
       const response = await fetch(`${endpoint}/v1/convert`, {
