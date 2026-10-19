@@ -128,7 +128,7 @@ export default function FeedbackPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <header className="max-w-2xl space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Nexus community</p>
+        <p className="annotation text-xl text-muted-foreground">Nexus community</p>
         <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Feedback & Ideas</h1>
         <p className="text-sm leading-6 text-muted-foreground sm:text-base">
           Help us make Nexus more useful for studying and teaching. Ideas are shared with the community;
@@ -145,7 +145,7 @@ export default function FeedbackPage() {
       <section className="rounded-[18px_18px_10px_10px] border border-border bg-card/70 p-4 sm:p-6">
         <div className="mb-5">
           <h2 className="text-lg font-semibold">Share something with the Nexus team</h2>
-          <p className="mt-1 text-sm text-muted-foreground">A short, specific message is usually the most useful.</p>
+          {/* <p className="mt-1 text-sm text-muted-foreground">A short, specific message is usually the most useful.</p>*/}
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">

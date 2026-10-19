@@ -165,7 +165,7 @@ export default function DocumentViewer() {
           if (!online) {
             toast.error("This file isn't saved for offline", {
               description:
-                "Open it once while online and tap “Save for offline” to read it without data.",
+                "Open it once while online and tap “Save offline” to read it when offline.",
             });
           } else {
             toast.error("Could not load the document", {
@@ -313,7 +313,7 @@ export default function DocumentViewer() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span
+            {/*<span
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
               style={{
                 backgroundColor: `color-mix(in srgb, ${meta.color} 12%, transparent)`,
@@ -321,7 +321,7 @@ export default function DocumentViewer() {
               }}
             >
               <NexusIcon name={meta.nexusIcon} size={17} /> {meta.label}
-            </span>
+            </span> */}
             {isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <WifiSlash className="size-3" /> Reading from offline cache
