@@ -19,6 +19,7 @@ export const getSource = internalQuery({
     return {
       sourceUrl,
       fileName: doc.fileName,
+      fileType: doc.fileType,
       existingPdfStorageId: doc.presentationPdfStorageId,
     };
   },
@@ -73,10 +74,9 @@ export const convertPresentation = internalAction({
       }
 
       const form = new FormData();
-      const fileName = source.fileName.replace(/[\\/]/g, "_").slice(0, 180) || "presentation.pptx";
-      const mime = fileName.toLowerCase().endsWith(".ppt")
-        ? PPT
-        : PPTX;
+      let fileName = source.fileName.replace(/[\\/]/g, "_").slice(0, 180) || "presentation";
+      const mime = source.fileType === PPT ? PPT : PPTX;
+      if (!/\\.pptx?$/i.test(fileName)) fileName += mime === PPT ? ".ppt" : ".pptx";
       form.append("file", new Blob([sourceBytes], { type: mime }), fileName);
 
       const response = await fetch(`${endpoint}/v1/convert`, {
