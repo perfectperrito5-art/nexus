@@ -1,4 +1,5 @@
 import { DocumentCard } from "@/components/DocumentCard";
+import { BadgeChip } from "@/components/BadgeChip";
 import { DocCardSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
-import { CATEGORIES, COURSES, type DocCategory } from "@/lib/constants";
+import { CATEGORIES, COURSES, timeAgo, type DocCategory } from "@/lib/constants";
 
 import { ClockCounterClockwise } from "@phosphor-icons/react/dist/csr/ClockCounterClockwise";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
@@ -80,9 +81,12 @@ export default function SearchPage() {
   // while an actual search/filter is active. With nothing typed, the page
   // shows the previous-search history instead of stale documents.
   const hasActiveSearch = !!(q.trim() || category || course);
+  // Question banks live in their own Convex tables, not in documents.
+  // Query the correct source when that category is selected.
+  const isQuestionBankSearch = category === "question-bank";
   const docs = usePersistentQuery(
     api.documents.listDocuments,
-    hasActiveSearch
+    hasActiveSearch && !isQuestionBankSearch
       ? {
           q: q || undefined,
           category: category || undefined,
@@ -92,6 +96,18 @@ export default function SearchPage() {
         }
       : "skip",
     "search-results",
+  );
+  const banks = usePersistentQuery(
+    api.questionBanks.listBanks,
+    hasActiveSearch && isQuestionBankSearch
+      ? {
+          q: q || undefined,
+          course: course || undefined,
+          sort: sort === "popular" ? "popular" : sort === "most-saved" ? "saved" : "recent",
+          limit: 60,
+        }
+      : "skip",
+    "search-question-banks",
   );
 
   // Admin catalogue first, classic defaults after (flexible by design).
@@ -267,7 +283,7 @@ export default function SearchPage() {
         </section>
       )}
 
-      {/* Results : only the documents the member actually searched for */}
+      {/* Results: route question-bank searches to the question-bank table. */}
       {!hasActiveSearch ? (
         <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-14 text-center">
           <NexusIcon name="search-empty" size={55} className="text-muted-foreground" />
@@ -276,6 +292,69 @@ export default function SearchPage() {
             
           </p>
         </div>
+      ) : isQuestionBankSearch ? (
+        !banks ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <DocCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : banks.length === 0 ? (
+          <div className="paper-card paper-card-dashed flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <NexusIcon name="search-empty" size={40} className="text-muted-foreground" />
+            <h2 className="font-serif text-xl font-semibold">No question banks found</h2>
+            <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+              No published question banks match your search. Try different keywords or another programme.
+            </p>
+            <Button onClick={() => navigate("/banks")} className="mt-2" variant="outline">
+              Browse question banks
+            </Button>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {banks.length} question bank{banks.length === 1 ? "" : "s"} found
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {banks.map((bank) => (
+                <button
+                  key={bank._id}
+                  type="button"
+                  onClick={() => navigate(`/bank/${bank._id}`)}
+                  className="paper-card arch-hover group flex h-full min-w-0 flex-col gap-3 p-4 text-left transition-transform hover:-translate-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                      <NexusIcon name="question-bank" size={13} />
+                      <span className="truncate">{bank.course}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(bank.createdAt)}</span>
+                  </div>
+                  <div>
+                    <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-primary">
+                      {bank.title}
+                    </h3>
+                    {bank.description && (
+                      <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">
+                        {bank.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>{bank.questionCount} questions</span>
+                    <span>{bank.saveCount} saved</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+                    <span>{bank.creator?.name ?? "Member"}</span>
+                    {bank.creator && (
+                      <BadgeChip badge={bank.creator.badge} customBadge={bank.creator.customBadge} />
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </>
+        )
       ) : !docs ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
