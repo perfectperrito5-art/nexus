@@ -26,6 +26,7 @@ const DocumentViewer = lazy(() => import("./pages/DocumentViewer.tsx"));
 const QuestionBanks = lazy(() => import("./pages/QuestionBanks.tsx"));
 const BankEditor = lazy(() => import("./pages/BankEditor.tsx"));
 const BankViewer = lazy(() => import("./pages/BankViewer.tsx"));
+const Feedback = lazy(() => import("./pages/Feedback.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // Simple loading fallback for route transitions
@@ -198,6 +199,7 @@ createRoot(document.getElementById("root")!).render(
                   <Route path="/literature" element={<Shell><Literature /></Shell>} />
                   <Route path="/doc/:id" element={<Shell><DocumentViewer /></Shell>} />
                   <Route path="/banks" element={<Shell><QuestionBanks /></Shell>} />
+                  <Route path="/feedback" element={<Shell><Feedback /></Shell>} />
                   <Route path="/bank/new" element={<Shell><BankEditor /></Shell>} />
                   <Route path="/bank/:id" element={<Shell><BankViewer /></Shell>} />
                   <Route path="/bank/:id/edit" element={<Shell><BankEditor /></Shell>} />
