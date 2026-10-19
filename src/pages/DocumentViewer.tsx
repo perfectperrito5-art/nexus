@@ -8,6 +8,7 @@ import { ImageReader } from "@/components/study/ImageReader";
 import { OfficeReader } from "@/components/study/OfficeReader";
 import { PaywallCard } from "@/components/study/PaywallCard";
 import { PdfReader } from "@/components/study/PdfReader";
+import { PresentationReader } from "@/components/study/PresentationReader";
 import NexusWatermark from "@/components/brand/NexusWatermark";
 import { TextReader } from "@/components/study/TextReader";
 import { useAnnotations } from "@/components/study/use-annotations";
@@ -409,6 +410,7 @@ export default function DocumentViewer() {
         <ReaderArea
           documentId={doc._id}
           fileType={POWERPOINT_TYPES.has(doc.fileType) ? "application/pdf" : doc.fileType}
+          presentation={POWERPOINT_TYPES.has(doc.fileType)}
           urls={docUrls}
           blobMap={blobMap}
           loading={blobLoading}
@@ -451,6 +453,7 @@ export default function DocumentViewer() {
 function ReaderArea({
   documentId,
   fileType,
+  presentation = false,
   urls,
   blobMap,
   loading,
@@ -459,6 +462,7 @@ function ReaderArea({
 }: {
   documentId: string;
   fileType: string;
+  presentation?: boolean;
   urls: string[];
   blobMap: Record<string, Blob>;
   loading: boolean;
@@ -506,7 +510,16 @@ function ReaderArea({
     />
   );
   if (firstBlob) {
-    if (isPdf) {
+    if (presentation) {
+      reader = (
+        <PresentationReader
+          blob={firstBlob}
+          page={pdfPage}
+          onPageChange={setPdfPage}
+          jumpSignal={jump}
+        />
+      );
+    } else if (isPdf) {
       reader = (
         <PdfReader
           documentId={documentId}
