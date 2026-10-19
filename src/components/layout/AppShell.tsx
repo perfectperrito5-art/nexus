@@ -12,9 +12,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/convex/_generated/api";
 import { NexusIcon } from "@/components/icons/NexusIcon";
@@ -34,7 +31,6 @@ import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass"
 import { User } from "@phosphor-icons/react/dist/csr/User";
 import { List } from "@phosphor-icons/react/dist/csr/List";
 import { ChatCircleDots } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
-import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -478,9 +474,10 @@ export function AppShell({ children }: { children?: ReactNode }) {
 function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void; showFeedback?: boolean }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const [themeRowOpen, setThemeRowOpen] = useState(false);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => { if (!open) setThemeRowOpen(false); }}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -500,31 +497,34 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
         <DropdownMenuLabel className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           Nexus
         </DropdownMenuLabel>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2">
-            <NexusIcon name="theme" size={19} />
-            <span>Theme</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-56 rounded-xl border-border/80 p-1.5 shadow-lg">
+        <DropdownMenuItem
+          onSelect={(event) => {
+            event.preventDefault();
+            setThemeRowOpen((open) => !open);
+          }}
+          aria-expanded={themeRowOpen}
+          className="cursor-pointer gap-2.5 rounded-[12px_12px_7px_7px] px-2.5 py-2"
+        >
+          <NexusIcon name="theme" size={19} />
+          <span className="flex-1">Theme</span>
+          <span className="text-[10px] text-muted-foreground">{themeRowOpen ? "Hide" : "Choose"}</span>
+        </DropdownMenuItem>
+        {themeRowOpen && (
+          <div role="group" aria-label="Choose Nexus theme" className="mx-1 mb-1 flex items-center justify-between gap-1 rounded-[13px_13px_8px_8px] border border-border/70 bg-muted/25 px-2 py-2">
             {THEMES.map((item) => (
-              <DropdownMenuItem
+              <button
                 key={item.id}
+                type="button"
+                title={item.label}
+                aria-label={`Use ${item.label} theme`}
+                aria-pressed={theme === item.id}
                 onClick={() => setTheme(item.id)}
-                className="cursor-pointer justify-between gap-3 rounded-lg px-2.5 py-2"
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    aria-hidden
-                    className="size-3.5 shrink-0 rounded-full border border-border shadow-inner"
-                    style={{ background: item.swatch }}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {theme === item.id && <Check className="size-4 text-primary" />}
-              </DropdownMenuItem>
+                className={["size-8 shrink-0 rounded-[9px_9px_5px_5px] border shadow-inner transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", theme === item.id ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : "border-border"].join(" ")}
+                style={{ background: item.swatch }}
+              />
             ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+          </div>
+        )}
         <DropdownMenuItem
           onClick={() => navigate("/banks")}
           className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
