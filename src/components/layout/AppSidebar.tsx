@@ -182,6 +182,13 @@ export function AppSidebar({
           <RailLink key={item.to} item={item} expanded={expanded} active={isActive(item.to)} />
         ))}
 
+        <GroupLabel expanded={expanded}>Community</GroupLabel>
+        <RailLink
+          item={{ to: "/feedback", label: "Feedback & Ideas", icon: "community" }}
+          expanded={expanded}
+          active={isActive("/feedback")}
+        />
+
         <GroupLabel expanded={expanded}>Coming in v2</GroupLabel>
         {V2.map((item) => (
           <RailLink key={item.to} item={item} expanded={expanded} active={isActive(item.to)} />
