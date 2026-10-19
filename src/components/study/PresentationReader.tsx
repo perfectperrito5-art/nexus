@@ -128,9 +128,8 @@ export function PresentationReader({
         for (let number = 1; number <= pdf.numPages; number++) {
           if (!alive) return;
           const canvas = host.querySelector<HTMLCanvasElement>(`canvas[data-slide="${number}"]`);
-          if (canvas && canvas.dataset.rendered !== "true") {
+          if (canvas) {
             await renderPage(number, canvas, Math.min(hostWidth, 1200));
-            canvas.dataset.rendered = "true";
           }
         }
         if (alive) setRendering(false);
