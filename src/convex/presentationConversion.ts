@@ -1,0 +1,124 @@
+import { v } from "convex/values";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+
+const PPTX =
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const PPT = "application/vnd.ms-powerpoint";
+
+export const getSource = internalQuery({
+  args: { documentId: v.id("documents") },
+  handler: async (ctx, { documentId }) => {
+    const doc = await ctx.db.get(documentId);
+    if (!doc || doc.status !== "approved" || ![PPTX, PPT].includes(doc.fileType)) {
+      return null;
+    }
+    const sourceUrl = await ctx.storage.getUrl(doc.storageId);
+    if (!sourceUrl) return null;
+    return {
+      sourceUrl,
+      fileName: doc.fileName,
+      existingPdfStorageId: doc.presentationPdfStorageId,
+    };
+  },
+});
+
+export const markStatus = internalMutation({
+  args: {
+    documentId: v.id("documents"),
+    status: v.union(v.literal("processing"), v.literal("ready"), v.literal("failed")),
+    pdfStorageId: v.optional(v.id("_storage")),
+  },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc) return;
+    await ctx.db.patch(args.documentId, {
+      presentationConversionStatus: args.status,
+      ...(args.pdfStorageId ? { presentationPdfStorageId: args.pdfStorageId } : {}),
+    });
+  },
+});
+
+export const convertPresentation = internalAction({
+  args: { documentId: v.id("documents") },
+  handler: async (ctx, { documentId }) => {
+    const source = await ctx.runQuery(internal.presentationConversion.getSource, {
+      documentId,
+    });
+    if (!source) return;
+
+    const endpoint = process.env.PRESENTATION_CONVERTER_URL?.replace(/\/$/, "");
+    const token = process.env.PRESENTATION_CONVERTER_TOKEN;
+    if (!endpoint || !token) {
+      await ctx.runMutation(internal.presentationConversion.markStatus, {
+        documentId,
+        status: "failed",
+      });
+      console.error("Presentation converter is not configured");
+      return;
+    }
+
+    await ctx.runMutation(internal.presentationConversion.markStatus, {
+      documentId,
+      status: "processing",
+    });
+
+    try {
+      const sourceResponse = await fetch(source.sourceUrl);
+      if (!sourceResponse.ok) throw new Error("Could not read source presentation");
+      const sourceBytes = await sourceResponse.arrayBuffer();
+      if (sourceBytes.byteLength === 0 || sourceBytes.byteLength > 30 * 1024 * 1024) {
+        throw new Error("Source presentation size is outside the supported range");
+      }
+
+      const form = new FormData();
+      const fileName = source.fileName.replace(/[\\/]/g, "_").slice(0, 180) || "presentation.pptx";
+      const mime = fileName.toLowerCase().endsWith(".ppt")
+        ? PPT
+        : PPTX;
+      form.append("file", new Blob([sourceBytes], { type: mime }), fileName);
+
+      const response = await fetch(`${endpoint}/v1/convert`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`Converter returned ${response.status}: ${detail.slice(0, 160)}`);
+      }
+      const pdfBytes = await response.arrayBuffer();
+      if (pdfBytes.byteLength < 5 || pdfBytes.byteLength > 100 * 1024 * 1024) {
+        throw new Error("Converted PDF size is outside the supported range");
+      }
+      const signature = new Uint8Array(pdfBytes.slice(0, 5));
+      if (String.fromCharCode(...signature) !== "%PDF-") {
+        throw new Error("Converter response is not a PDF");
+      }
+
+      const pdfStorageId = await ctx.storage.store(
+        new Blob([pdfBytes], { type: "application/pdf" }),
+      );
+      await ctx.runMutation(internal.presentationConversion.markStatus, {
+        documentId,
+        status: "ready",
+        pdfStorageId,
+      });
+
+      if (source.existingPdfStorageId) {
+        await ctx.storage.delete(source.existingPdfStorageId).catch(() => undefined);
+      }
+    } catch (error) {
+      console.error(
+        "Presentation conversion failed",
+        error instanceof Error ? error.message : String(error),
+      );
+      await ctx.runMutation(internal.presentationConversion.markStatus, {
+        documentId,
+        status: "failed",
+      });
+    }
+  },
+});
