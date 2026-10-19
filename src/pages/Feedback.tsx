@@ -54,6 +54,7 @@ export default function FeedbackPage() {
 
   const ideas = useQuery(api.feedback.listIdeas, {});
   const mine = useQuery(api.feedback.mySubmissions, {});
+  const myVotes = useQuery(api.feedback.myVotes, {});
   const isStaff = user?.role === "admin" || user?.role === "superadmin";
   const adminItems = useQuery(api.feedback.adminList, isStaff && view === "admin" ? {} : "skip");
   const submitFeedback = useMutation(api.feedback.submit);
@@ -282,7 +283,7 @@ export default function FeedbackPage() {
                       className="shrink-0 gap-1.5 rounded-lg"
                       title={isOwn ? "You can't vote for your own idea" : "Support this idea"}
                     >
-                      <ThumbsUp className="size-3.5" /> {item.voteCount}
+                      <ThumbsUp className={`size-3.5 ${myVotes?.includes(item._id) ? "fill-current" : ""}`} /> {myVotes?.includes(item._id) ? "Supported" : item.voteCount}
                     </Button>
                   )}
                   {view === "admin" && (
