@@ -171,7 +171,7 @@ export const updateStatus = mutation({
       userId: item.userId,
       kind: "system",
       title: "Your Nexus feedback was updated",
-      body: `“${item.title}” is now marked: ${status.replaceAll("-", " ")}.`,
+      body: `“${item.title}” is now marked: ${status.replace(/-/g, " ")}.`,
       link: "/feedback",
     });
     return await ctx.db.get(feedbackId);
