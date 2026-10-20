@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query, MutationCtx } from "./_generated/server";
 import { getCurrentUser, isAdmin, notifyUser } from "./helpers";
 
 const PPT_TYPES = [
@@ -7,11 +7,9 @@ const PPT_TYPES = [
   "application/vnd.ms-powerpoint",
 ];
 const issueStatus = v.union(v.literal("open"), v.literal("investigating"), v.literal("resolved"));
-const issueSource = v.union(v.literal("conversion"), v.literal("reader"), v.literal("manual"));
-
-async function notifyStaff(ctx: any, title: string, body: string, documentId: string) {
+async function notifyStaff(ctx: MutationCtx, title: string, body: string, documentId: string) {
   const users = await ctx.db.query("users").collect();
-  const staff = users.filter((user: any) => isAdmin(user));
+  const staff = users.filter((user) => isAdmin(user));
   await Promise.all(staff.map((user: any) => notifyUser(ctx, {
     userId: user._id,
     kind: "system",
@@ -141,6 +139,12 @@ export const setOriginalDownload = mutation({
     if (!isAdmin(admin)) throw new Error("Admin access required");
     const doc = await ctx.db.get(args.documentId);
     if (!doc || !PPT_TYPES.includes(doc.fileType)) throw new Error("PowerPoint presentation not found");
+    if (args.enabled) {
+      const hasIncident = await ctx.db.query("presentationIssues")
+        .withIndex("by_document", (q) => q.eq("documentId", args.documentId))
+        .first();
+      if (!hasIncident) throw new Error("Original downloads can only be enabled for a reported PowerPoint failure");
+    }
     await ctx.db.patch(args.documentId, { allowOriginalPresentationDownload: args.enabled });
     return args.enabled;
   },
