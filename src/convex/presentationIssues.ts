@@ -98,6 +98,60 @@ export const reportFromReader = mutation({
   },
 });
 
+/** Create a short-lived, one-use download grant after checking current admin permission. */
+export const createDownloadGrant = mutation({
+  args: { documentId: v.id("documents") },
+  handler: async (ctx, { documentId }) => {
+    const user = await getCurrentUser(ctx);
+    if (!user || user.isApproved === false) throw new Error("Approved account required");
+    const doc = await ctx.db.get(documentId);
+    if (!doc || doc.status !== "approved" || !PPT_TYPES.includes(doc.fileType)) {
+      throw new Error("Approved PowerPoint presentation not found");
+    }
+    if (!doc.allowOriginalPresentationDownload) throw new Error("Original download is not enabled by an administrator");
+    const issue = await ctx.db.query("presentationIssues")
+      .withIndex("by_document", (q) => q.eq("documentId", documentId))
+      .first();
+    if (!issue) throw new Error("Original download is only available for reported presentation failures");
+
+    const token = crypto.randomUUID();
+    const now = Date.now();
+    await ctx.db.insert("presentationDownloadGrants", {
+      token,
+      documentId,
+      userId: user._id,
+      expiresAt: now + 2 * 60 * 1000,
+      createdAt: now,
+    });
+    return token;
+  },
+});
+
+/** Consume and validate a download grant immediately before serving the original file. */
+export const consumeDownloadGrant = internalMutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const grant = await ctx.db.query("presentationDownloadGrants")
+      .withIndex("by_token", (q) => q.eq("token", token))
+      .first();
+    if (!grant) return null;
+    await ctx.db.delete(grant._id);
+    if (grant.expiresAt < Date.now()) return null;
+
+    const doc = await ctx.db.get(grant.documentId);
+    if (!doc || doc.status !== "approved" || !PPT_TYPES.includes(doc.fileType) || !doc.allowOriginalPresentationDownload) {
+      return null;
+    }
+    const issue = await ctx.db.query("presentationIssues")
+      .withIndex("by_document", (q) => q.eq("documentId", doc._id))
+      .first();
+    if (!issue) return null;
+    const url = await ctx.storage.getUrl(doc.storageId);
+    if (!url) return null;
+    return { url, fileName: doc.fileName, fileType: doc.fileType };
+  },
+});
+
 /** Admin inbox for PowerPoint incidents. */
 export const adminList = query({
   args: {},
