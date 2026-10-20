@@ -31,7 +31,7 @@ import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { shareNexus } from "@/lib/share";
@@ -123,6 +123,8 @@ export default function DocumentViewer() {
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
   const requestAccess = useMutation(api.payments.requestAccess);
   const requestPresentationConversion = useMutation(api.presentationConversion.requestPresentationConversion);
+  const reportPresentationIssue = useMutation(api.presentationIssues.reportFromReader);
+  const createPresentationDownloadGrant = useMutation(api.presentationIssues.createDownloadGrant);
   const { labels: courseLabels } = useCourseCodes();
 
   const [blobMap, setBlobMap] = useState<Record<string, Blob>>({});
@@ -130,6 +132,29 @@ export default function DocumentViewer() {
   const [isOffline, setIsOffline] = useState(false);
   const didRecord = useRef<string | null>(null);
   const conversionRequested = useRef<string | null>(null);
+  const reportedPresentationIssue = useRef<string | null>(null);
+  const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
+
+  const reportReaderIssue = useCallback((detail: string) => {
+    if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || reportedPresentationIssue.current === doc._id) return;
+    reportedPresentationIssue.current = doc._id;
+    void reportPresentationIssue({
+      documentId: doc._id as never,
+      source: "reader",
+      errorDetail: detail,
+    }).catch((error) => console.error("Could not alert admins about presentation failure", error));
+  }, [doc?._id, doc?.fileType, online, reportPresentationIssue]);
+
+  useEffect(() => {
+    setPresentationRenderFailed(false);
+    reportedPresentationIssue.current = null;
+  }, [doc?._id]);
+
+  useEffect(() => {
+    if (online && presentationRenderFailed) {
+      reportReaderIssue("The generated presentation PDF could not be rendered by the Nexus reader.");
+    }
+  }, [online, presentationRenderFailed, reportReaderIssue]);
 
   // Record the open once per document (skip while offline — it needs a connection).
   useEffect(() => {
@@ -160,6 +185,27 @@ export default function DocumentViewer() {
     doc?.presentationConversionStatus,
     user?.role,
     requestPresentationConversion,
+  ]);
+
+  // Alert admins if a presentation stays queued/processing for too long.
+  // The backend deduplicates open incidents, so multiple readers won't spam the inbox.
+  useEffect(() => {
+    if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl) return;
+    if (doc.presentationConversionStatus !== "queued" && doc.presentationConversionStatus !== "processing") return;
+    const timer = window.setTimeout(() => {
+      reportReaderIssue(
+        `Presentation remained ${doc.presentationConversionStatus} for over two minutes. Conversion timestamp: ${doc.presentationConversionUpdatedAt ?? "not recorded"}.`,
+      );
+    }, 120_000);
+    return () => window.clearTimeout(timer);
+  }, [
+    online,
+    doc?._id,
+    doc?.fileType,
+    doc?.presentationPdfUrl,
+    doc?.presentationConversionStatus,
+    doc?.presentationConversionUpdatedAt,
+    reportReaderIssue,
   ]);
 
   // Load the document bytes (cache-first so offline saves are honoured).
@@ -199,6 +245,10 @@ export default function DocumentViewer() {
       } catch (err) {
         if (alive) {
           console.error(err);
+          if (doc && POWERPOINT_TYPES.has(doc.fileType)) {
+            setPresentationRenderFailed(true);
+            reportReaderIssue(err instanceof Error ? `Could not load generated presentation PDF: ${err.message}` : "Could not load generated presentation PDF");
+          }
           if (!online) {
             toast.error("This file isn't saved for offline", {
               description:
@@ -218,7 +268,7 @@ export default function DocumentViewer() {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlsKey, previewable, online]);
+  }, [urlsKey, previewable, online, doc?._id, reportReaderIssue]);
 
   // Was this file opened from the offline cache?
   useEffect(() => {
@@ -273,6 +323,35 @@ export default function DocumentViewer() {
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update your library");
+    }
+  };
+
+  const handleReportPresentationProblem = async () => {
+    if (!doc || !POWERPOINT_TYPES.has(doc.fileType)) return;
+    try {
+      await reportPresentationIssue({
+        documentId: doc._id as never,
+        source: "manual",
+        errorDetail: doc.presentationConversionError ?? "Student reports that this PowerPoint presentation does not open.",
+      });
+      toast.success("Report sent to Nexus administrators", {
+        description: "They can inspect the incident and decide whether to enable access to the original file.",
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send the report");
+    }
+  };
+
+  const handleDownloadOriginalPresentation = async () => {
+    if (!doc?.canDownloadOriginalPresentation || !POWERPOINT_TYPES.has(doc.fileType)) return;
+    try {
+      const token = await createPresentationDownloadGrant({ documentId: doc._id as never });
+      const convexUrl = (import.meta.env.VITE_CONVEX_URL as string | undefined)?.replace(/\/$/, "");
+      if (!convexUrl) throw new Error("Nexus download endpoint is not configured");
+      const httpUrl = convexUrl.replace(".convex.cloud", ".convex.site");
+      window.location.assign(`${httpUrl}/presentation-download?token=${encodeURIComponent(token)}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not download the original presentation");
     }
   };
 
@@ -427,11 +506,22 @@ export default function DocumentViewer() {
           </h2>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
             {doc.presentationConversionStatus === "failed"
-              ? "Nexus couldn't prepare the slide pages. Please contact a Nexus administrator so the conversion can be retried."
+              ? (doc.presentationConversionError ?? "Nexus couldn't prepare the slide pages. An administrator has been alerted and can retry the conversion.")
               : "Your presentation is being prepared for comfortable slide-by-slide or continuous reading. You can read it and save it offline once preparation is complete."}
           </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>
+              Report this problem
+            </Button>
+            {(doc.presentationConversionStatus === "failed" || doc.presentationHasIssue) && doc.canDownloadOriginalPresentation && (
+              <Button onClick={() => void handleDownloadOriginalPresentation()}>
+                Download original PowerPoint
+              </Button>
+            )}
+          </div>
         </div>
       ) : previewable ? (
+        <>
         <ReaderArea
           documentId={doc._id}
           fileType={POWERPOINT_TYPES.has(doc.fileType) ? "application/pdf" : doc.fileType}
@@ -440,12 +530,26 @@ export default function DocumentViewer() {
           blobMap={blobMap}
           loading={blobLoading}
           online={online}
+          onPresentationRenderError={(detail) => {
+            setPresentationRenderFailed(true);
+            reportReaderIssue(detail);
+          }}
           initialPage={
             doc.fileType === "application/pdf" || doc.fileType.startsWith("image/") || (POWERPOINT_TYPES.has(doc.fileType) && !!doc.presentationPdfUrl)
               ? initialPage
               : 0
           }
         />
+        {POWERPOINT_TYPES.has(doc.fileType) && presentationRenderFailed && (
+          <div className="paper-card flex flex-wrap items-center justify-center gap-2 p-4">
+            <p className="w-full text-center text-sm text-muted-foreground">Nexus couldn't render these prepared slides. Administrators have been alerted.</p>
+            <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>Report this problem</Button>
+            {(doc.presentationHasIssue || doc.presentationConversionStatus === "failed") && doc.canDownloadOriginalPresentation && (
+              <Button onClick={() => void handleDownloadOriginalPresentation()}>Download original PowerPoint</Button>
+            )}
+          </div>
+        )}
+        </>
       ) : (
         <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
           <FileText className="size-10 text-muted-foreground" />
@@ -453,8 +557,9 @@ export default function DocumentViewer() {
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
             This is an older{" "}
             {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document in the legacy
-            binary format. Nexus reads modern .docx / .pptx files right in the reader :             re-save this one as .docx / .pptx (or PDF) and upload it again. Nexus never
-            downloads files.
+            binary format. Re-save this file as .docx (or PDF) and upload it again. Original
+            PowerPoint downloads are offered only when an administrator enables recovery for
+            a reported PPT/PPTX reading failure.
           </p>
           <div className="mt-1 flex gap-2">
             <Button onClick={handleSave}>
@@ -483,6 +588,7 @@ function ReaderArea({
   blobMap,
   loading,
   online,
+  onPresentationRenderError,
   initialPage = 1,
 }: {
   documentId: string;
@@ -492,6 +598,7 @@ function ReaderArea({
   blobMap: Record<string, Blob>;
   loading: boolean;
   online: boolean;
+  onPresentationRenderError?: (detail: string) => void;
   initialPage?: number;
 }) {
   const { annotations, addComment, deleteAnnotation } = useAnnotations(documentId);
@@ -542,6 +649,7 @@ function ReaderArea({
           page={pdfPage}
           onPageChange={setPdfPage}
           jumpSignal={jump}
+          onRenderError={() => onPresentationRenderError?.("The generated PDF was available but the presentation reader could not render it.")}
         />
       );
     } else if (isPdf) {

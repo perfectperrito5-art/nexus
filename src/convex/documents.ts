@@ -15,6 +15,9 @@ import {
 } from "./helpers";
 
 const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30 MB
+const isPowerPointType = (fileType: string) =>
+  fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+  fileType === "application/vnd.ms-powerpoint";
 const ALLOWED_TYPES = [
   "application/pdf",
   "application/msword",
@@ -155,8 +158,8 @@ export const createDocument = mutation({
       views: 0,
       section: "academix",
       createdAt: Date.now(),
-      ...(status === "approved" && (args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint")
-        ? { presentationConversionStatus: "queued" as const }
+      ...(status === "approved" && isPowerPointType(args.fileType)
+        ? { presentationConversionStatus: "queued" as const, presentationConversionUpdatedAt: Date.now() }
         : {}),
     });
 
@@ -246,11 +249,22 @@ export const getDocument = query({
       savedByMe = saved !== null;
     }
 
+    const presentationHasIssue = isPowerPointType(doc.fileType)
+      ? Boolean(await ctx.db.query("presentationIssues")
+          .withIndex("by_document", (q) => q.eq("documentId", id))
+          .first())
+      : false;
+
     return {
       ...doc,
-      storageUrl,
+      // Never expose the original PowerPoint storage URL unless an admin explicitly enabled
+      // original-file download for this exact document. PPTs are read through the generated PDF.
+      storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
+      canDownloadOriginalPresentation:
+        isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload && presentationHasIssue,
+      presentationHasIssue,
       presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
-      pageUrls,
+      pageUrls: isPowerPointType(doc.fileType) ? [] : pageUrls,
       savedByMe,
       uploader: uploader
         ? {
@@ -344,7 +358,7 @@ export const listDocuments = query({
         if (!storageUrl) return null;
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? {
@@ -427,7 +441,7 @@ export const listNewForMember = query({
         if (!storageUrl) return null;
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -512,7 +526,7 @@ export const listTrending = query({
         if (!storageUrl) return null;
         return {
           ...doc,
-          storageUrl,
+          storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -593,7 +607,7 @@ export const listForYou = query({
         if (!storageUrl) return null;
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -626,7 +640,7 @@ export const myUploads = query({
         const storageUrl = await ctx.storage.getUrl(d.storageId);
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           fileMissing: !storageUrl,
         };
       }),
@@ -661,8 +675,8 @@ export const reviewDocument = mutation({
 
     await ctx.db.patch(args.id, {
       status: args.status,
-      ...(args.status === "approved" && (doc.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || doc.fileType === "application/vnd.ms-powerpoint") && doc.presentationConversionStatus !== "ready"
-        ? { presentationConversionStatus: "queued" as const }
+      ...(args.status === "approved" && isPowerPointType(doc.fileType) && doc.presentationConversionStatus !== "ready"
+        ? { presentationConversionStatus: "queued" as const, presentationConversionUpdatedAt: Date.now() }
         : {}),
       reviewedBy: admin!._id,
       reviewedAt: Date.now(),

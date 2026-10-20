@@ -12,6 +12,11 @@ import type { DocumentRow } from "@/lib/types";
 import { toast } from "sonner";
 import { useState } from "react";
 
+const POWERPOINT_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
+]);
+
 function StatusBadge({ status }: { status: string }) {
   if (status === "pending") {
     return <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Pending review</Badge>;
@@ -59,7 +64,7 @@ export function DocumentCard({
   const { labels } = useCourseCodes();
   const courseCodes = labels(doc.courseIds?.length ? doc.courseIds : [doc.course]);
   const kind = fileKindLabel(doc.category);
-  const fileMissing = !doc.storageUrl;
+  const fileMissing = doc.fileMissing ?? (!doc.storageUrl && !POWERPOINT_TYPES.has(doc.fileType));
 
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation();
