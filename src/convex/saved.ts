@@ -2,6 +2,10 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, logActivity } from "./helpers";
 
+const isPowerPointType = (fileType: string) =>
+  fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+  fileType === "application/vnd.ms-powerpoint";
+
 /** Save a document into the member's personal library. */
 export const saveDocument = mutation({
   args: { documentId: v.id("documents") },
@@ -74,12 +78,21 @@ export const myLibrary = query({
           Array.isArray(doc.storageIds) && doc.storageIds.length > 0
             ? doc.storageIds
             : [doc.storageId];
-        const pageUrls = (
+        const pageUrls = isPowerPointType(doc.fileType) ? [] : (
           await Promise.all(pageIds.map((s) => ctx.storage.getUrl(s)))
         ).filter((u): u is string => !!u);
+        const presentationHasIssue = isPowerPointType(doc.fileType)
+          ? Boolean(await ctx.db.query("presentationIssues")
+              .withIndex("by_document", (q) => q.eq("documentId", doc._id))
+              .first())
+          : false;
         return {
           ...doc,
-          storageUrl,
+          storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
+          originalPresentationDownloadUrl:
+            isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload ? storageUrl : null,
+          presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
+          presentationHasIssue,
           pageUrls,
           savedAt: s.savedAt,
           uploader: uploader
