@@ -557,8 +557,9 @@ export default function DocumentViewer() {
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
             This is an older{" "}
             {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document in the legacy
-            binary format. Nexus reads modern .docx / .pptx files right in the reader :             re-save this one as .docx / .pptx (or PDF) and upload it again. Nexus never
-            downloads files.
+            binary format. Re-save this file as .docx (or PDF) and upload it again. Original
+            PowerPoint downloads are offered only when an administrator enables recovery for
+            a reported PPT/PPTX reading failure.
           </p>
           <div className="mt-1 flex gap-2">
             <Button onClick={handleSave}>
