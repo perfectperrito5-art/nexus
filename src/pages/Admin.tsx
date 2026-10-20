@@ -2,6 +2,7 @@ import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/Circl
 import { BadgeChip } from "@/components/BadgeChip";
 import { STAMP_ACTIVITIES } from "@/lib/activities";
 import { NexusIcon } from "@/components/icons/NexusIcon";
+import { PresentationIssuesPanel } from "@/components/admin/PresentationIssuesPanel";
 import { AdminSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -163,6 +164,7 @@ export default function Admin() {
         <TabsList className="h-auto flex-wrap gap-1 rounded-xl p-1.5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="presentations">Presentation recovery</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="courses">Courses &amp; Tag</TabsTrigger>
           <TabsTrigger value="badges">Badges</TabsTrigger>
@@ -175,6 +177,9 @@ export default function Admin() {
         </TabsContent>
         <TabsContent value="approvals">
           <ApprovalsTab />
+        </TabsContent>
+        <TabsContent value="presentations">
+          <PresentationIssuesPanel />
         </TabsContent>
         <TabsContent value="members">
           <MembersTab />
