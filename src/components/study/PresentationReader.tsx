@@ -5,6 +5,8 @@ import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { CornersOut } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { CornersIn } from "@phosphor-icons/react/dist/csr/CornersIn";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -16,6 +18,7 @@ interface PresentationReaderProps {
   page: number;
   onPageChange: (page: number) => void;
   jumpSignal?: { page: number; nonce: number } | null;
+  onRenderError?: () => void;
 }
 
 /** A quiet, slide-first reader for converted PowerPoint PDFs. */
@@ -24,25 +27,36 @@ export function PresentationReader({
   page,
   onPageChange,
   jumpSignal,
+  onRenderError,
 }: PresentationReaderProps) {
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [mode, setMode] = useState<ReadingMode>("focused");
   const [error, setError] = useState(false);
   const [rendering, setRendering] = useState(true);
   const [hostWidth, setHostWidth] = useState(760);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const rootRef = useRef<HTMLElement | null>(null);
   const focusedCanvas = useRef<HTMLCanvasElement>(null);
   const continuousHost = useRef<HTMLDivElement>(null);
   const pageNodes = useRef(new Map<number, HTMLDivElement>());
   const renderTasks = useRef<pdfjsLib.RenderTask[]>([]);
   const pageRef = useRef(page);
+  const didReportError = useRef(false);
   pageRef.current = page;
+
+  useEffect(() => {
+    if (error && !didReportError.current) {
+      didReportError.current = true;
+      onRenderError?.();
+    }
+  }, [error, onRenderError]);
 
   useEffect(() => {
     let alive = true;
     let loaded: pdfjsLib.PDFDocumentProxy | null = null;
     setRendering(true);
     setError(false);
+    didReportError.current = false;
     void (async () => {
       try {
         const data = await blob.arrayBuffer();
@@ -213,6 +227,23 @@ export function PresentationReader({
     if (next === mode) return;
     setMode(next);
   };
+
+  const toggleFullscreen = useCallback(() => {
+    const element = rootRef.current;
+    if (!element) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    } else {
+      void element.requestFullscreen().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
   const count = pdf?.numPages ?? 0;
 
   if (error) {
@@ -224,7 +255,8 @@ export function PresentationReader({
   }
 
   return (
-    <section ref={rootRef} className="overflow-hidden rounded-[1.25rem] border border-border/70 bg-background">
+    <section ref={rootRef} className={`relative flex flex-col overflow-hidden border border-border/70 bg-background ${isFullscreen ? "h-screen w-screen rounded-none" : "rounded-[1.25rem]"}`}>
+      
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2">
         <span className="mr-auto text-xs font-medium text-muted-foreground">
           {count ? `Slide ${page} of ${count}` : "Preparing slides"}
@@ -237,11 +269,14 @@ export function PresentationReader({
             All slides
           </Button>
         </div>
+        <Button type="button" size="icon-sm" variant="ghost" onClick={toggleFullscreen} disabled={!pdf} title={isFullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
+          {isFullscreen ? <CornersIn className="size-4" /> : <CornersOut className="size-4" />}
+        </Button>
       </div>
 
       {mode === "focused" ? (
-        <div className="flex min-h-64 flex-col items-center gap-3 bg-muted/20 p-3 sm:p-5">
-          <div className="flex min-h-40 w-full items-center justify-center overflow-auto">
+        <div className={`flex min-h-64 flex-col items-center gap-3 bg-muted/20 p-3 sm:p-5 ${isFullscreen ? "min-h-0 flex-1 justify-center" : ""}`}>
+          <div className={`flex min-h-40 w-full items-center justify-center overflow-auto ${isFullscreen ? "min-h-0 flex-1" : ""}`}>
             <canvas ref={focusedCanvas} className="max-w-full bg-white shadow-sm" />
           </div>
           {rendering && <span className="text-xs text-muted-foreground"><CircleNotch className="mr-1 inline size-3 animate-spin" />Rendering slide…</span>}
@@ -256,7 +291,7 @@ export function PresentationReader({
           </div>
         </div>
       ) : (
-        <div ref={continuousHost} className="max-h-[78vh] space-y-5 overflow-auto bg-muted/20 p-4 sm:p-6" aria-label="All presentation slides">
+        <div ref={continuousHost} className={`min-h-0 space-y-5 overflow-auto bg-muted/20 p-4 sm:p-6 ${isFullscreen ? "flex-1 max-h-none" : "max-h-[78vh]"}`} aria-label="All presentation slides">
           {pdf && Array.from({ length: count }, (_, index) => index + 1).map((number) => (
             <div
               key={number}

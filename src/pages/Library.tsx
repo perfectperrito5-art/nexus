@@ -44,7 +44,8 @@ export default function LibraryPage() {
       if (!library) return;
       const cached: string[] = [];
       for (const doc of library) {
-        if (doc.storageUrl && (await isCachedOffline(doc.storageUrl))) cached.push(doc.storageUrl);
+        const offlineUrl = doc.presentationPdfUrl ?? doc.storageUrl;
+        if (offlineUrl && (await isCachedOffline(offlineUrl))) cached.push(offlineUrl);
       }
       if (alive) {
         setOffline(new Set(cached));
@@ -134,7 +135,8 @@ export default function LibraryPage() {
         <div className="flex flex-col gap-4">
           {library.map((doc, i) => {
             const meta = categoryMeta(doc.category);
-            const isOffline = doc.storageUrl ? offline.has(doc.storageUrl) : false;
+            const offlineUrl = doc.presentationPdfUrl ?? doc.storageUrl;
+            const isOffline = offlineUrl ? offline.has(offlineUrl) : false;
             return (
               <motion.div
                 key={doc._id}
@@ -181,7 +183,7 @@ export default function LibraryPage() {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {doc.storageUrl &&
+                  {offlineUrl &&
                     (isOffline ? (
                       <Button variant="outline" size="sm" disabled={checking}>
                         <WifiSlash className="mr-1.5 size-3.5" /> Offline saved
@@ -190,7 +192,7 @@ export default function LibraryPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => saveOffline(doc.storageUrl!, doc.title)}
+                        onClick={() => saveOffline(offlineUrl, doc.title)}
                       >
                         <CloudArrowDown className="mr-1.5 size-3.5" /> Save offline
                       </Button>
@@ -202,7 +204,7 @@ export default function LibraryPage() {
                     variant="ghost"
                     size="icon"
                     className="text-muted-foreground hover:text-destructive"
-                    onClick={() => handleUnsave(doc._id, doc.storageUrl)}
+                    onClick={() => handleUnsave(doc._id, offlineUrl)}
                   >
                     <Trash className="size-4" />
                   </Button>

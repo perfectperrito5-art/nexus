@@ -2,6 +2,10 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser } from "./helpers";
 
+const isPowerPointType = (fileType: string) =>
+  fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+  fileType === "application/vnd.ms-powerpoint";
+
 /**
  * "Continue where you left off". The reader saves the last page (debounced
  * on the client), and the home screen surfaces the most recent documents.
@@ -60,7 +64,8 @@ export const myRecent = query({
         return {
           doc: {
             ...doc,
-            storageUrl,
+            storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
+            fileMissing: false,
             uploader: uploader
               ? { name: uploader.name ?? "Member", badge: uploader.badge }
               : null,
