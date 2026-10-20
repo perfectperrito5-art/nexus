@@ -24,7 +24,7 @@ export const getStorageHealth = query({
       .withIndex("by_month", (q) => q.eq("month", settings.billingMonth))
       .collect();
 
-    const totalBytes = docs.reduce((s, d) => s + (d.fileSize ?? 0), 0);
+    const totalBytes = docs.reduce((s, d) => s + (d.fileSize ?? 0) + (d.presentationPdfSize ?? 0), 0);
     const documentCount = docs.length;
 
     // Convex bills roughly $0.25/GB-month. The estimate is deliberately

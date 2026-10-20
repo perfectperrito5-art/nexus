@@ -58,6 +58,18 @@ Common errors: `401` missing/invalid token, `413` size limit exceeded, `415` uns
 - Keep the original PowerPoint in Convex Storage. Store the generated PDF as a separate reading representation, and record conversion state so failures can be retried without blocking the original upload.
 - Only the generated PDF should be used by the presentation reader and its existing Cache API offline-save flow. Do not add a download link to the student UI.
 
-## Integration status
+## Nexus integration
 
-This service is the isolated conversion component only. Nexus's Convex schema, upload lifecycle, reader selection, and offline caching are intentionally not changed in this first PR. The next integration step must add server-side orchestration and conversion metadata, then use the existing PDF reading engine for both continuous and focused-slide modes. This avoids a partially wired client that exposes the service secret or breaks current document readers.
+The feature branch adds a Convex internal action that:
+1. Runs conversion only for approved PowerPoint documents.
+2. Reads the original from Convex Storage and calls this service using server-side Convex environment variables.
+3. Stores the generated PDF as a separate Convex Storage object and tracks queued/processing/ready/failed status.
+4. Exposes the generated PDF URL to the reader only after it is ready.
+
+The document viewer uses the generated PDF for presentations, supports focused-slide and continuous-scroll modes, and uses the existing offline cache for the generated PDF. Original PowerPoint bytes remain unchanged; Word, standalone PDF, image, and text readers are not intentionally altered.
+
+Before production use, deploy this container and configure these Convex environment variables:
+- `PRESENTATION_CONVERTER_URL`: the HTTPS base URL of the converter service, without a trailing slash.
+- `PRESENTATION_CONVERTER_TOKEN`: the same strong secret configured as `CONVERTER_API_TOKEN` on the converter host.
+
+The code has not yet been validated by a Docker build or a full Nexus production build in this environment. Treat this as an implementation candidate until CI/build checks and a real sample conversion pass.
