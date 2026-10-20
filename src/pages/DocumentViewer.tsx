@@ -136,19 +136,25 @@ export default function DocumentViewer() {
   const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
 
   const reportReaderIssue = useCallback((detail: string) => {
-    if (!doc || !POWERPOINT_TYPES.has(doc.fileType) || reportedPresentationIssue.current === doc._id) return;
+    if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || reportedPresentationIssue.current === doc._id) return;
     reportedPresentationIssue.current = doc._id;
     void reportPresentationIssue({
       documentId: doc._id as never,
       source: "reader",
       errorDetail: detail,
     }).catch((error) => console.error("Could not alert admins about presentation failure", error));
-  }, [doc?._id, doc?.fileType, reportPresentationIssue]);
+  }, [doc?._id, doc?.fileType, online, reportPresentationIssue]);
 
   useEffect(() => {
     setPresentationRenderFailed(false);
     reportedPresentationIssue.current = null;
   }, [doc?._id]);
+
+  useEffect(() => {
+    if (online && presentationRenderFailed) {
+      reportReaderIssue("The generated presentation PDF could not be rendered by the Nexus reader.");
+    }
+  }, [online, presentationRenderFailed, reportReaderIssue]);
 
   // Record the open once per document (skip while offline — it needs a connection).
   useEffect(() => {
