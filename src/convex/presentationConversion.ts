@@ -102,7 +102,8 @@ export const convertPresentation = internalAction({
       const form = new FormData();
       let fileName = source.fileName.replace(/[\\/]/g, "_").slice(0, 180) || "presentation";
       const mime = source.fileType === PPT ? PPT : PPTX;
-      if (!/\.pptx?$/i.test(fileName)) fileName += mime === PPT ? ".ppt" : ".pptx";
+      const extension = mime === PPT ? ".ppt" : ".pptx";
+      fileName = fileName.replace(/\.pptx?$/i, "") + extension;
       form.append("file", new Blob([sourceBytes], { type: mime }), fileName);
 
       const response = await fetch(`${endpoint}/v1/convert`, {
