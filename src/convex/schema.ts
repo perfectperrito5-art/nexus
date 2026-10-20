@@ -156,6 +156,7 @@ const schema = defineSchema(
       updatedAt: v.number(),
     })
       .index("by_document_status", ["documentId", "status"])
+      .index("by_document", ["documentId"])
       .index("by_status_updated", ["status", "updatedAt"]),
 
     // A member's personal library (saved for later / offline study)
