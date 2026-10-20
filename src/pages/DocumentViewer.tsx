@@ -8,6 +8,7 @@ import { ImageReader } from "@/components/study/ImageReader";
 import { OfficeReader } from "@/components/study/OfficeReader";
 import { PaywallCard } from "@/components/study/PaywallCard";
 import { PdfReader } from "@/components/study/PdfReader";
+import { PresentationReader } from "@/components/study/PresentationReader";
 import NexusWatermark from "@/components/brand/NexusWatermark";
 import { TextReader } from "@/components/study/TextReader";
 import { useAnnotations } from "@/components/study/use-annotations";
@@ -35,6 +36,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { shareNexus } from "@/lib/share";
 
+const POWERPOINT_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
+]);
+
 const PREVIEWABLE = new Set([
   "application/pdf",
   "text/plain",
@@ -42,6 +48,7 @@ const PREVIEWABLE = new Set([
   "text/html",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -115,12 +122,14 @@ export default function DocumentViewer() {
   const saveDocument = useMutation(api.saved.saveDocument);
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
   const requestAccess = useMutation(api.payments.requestAccess);
+  const requestPresentationConversion = useMutation(api.presentationConversion.requestPresentationConversion);
   const { labels: courseLabels } = useCourseCodes();
 
   const [blobMap, setBlobMap] = useState<Record<string, Blob>>({});
   const [blobLoading, setBlobLoading] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const didRecord = useRef<string | null>(null);
+  const conversionRequested = useRef<string | null>(null);
 
   // Record the open once per document (skip while offline — it needs a connection).
   useEffect(() => {
@@ -130,6 +139,29 @@ export default function DocumentViewer() {
     }
   }, [doc, online, recordView]);
 
+  // Convert approved legacy presentations on first open. Admins can retry a
+  // failed conversion by reopening the document after fixing the service.
+  useEffect(() => {
+    if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl) return;
+    if (conversionRequested.current === doc._id) return;
+    const canRetry = user?.role === "admin" || user?.role === "superadmin";
+    if (doc.presentationConversionStatus === undefined ||
+        (doc.presentationConversionStatus === "failed" && canRetry)) {
+      conversionRequested.current = doc._id;
+      void requestPresentationConversion({ documentId: doc._id as never }).catch((error) => {
+        console.error("Could not queue presentation conversion", error);
+      });
+    }
+  }, [
+    online,
+    doc?._id,
+    doc?.fileType,
+    doc?.presentationPdfUrl,
+    doc?.presentationConversionStatus,
+    user?.role,
+    requestPresentationConversion,
+  ]);
+
   // Load the document bytes (cache-first so offline saves are honoured).
   const previewable = doc != null && PREVIEWABLE.has(doc.fileType);
 
@@ -137,6 +169,11 @@ export default function DocumentViewer() {
   // types just the one).
   const docUrls = useMemo(() => {
     if (!doc) return [];
+    // PowerPoint is read only through the generated slide-faithful PDF copy.
+    // Never fall back to the old text-extraction reader while conversion is pending.
+    if (POWERPOINT_TYPES.has(doc.fileType)) {
+      return doc.presentationPdfUrl ? [doc.presentationPdfUrl] : [];
+    }
     const pages = Array.isArray(doc.pageUrls) ? doc.pageUrls : [];
     return pages.length > 0 ? pages : doc.storageUrl ? [doc.storageUrl] : [];
   }, [doc]);
@@ -382,16 +419,29 @@ export default function DocumentViewer() {
             await requestAccess({});
           }}
         />
+      ) : POWERPOINT_TYPES.has(doc.fileType) && !doc.presentationPdfUrl ? (
+        <div className="paper-card flex min-h-72 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+          <FileText className="size-10 text-muted-foreground" />
+          <h2 className="font-serif text-xl font-bold">
+            {doc.presentationConversionStatus === "failed" ? "Presentation preparation failed" : "Preparing your slides"}
+          </h2>
+          <p className="max-w-md text-sm leading-6 text-muted-foreground">
+            {doc.presentationConversionStatus === "failed"
+              ? "Nexus couldn't prepare the slide pages. Please contact a Nexus administrator so the conversion can be retried."
+              : "Your presentation is being prepared for comfortable slide-by-slide or continuous reading. You can read it and save it offline once preparation is complete."}
+          </p>
+        </div>
       ) : previewable ? (
         <ReaderArea
           documentId={doc._id}
-          fileType={doc.fileType}
+          fileType={POWERPOINT_TYPES.has(doc.fileType) ? "application/pdf" : doc.fileType}
+          presentation={POWERPOINT_TYPES.has(doc.fileType)}
           urls={docUrls}
           blobMap={blobMap}
           loading={blobLoading}
           online={online}
           initialPage={
-            doc.fileType === "application/pdf" || doc.fileType.startsWith("image/")
+            doc.fileType === "application/pdf" || doc.fileType.startsWith("image/") || (POWERPOINT_TYPES.has(doc.fileType) && !!doc.presentationPdfUrl)
               ? initialPage
               : 0
           }
@@ -428,6 +478,7 @@ export default function DocumentViewer() {
 function ReaderArea({
   documentId,
   fileType,
+  presentation = false,
   urls,
   blobMap,
   loading,
@@ -436,6 +487,7 @@ function ReaderArea({
 }: {
   documentId: string;
   fileType: string;
+  presentation?: boolean;
   urls: string[];
   blobMap: Record<string, Blob>;
   loading: boolean;
@@ -483,7 +535,16 @@ function ReaderArea({
     />
   );
   if (firstBlob) {
-    if (isPdf) {
+    if (presentation) {
+      reader = (
+        <PresentationReader
+          blob={firstBlob}
+          page={pdfPage}
+          onPageChange={setPdfPage}
+          jumpSignal={jump}
+        />
+      );
+    } else if (isPdf) {
       reader = (
         <PdfReader
           documentId={documentId}
