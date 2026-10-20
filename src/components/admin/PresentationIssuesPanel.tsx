@@ -3,8 +3,10 @@ import { useMutation, useQuery } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
+import { useNavigate } from "react-router";
 
 export function PresentationIssuesPanel() {
+  const navigate = useNavigate();
   const issues = useQuery(api.presentationIssues.adminList);
   const setDownload = useMutation(api.presentationIssues.setOriginalDownload);
   const updateStatus = useMutation(api.presentationIssues.updateIssueStatus);
@@ -52,6 +54,9 @@ export function PresentationIssuesPanel() {
               <p className="mt-2 text-xs text-muted-foreground">Current conversion state: {issue.conversionStatus}</p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => navigate(`/doc/${issue.documentId}`)}>
+                Open / retry presentation
+              </Button>
               <Button
                 size="sm"
                 variant={issue.allowOriginalDownload ? "secondary" : "outline"}
