@@ -55,15 +55,26 @@ export const markStatus = internalMutation({
     status: v.union(v.literal("processing"), v.literal("ready"), v.literal("failed")),
     pdfStorageId: v.optional(v.id("_storage")),
     pdfSize: v.optional(v.number()),
+    errorDetail: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const doc = await ctx.db.get(args.documentId);
     if (!doc) return;
     await ctx.db.patch(args.documentId, {
       presentationConversionStatus: args.status,
+      presentationConversionUpdatedAt: Date.now(),
+      presentationConversionError: args.status === "failed"
+        ? (args.errorDetail ?? "The conversion service failed without providing details").slice(0, 1200)
+        : undefined,
       ...(args.pdfStorageId ? { presentationPdfStorageId: args.pdfStorageId } : {}),
       ...(args.pdfSize !== undefined ? { presentationPdfSize: args.pdfSize } : {}),
     });
+    if (args.status === "failed") {
+      await ctx.runMutation(internal.presentationIssues.recordAutomaticFailure, {
+        documentId: args.documentId,
+        errorDetail: args.errorDetail ?? "The conversion service failed without providing details",
+      });
+    }
   },
 });
 
@@ -81,6 +92,7 @@ export const convertPresentation = internalAction({
       await ctx.runMutation(internal.presentationConversion.markStatus, {
         documentId,
         status: "failed",
+        errorDetail: "Presentation converter is not configured. Check PRESENTATION_CONVERTER_URL and PRESENTATION_CONVERTER_TOKEN.",
       });
       console.error("Presentation converter is not configured");
       return;
@@ -146,6 +158,7 @@ export const convertPresentation = internalAction({
       await ctx.runMutation(internal.presentationConversion.markStatus, {
         documentId,
         status: "failed",
+        errorDetail: error instanceof Error ? error.message : String(error),
       });
     }
   },
