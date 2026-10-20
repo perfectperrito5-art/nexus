@@ -89,8 +89,8 @@ export const myLibrary = query({
         return {
           ...doc,
           storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
-          originalPresentationDownloadUrl:
-            isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload ? storageUrl : null,
+          canDownloadOriginalPresentation:
+            isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload && presentationHasIssue,
           presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
           presentationHasIssue,
           pageUrls,
