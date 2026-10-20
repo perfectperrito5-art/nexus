@@ -1,0 +1,147 @@
+import { v } from "convex/values";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { getCurrentUser, isAdmin, notifyUser } from "./helpers";
+
+const PPT_TYPES = [
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
+];
+const issueStatus = v.union(v.literal("open"), v.literal("investigating"), v.literal("resolved"));
+const issueSource = v.union(v.literal("conversion"), v.literal("reader"), v.literal("manual"));
+
+async function notifyStaff(ctx: any, title: string, body: string, documentId: string) {
+  const users = await ctx.db.query("users").collect();
+  const staff = users.filter((user: any) => isAdmin(user));
+  await Promise.all(staff.map((user: any) => notifyUser(ctx, {
+    userId: user._id,
+    kind: "system",
+    title,
+    body,
+    link: `/doc/${documentId}`,
+  })));
+}
+
+/** Internal automatic alert when conversion fails. Reuses an open issue to avoid alert spam. */
+export const recordAutomaticFailure = internalMutation({
+  args: { documentId: v.id("documents"), errorDetail: v.string() },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc || doc.status !== "approved" || !PPT_TYPES.includes(doc.fileType)) return;
+    const existing = await ctx.db.query("presentationIssues")
+      .withIndex("by_document_status", (q) => q.eq("documentId", args.documentId).eq("status", "open"))
+      .first();
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        errorDetail: args.errorDetail.slice(0, 1200),
+        occurrences: existing.occurrences + 1,
+        updatedAt: now,
+      });
+      return;
+    }
+    await ctx.db.insert("presentationIssues", {
+      documentId: args.documentId,
+      source: "conversion",
+      status: "open",
+      errorDetail: args.errorDetail.slice(0, 1200),
+      occurrences: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await notifyStaff(ctx, "PowerPoint conversion failed", doc.title, args.documentId);
+  },
+});
+
+/** Student report or client-detected reader failure. Only approved PowerPoint documents qualify. */
+export const reportFromReader = mutation({
+  args: {
+    documentId: v.id("documents"),
+    source: v.union(v.literal("reader"), v.literal("manual")),
+    errorDetail: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user || user.isApproved === false) throw new Error("Approved account required");
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc || doc.status !== "approved" || !PPT_TYPES.includes(doc.fileType)) {
+      throw new Error("Approved PowerPoint presentation not found");
+    }
+    const detail = args.errorDetail.trim().slice(0, 1200) || "Presentation did not open";
+    const existing = await ctx.db.query("presentationIssues")
+      .withIndex("by_document_status", (q) => q.eq("documentId", args.documentId).eq("status", "open"))
+      .first();
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        errorDetail: detail,
+        occurrences: existing.occurrences + 1,
+        updatedAt: now,
+      });
+      return existing._id;
+    }
+    const id = await ctx.db.insert("presentationIssues", {
+      documentId: args.documentId,
+      reporterId: user._id,
+      source: args.source,
+      status: "open",
+      errorDetail: detail,
+      occurrences: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await notifyStaff(
+      ctx,
+      args.source === "manual" ? "Student reported a PowerPoint problem" : "PowerPoint reader problem detected",
+      doc.title,
+      args.documentId,
+    );
+    return id;
+  },
+});
+
+/** Admin inbox for PowerPoint incidents. */
+export const adminList = query({
+  args: {},
+  handler: async (ctx) => {
+    const admin = await getCurrentUser(ctx);
+    if (!isAdmin(admin)) throw new Error("Admin access required");
+    const rows = await ctx.db.query("presentationIssues").order("desc").take(100);
+    return Promise.all(rows.map(async (issue) => {
+      const doc = await ctx.db.get(issue.documentId);
+      const reporter = issue.reporterId ? await ctx.db.get(issue.reporterId) : null;
+      return {
+        ...issue,
+        documentTitle: doc?.title ?? "Deleted presentation",
+        fileName: doc?.fileName ?? "",
+        conversionStatus: doc?.presentationConversionStatus ?? "unknown",
+        allowOriginalDownload: doc?.allowOriginalPresentationDownload ?? false,
+        reporterName: reporter?.name ?? (issue.source === "conversion" ? "Automatic monitor" : "Former member"),
+      };
+    }));
+  },
+});
+
+export const updateIssueStatus = mutation({
+  args: { issueId: v.id("presentationIssues"), status: issueStatus },
+  handler: async (ctx, args) => {
+    const admin = await getCurrentUser(ctx);
+    if (!isAdmin(admin)) throw new Error("Admin access required");
+    const issue = await ctx.db.get(args.issueId);
+    if (!issue) throw new Error("Presentation issue not found");
+    await ctx.db.patch(args.issueId, { status: args.status, updatedAt: Date.now() });
+    return true;
+  },
+});
+
+/** Download permission is per document and can only be changed by an admin. */
+export const setOriginalDownload = mutation({
+  args: { documentId: v.id("documents"), enabled: v.boolean() },
+  handler: async (ctx, args) => {
+    const admin = await getCurrentUser(ctx);
+    if (!isAdmin(admin)) throw new Error("Admin access required");
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc || !PPT_TYPES.includes(doc.fileType)) throw new Error("PowerPoint presentation not found");
+    await ctx.db.patch(args.documentId, { allowOriginalPresentationDownload: args.enabled });
+    return args.enabled;
+  },
+});
