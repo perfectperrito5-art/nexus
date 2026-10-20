@@ -124,6 +124,7 @@ export default function DocumentViewer() {
   const requestAccess = useMutation(api.payments.requestAccess);
   const requestPresentationConversion = useMutation(api.presentationConversion.requestPresentationConversion);
   const reportPresentationIssue = useMutation(api.presentationIssues.reportFromReader);
+  const createPresentationDownloadGrant = useMutation(api.presentationIssues.createDownloadGrant);
   const { labels: courseLabels } = useCourseCodes();
 
   const [blobMap, setBlobMap] = useState<Record<string, Blob>>({});
@@ -336,19 +337,13 @@ export default function DocumentViewer() {
   };
 
   const handleDownloadOriginalPresentation = async () => {
-    if (!doc?.originalPresentationDownloadUrl || !POWERPOINT_TYPES.has(doc.fileType)) return;
+    if (!doc?.canDownloadOriginalPresentation || !POWERPOINT_TYPES.has(doc.fileType)) return;
     try {
-      const response = await fetch(doc.originalPresentationDownloadUrl);
-      if (!response.ok) throw new Error("Original presentation could not be fetched");
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = objectUrl;
-      anchor.download = doc.fileName || "presentation.pptx";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      const token = await createPresentationDownloadGrant({ documentId: doc._id as never });
+      const convexUrl = (import.meta.env.VITE_CONVEX_URL as string | undefined)?.replace(/\\/$/, "");
+      if (!convexUrl) throw new Error("Nexus download endpoint is not configured");
+      const httpUrl = convexUrl.replace(".convex.cloud", ".convex.site");
+      window.location.assign(`${httpUrl}/presentation-download?token=${encodeURIComponent(token)}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not download the original presentation");
     }
@@ -512,7 +507,7 @@ export default function DocumentViewer() {
             <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>
               Report this problem
             </Button>
-            {(doc.presentationConversionStatus === "failed" || doc.presentationHasIssue) && doc.originalPresentationDownloadUrl && (
+            {(doc.presentationConversionStatus === "failed" || doc.presentationHasIssue) && doc.canDownloadOriginalPresentation && (
               <Button onClick={() => void handleDownloadOriginalPresentation()}>
                 Download original PowerPoint
               </Button>
@@ -543,7 +538,7 @@ export default function DocumentViewer() {
           <div className="paper-card flex flex-wrap items-center justify-center gap-2 p-4">
             <p className="w-full text-center text-sm text-muted-foreground">Nexus couldn't render these prepared slides. Administrators have been alerted.</p>
             <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>Report this problem</Button>
-            {(doc.presentationHasIssue || doc.presentationConversionStatus === "failed") && doc.originalPresentationDownloadUrl && (
+            {(doc.presentationHasIssue || doc.presentationConversionStatus === "failed") && doc.canDownloadOriginalPresentation && (
               <Button onClick={() => void handleDownloadOriginalPresentation()}>Download original PowerPoint</Button>
             )}
           </div>
