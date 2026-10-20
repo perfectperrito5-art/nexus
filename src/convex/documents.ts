@@ -260,8 +260,8 @@ export const getDocument = query({
       // Never expose the original PowerPoint storage URL unless an admin explicitly enabled
       // original-file download for this exact document. PPTs are read through the generated PDF.
       storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
-      originalPresentationDownloadUrl:
-        isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload ? storageUrl : null,
+      canDownloadOriginalPresentation:
+        isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload && presentationHasIssue,
       presentationHasIssue,
       presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
       pageUrls: isPowerPointType(doc.fileType) ? [] : pageUrls,
