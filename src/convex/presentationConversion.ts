@@ -24,7 +24,11 @@ export const requestPresentationConversion = mutation({
     if (doc.presentationConversionStatus === "failed" && !isAdmin(user)) {
       throw new Error("Only an administrator can retry a failed conversion");
     }
-    await ctx.db.patch(documentId, { presentationConversionStatus: "queued" });
+    await ctx.db.patch(documentId, {
+      presentationConversionStatus: "queued",
+      presentationConversionUpdatedAt: Date.now(),
+      presentationConversionError: undefined,
+    });
     await ctx.scheduler.runAfter(0, internal.presentationConversion.convertPresentation, {
       documentId,
     });
