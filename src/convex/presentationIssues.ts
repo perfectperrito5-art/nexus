@@ -10,7 +10,7 @@ const issueStatus = v.union(v.literal("open"), v.literal("investigating"), v.lit
 async function notifyStaff(ctx: MutationCtx, title: string, body: string, documentId: string) {
   const users = await ctx.db.query("users").collect();
   const staff = users.filter((user) => isAdmin(user));
-  await Promise.all(staff.map((user: any) => notifyUser(ctx, {
+  await Promise.all(staff.map((user) => notifyUser(ctx, {
     userId: user._id,
     kind: "system",
     title,
@@ -71,6 +71,7 @@ export const reportFromReader = mutation({
     const now = Date.now();
     if (existing) {
       await ctx.db.patch(existing._id, {
+        reporterId: existing.reporterId ?? user._id,
         errorDetail: detail,
         occurrences: existing.occurrences + 1,
         updatedAt: now,
