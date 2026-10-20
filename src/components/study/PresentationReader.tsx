@@ -16,6 +16,7 @@ interface PresentationReaderProps {
   page: number;
   onPageChange: (page: number) => void;
   jumpSignal?: { page: number; nonce: number } | null;
+  onRenderError?: () => void;
 }
 
 /** A quiet, slide-first reader for converted PowerPoint PDFs. */
@@ -24,6 +25,7 @@ export function PresentationReader({
   page,
   onPageChange,
   jumpSignal,
+  onRenderError,
 }: PresentationReaderProps) {
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [mode, setMode] = useState<ReadingMode>("focused");
@@ -36,7 +38,15 @@ export function PresentationReader({
   const pageNodes = useRef(new Map<number, HTMLDivElement>());
   const renderTasks = useRef<pdfjsLib.RenderTask[]>([]);
   const pageRef = useRef(page);
+  const didReportError = useRef(false);
   pageRef.current = page;
+
+  useEffect(() => {
+    if (error && !didReportError.current) {
+      didReportError.current = true;
+      onRenderError?.();
+    }
+  }, [error, onRenderError]);
 
   useEffect(() => {
     let alive = true;
