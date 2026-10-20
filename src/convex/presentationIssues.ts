@@ -15,7 +15,7 @@ async function notifyStaff(ctx: MutationCtx, title: string, body: string, docume
     kind: "system",
     title,
     body,
-    link: `/doc/${documentId}`,
+    link: "/admin",
   })));
 }
 
