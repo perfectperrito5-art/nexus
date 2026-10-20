@@ -22,6 +22,7 @@ export interface DocumentRow {
   section: "academix" | "literature";
   createdAt: number;
   storageUrl: string | null;
+  fileMissing?: boolean;
   saveCount?: number;
   uploader: UploaderInfo | null;
   rejectReason?: string;
