@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { BrandLockup } from "@/components/Brand";
 import { BadgeChip } from "@/components/BadgeChip";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +31,7 @@ import { Notebook } from "@phosphor-icons/react/dist/csr/Notebook";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { User } from "@phosphor-icons/react/dist/csr/User";
 import { List } from "@phosphor-icons/react/dist/csr/List";
+import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { ChatCircleDots } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { useMutation, useQuery } from "convex/react";
@@ -48,6 +50,54 @@ const NAV = [
   { to: "/library", label: "My Library", icon: "library" as const },
   { to: "/profile", label: "Profile", icon: "profile" as const },
 ];
+
+// Native install prompt exposed by supported Chromium browsers.
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
+// Capture the event even when a user signs in after the browser fires it.
+let pendingInstallPrompt: BeforeInstallPromptEvent | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    pendingInstallPrompt = event as BeforeInstallPromptEvent;
+  });
+}
+
+function isNexusInstalled() {
+  if (typeof window === "undefined") return false;
+  const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    navigatorWithStandalone.standalone === true
+  );
+}
+
+function getInstallInstructions() {
+  const ua = navigator.userAgent.toLowerCase();
+  const isIOS = /iphone|ipad|ipod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/.test(ua);
+
+  if (isIOS) {
+    return {
+      title: "Install Nexus on your iPhone or iPad",
+      steps: "Open this page in Safari, tap the Share button, choose “Add to Home Screen”, then tap “Add”. If the option is not visible, scroll through the Share sheet to find it.",
+    };
+  }
+  if (isAndroid) {
+    return {
+      title: "Add Nexus to your home screen",
+      steps: "Open Nexus in a browser that supports app installation. Open the browser menu (⋮) and choose “Install app” or “Add to Home screen”. The exact wording depends on the browser.",
+    };
+  }
+  return {
+    title: "Install Nexus on this device",
+    steps: "Open your browser menu and look for “Install Nexus”, “Install page as app”, or “Create shortcut”. Chrome and Edge support desktop app installation; Firefox desktop may not offer a native PWA install option.",
+  };
+}
 
 // Desktop + mobile each render their own bell; this set keeps a single
 // notification from chirping twice in the same session.
@@ -475,8 +525,55 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [themeRowOpen, setThemeRowOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(() => pendingInstallPrompt);
+  const [isInstalled, setIsInstalled] = useState(isNexusInstalled);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+
+  useEffect(() => {
+    const onBeforeInstallPrompt = (event: Event) => {
+      // Keep the browser's prompt available for the explicit menu-button click.
+      event.preventDefault();
+      pendingInstallPrompt = event as BeforeInstallPromptEvent;
+      setInstallPrompt(pendingInstallPrompt);
+    };
+    const onAppInstalled = () => {
+      setIsInstalled(true);
+      pendingInstallPrompt = null;
+      setInstallPrompt(null);
+      setShowInstallHelp(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) {
+      setShowInstallHelp(true);
+      return;
+    }
+
+    try {
+      const promptEvent = installPrompt;
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      pendingInstallPrompt = null;
+      setInstallPrompt(null);
+      if (choice.outcome === "accepted") setIsInstalled(true);
+    } catch {
+      // If the native prompt is unavailable or fails, provide browser guidance.
+      setShowInstallHelp(true);
+    }
+  };
+
+  const installHelp = getInstallInstructions();
 
   return (
+    <>
     <DropdownMenu onOpenChange={(open) => { if (!open) setThemeRowOpen(false); }}>
       <DropdownMenuTrigger asChild>
         <Button
@@ -525,6 +622,20 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
             ))}
           </div>
         )}
+        {!isInstalled && (
+          <DropdownMenuItem
+            onSelect={() => void handleInstall()}
+            className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
+          >
+            <DownloadSimple className="size-[19px] text-muted-foreground" />
+            <span className="flex-1">Install Nexus</span>
+            {installPrompt && (
+              <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">
+                Available
+              </span>
+            )}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onClick={() => navigate("/banks")}
           className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2"
@@ -551,6 +662,17 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <Dialog open={showInstallHelp} onOpenChange={setShowInstallHelp}>
+      <DialogContent className="max-w-sm rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>{installHelp.title}</DialogTitle>
+          <DialogDescription className="text-sm leading-6">
+            {installHelp.steps}
+          </DialogDescription>
+        </DialogHeader>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
 
