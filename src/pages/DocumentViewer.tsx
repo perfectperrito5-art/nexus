@@ -512,7 +512,7 @@ export default function DocumentViewer() {
             <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>
               Report this problem
             </Button>
-            {doc.presentationConversionStatus === "failed" && doc.originalPresentationDownloadUrl && (
+            {(doc.presentationConversionStatus === "failed" || doc.presentationHasIssue) && doc.originalPresentationDownloadUrl && (
               <Button onClick={() => void handleDownloadOriginalPresentation()}>
                 Download original PowerPoint
               </Button>
@@ -543,7 +543,7 @@ export default function DocumentViewer() {
           <div className="paper-card flex flex-wrap items-center justify-center gap-2 p-4">
             <p className="w-full text-center text-sm text-muted-foreground">Nexus couldn't render these prepared slides. Administrators have been alerted.</p>
             <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>Report this problem</Button>
-            {doc.originalPresentationDownloadUrl && (
+            {(doc.presentationHasIssue || doc.presentationConversionStatus === "failed") && doc.originalPresentationDownloadUrl && (
               <Button onClick={() => void handleDownloadOriginalPresentation()}>Download original PowerPoint</Button>
             )}
           </div>
@@ -647,6 +647,7 @@ function ReaderArea({
           page={pdfPage}
           onPageChange={setPdfPage}
           jumpSignal={jump}
+          onRenderError={() => onPresentationRenderError?.("The generated PDF was available but the presentation reader could not render it.")}
         />
       );
     } else if (isPdf) {
