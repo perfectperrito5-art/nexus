@@ -30,13 +30,14 @@ http.route({
         return new Response("The original presentation could not be retrieved", { status: 502 });
       }
       const bytes = await source.arrayBuffer();
-      const safeName = grant.fileName.replace(/[\\r\\n"]/g, "_").slice(0, 180) || "presentation.pptx";
+      const safeName = grant.fileName.replace(/[\r\n"]/g, "_").slice(0, 180) || "presentation.pptx";
       const encodedName = encodeURIComponent(safeName);
+      const fallbackName = grant.fileType === "application/vnd.ms-powerpoint" ? "presentation.ppt" : "presentation.pptx";
       return new Response(bytes, {
         status: 200,
         headers: {
           "Content-Type": grant.fileType,
-          "Content-Disposition": `attachment; filename="presentation"; filename*=UTF-8''${encodedName}`,
+          "Content-Disposition": `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
           "Cache-Control": "no-store, private",
           "X-Content-Type-Options": "nosniff",
         },
