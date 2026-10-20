@@ -159,6 +159,18 @@ const schema = defineSchema(
       .index("by_document", ["documentId"])
       .index("by_status_updated", ["status", "updatedAt"]),
 
+    // Short-lived, one-use grants for admin-authorized original PPT/PPTX downloads.
+    // The HTTP endpoint rechecks the current per-document permission before serving bytes.
+    presentationDownloadGrants: defineTable({
+      token: v.string(),
+      documentId: v.id("documents"),
+      userId: v.id("users"),
+      expiresAt: v.number(),
+      createdAt: v.number(),
+    })
+      .index("by_token", ["token"])
+      .index("by_user_document", ["userId", "documentId"]),
+
     // A member's personal library (saved for later / offline study)
     savedDocs: defineTable({
       userId: v.id("users"),
