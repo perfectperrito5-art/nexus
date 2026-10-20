@@ -126,6 +126,9 @@ const schema = defineSchema(
       presentationPdfStorageId: v.optional(v.id("_storage")),
       presentationPdfSize: v.optional(v.number()),
       presentationConversionStatus: v.optional(v.union(v.literal("queued"), v.literal("processing"), v.literal("ready"), v.literal("failed"))),
+      presentationConversionUpdatedAt: v.optional(v.number()),
+      presentationConversionError: v.optional(v.string()),
+      allowOriginalPresentationDownload: v.optional(v.boolean()),
       uploadedBy: v.id("users"),
       status: docStatusValidator,
       rejectReason: v.optional(v.string()),
@@ -140,6 +143,20 @@ const schema = defineSchema(
       .index("by_course", ["course"])
       .index("by_category", ["category"])
       .index("by_section_status", ["section", "status"]),
+
+    // Admin-visible incidents limited to PowerPoint conversion/reader failures.
+    presentationIssues: defineTable({
+      documentId: v.id("documents"),
+      reporterId: v.optional(v.id("users")),
+      source: v.union(v.literal("conversion"), v.literal("reader"), v.literal("manual")),
+      status: v.union(v.literal("open"), v.literal("investigating"), v.literal("resolved")),
+      errorDetail: v.string(),
+      occurrences: v.number(),
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    })
+      .index("by_document_status", ["documentId", "status"])
+      .index("by_status_updated", ["status", "updatedAt"]),
 
     // A member's personal library (saved for later / offline study)
     savedDocs: defineTable({
