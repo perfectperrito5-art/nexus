@@ -57,6 +57,15 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
+// Capture the event even when a user signs in after the browser fires it.
+let pendingInstallPrompt: BeforeInstallPromptEvent | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    pendingInstallPrompt = event as BeforeInstallPromptEvent;
+  });
+}
+
 function isNexusInstalled() {
   if (typeof window === "undefined") return false;
   const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
@@ -516,7 +525,7 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [themeRowOpen, setThemeRowOpen] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(() => pendingInstallPrompt);
   const [isInstalled, setIsInstalled] = useState(isNexusInstalled);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
 
@@ -524,10 +533,12 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
     const onBeforeInstallPrompt = (event: Event) => {
       // Keep the browser's prompt available for the explicit menu-button click.
       event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
+      pendingInstallPrompt = event as BeforeInstallPromptEvent;
+      setInstallPrompt(pendingInstallPrompt);
     };
     const onAppInstalled = () => {
       setIsInstalled(true);
+      pendingInstallPrompt = null;
       setInstallPrompt(null);
       setShowInstallHelp(false);
     };
@@ -550,6 +561,7 @@ function AccountMenu({ onSignOut, showFeedback = true }: { onSignOut: () => void
       const promptEvent = installPrompt;
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
+      pendingInstallPrompt = null;
       setInstallPrompt(null);
       if (choice.outcome === "accepted") setIsInstalled(true);
     } catch {
