@@ -249,6 +249,12 @@ export const getDocument = query({
       savedByMe = saved !== null;
     }
 
+    const presentationHasIssue = isPowerPointType(doc.fileType)
+      ? Boolean(await ctx.db.query("presentationIssues")
+          .withIndex("by_document", (q) => q.eq("documentId", id))
+          .first())
+      : false;
+
     return {
       ...doc,
       // Never expose the original PowerPoint storage URL unless an admin explicitly enabled
@@ -256,6 +262,7 @@ export const getDocument = query({
       storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
       originalPresentationDownloadUrl:
         isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload ? storageUrl : null,
+      presentationHasIssue,
       presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
       pageUrls: isPowerPointType(doc.fileType) ? [] : pageUrls,
       savedByMe,
