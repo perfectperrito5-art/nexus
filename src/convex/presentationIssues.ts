@@ -7,7 +7,7 @@ const PPT_TYPES = [
   "application/vnd.ms-powerpoint",
 ];
 const issueStatus = v.union(v.literal("open"), v.literal("investigating"), v.literal("resolved"));
-async function notifyStaff(ctx: MutationCtx, title: string, body: string, documentId: string) {
+async function notifyStaff(ctx: MutationCtx, title: string, body: string) {
   const users = await ctx.db.query("users").collect();
   const staff = users.filter((user) => isAdmin(user));
   await Promise.all(staff.map((user) => notifyUser(ctx, {
@@ -46,7 +46,7 @@ export const recordAutomaticFailure = internalMutation({
       createdAt: now,
       updatedAt: now,
     });
-    await notifyStaff(ctx, "PowerPoint conversion failed", doc.title, args.documentId);
+    await notifyStaff(ctx, "PowerPoint conversion failed", doc.title);
   },
 });
 
@@ -92,7 +92,6 @@ export const reportFromReader = mutation({
       ctx,
       args.source === "manual" ? "Student reported a PowerPoint problem" : "PowerPoint reader problem detected",
       doc.title,
-      args.documentId,
     );
     return id;
   },
