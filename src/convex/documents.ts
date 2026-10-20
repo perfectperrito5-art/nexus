@@ -15,6 +15,9 @@ import {
 } from "./helpers";
 
 const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30 MB
+const isPowerPointType = (fileType: string) =>
+  fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+  fileType === "application/vnd.ms-powerpoint";
 const ALLOWED_TYPES = [
   "application/pdf",
   "application/msword",
@@ -155,8 +158,8 @@ export const createDocument = mutation({
       views: 0,
       section: "academix",
       createdAt: Date.now(),
-      ...(status === "approved" && (args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint")
-        ? { presentationConversionStatus: "queued" as const }
+      ...(status === "approved" && isPowerPointType(args.fileType)
+        ? { presentationConversionStatus: "queued" as const, presentationConversionUpdatedAt: Date.now() }
         : {}),
     });
 
@@ -248,9 +251,13 @@ export const getDocument = query({
 
     return {
       ...doc,
-      storageUrl,
+      // Never expose the original PowerPoint storage URL unless an admin explicitly enabled
+      // original-file download for this exact document. PPTs are read through the generated PDF.
+      storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
+      originalPresentationDownloadUrl:
+        isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload ? storageUrl : null,
       presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
-      pageUrls,
+      pageUrls: isPowerPointType(doc.fileType) ? [] : pageUrls,
       savedByMe,
       uploader: uploader
         ? {
@@ -344,7 +351,7 @@ export const listDocuments = query({
         if (!storageUrl) return null;
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? {
@@ -427,7 +434,7 @@ export const listNewForMember = query({
         if (!storageUrl) return null;
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -512,7 +519,7 @@ export const listTrending = query({
         if (!storageUrl) return null;
         return {
           ...doc,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -593,7 +600,7 @@ export const listForYou = query({
         if (!storageUrl) return null;
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -626,7 +633,7 @@ export const myUploads = query({
         const storageUrl = await ctx.storage.getUrl(d.storageId);
         return {
           ...d,
-          storageUrl,
+          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           fileMissing: !storageUrl,
         };
       }),
