@@ -30,6 +30,12 @@ http.route({
         return new Response("The original presentation could not be retrieved", { status: 502 });
       }
       const bytes = await source.arrayBuffer();
+      if (bytes.byteLength === 0 || bytes.byteLength > 30 * 1024 * 1024) {
+        return new Response("Original presentation exceeds the download limit", {
+          status: 413,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
       const safeName = grant.fileName.replace(/[\r\n"]/g, "_").slice(0, 180) || "presentation.pptx";
       const encodedName = encodeURIComponent(safeName);
       const fallbackName = grant.fileType === "application/vnd.ms-powerpoint" ? "presentation.ppt" : "presentation.pptx";
@@ -39,6 +45,7 @@ http.route({
           "Content-Type": grant.fileType,
           "Content-Disposition": `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
           "Cache-Control": "no-store, private",
+          "Content-Length": String(bytes.byteLength),
           "X-Content-Type-Options": "nosniff",
         },
       });
