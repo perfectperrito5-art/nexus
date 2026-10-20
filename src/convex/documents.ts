@@ -519,7 +519,7 @@ export const listTrending = query({
         if (!storageUrl) return null;
         return {
           ...doc,
-          storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
+          storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
             ? { name: uploader.name ?? "Member", badge: uploader.badge }
@@ -668,8 +668,8 @@ export const reviewDocument = mutation({
 
     await ctx.db.patch(args.id, {
       status: args.status,
-      ...(args.status === "approved" && (doc.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || doc.fileType === "application/vnd.ms-powerpoint") && doc.presentationConversionStatus !== "ready"
-        ? { presentationConversionStatus: "queued" as const }
+      ...(args.status === "approved" && isPowerPointType(doc.fileType) && doc.presentationConversionStatus !== "ready"
+        ? { presentationConversionStatus: "queued" as const, presentationConversionUpdatedAt: Date.now() }
         : {}),
       reviewedBy: admin!._id,
       reviewedAt: Date.now(),
