@@ -53,6 +53,7 @@ export function PresentationReader({
 
   useEffect(() => {
     let alive = true;
+    let task: pdfjsLib.PDFDocumentLoadingTask | null = null;
     let loaded: pdfjsLib.PDFDocumentProxy | null = null;
     setRendering(true);
     setError(false);
@@ -60,10 +61,10 @@ export function PresentationReader({
     void (async () => {
       try {
         const data = await blob.arrayBuffer();
-        const task = pdfjsLib.getDocument({ data });
+        task = pdfjsLib.getDocument({ data });
         loaded = await task.promise;
         if (alive) setPdf(loaded);
-        else await loaded.destroy();
+        else void task!.destroy();
       } catch {
         if (alive) {
           setError(true);
@@ -75,7 +76,7 @@ export function PresentationReader({
       alive = false;
       renderTasks.current.forEach((task) => task.cancel());
       renderTasks.current = [];
-      if (loaded) void loaded.destroy();
+      if (task) void task.destroy();
       setPdf(null);
     };
   }, [blob]);
@@ -114,7 +115,7 @@ export function PresentationReader({
     const context = canvas.getContext("2d");
     if (!context) return;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const task = pdfPage.render({ canvasContext: context, viewport });
+    const task = pdfPage.render({ canvas: null, canvasContext: context, viewport });
     renderTasks.current.push(task);
     try {
       await task.promise;
