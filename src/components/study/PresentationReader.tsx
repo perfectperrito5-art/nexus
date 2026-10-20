@@ -53,6 +53,7 @@ export function PresentationReader({
     let loaded: pdfjsLib.PDFDocumentProxy | null = null;
     setRendering(true);
     setError(false);
+    didReportError.current = false;
     void (async () => {
       try {
         const data = await blob.arrayBuffer();
