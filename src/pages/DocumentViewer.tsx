@@ -340,7 +340,7 @@ export default function DocumentViewer() {
     if (!doc?.canDownloadOriginalPresentation || !POWERPOINT_TYPES.has(doc.fileType)) return;
     try {
       const token = await createPresentationDownloadGrant({ documentId: doc._id as never });
-      const convexUrl = (import.meta.env.VITE_CONVEX_URL as string | undefined)?.replace(/\\/$/, "");
+      const convexUrl = (import.meta.env.VITE_CONVEX_URL as string | undefined)?.replace(/\/$/, "");
       if (!convexUrl) throw new Error("Nexus download endpoint is not configured");
       const httpUrl = convexUrl.replace(".convex.cloud", ".convex.site");
       window.location.assign(`${httpUrl}/presentation-download?token=${encodeURIComponent(token)}`);
