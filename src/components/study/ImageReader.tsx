@@ -10,6 +10,7 @@ import { CornersIn } from "@phosphor-icons/react/dist/csr/CornersIn";
 import { ArrowsHorizontal } from "@phosphor-icons/react/dist/csr/ArrowsHorizontal";
 import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
 import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
+import { ArrowClockwise } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 
@@ -20,6 +21,7 @@ export interface ImagePage {
 }
 
 interface ImageReaderProps {
+  documentId: string;
   /** One entry per page — blobs are pre-fetched by the viewer (cache-first). */
   pages: ImagePage[];
   /** Controlled current page (1-based). */
@@ -34,7 +36,7 @@ interface ImageReaderProps {
  * fingers, dragging pans when zoomed in, double-tap toggles zoom, and the
  * page number always stays in sync with the gesture.
  */
-export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
+export function ImageReader({ documentId, pages, page, onPageChange }: ImageReaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -44,6 +46,19 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   const [blobUrl, setBlobUrl] = useState<{ key: string; url: string } | null>(null);
   const blobUrlRef = useRef<string | null>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  const ROTATION_STORE = "nexus:page-rotation:v1:";
+  const [rotations, setRotations] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem(ROTATION_STORE + documentId) ?? "{}") as Record<string, number>; }
+    catch { return {}; }
+  });
+  const rotation = rotations[String(page)] ?? 0;
+  const rotatePage = useCallback(() => {
+    setRotations((current) => {
+      const next = { ...current, [String(page)]: ((current[String(page)] ?? 0) + 90) % 360 };
+      try { localStorage.setItem(ROTATION_STORE + documentId, JSON.stringify(next)); } catch { /* best effort */ }
+      return next;
+    });
+  }, [documentId, page]);
   const [hostW, setHostW] = useState(0);
   const [pageInput, setPageInput] = useState(String(page));
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -122,8 +137,10 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
   // own pixels, scale from there.
   const baseWidth = useMemo(() => {
     const w = Math.max(hostW > 0 ? hostW - 32 : 320, 120);
-    return nat ? Math.min(nat.w || w, w) : w;
-  }, [hostW, nat]);
+    if (!nat) return w;
+    const fitWidth = rotation % 180 ? w * (nat.w / Math.max(nat.h, 1)) : w;
+    return Math.min(nat.w || fitWidth, fitWidth);
+  }, [hostW, nat, rotation]);
   const displayW = Math.max(60, Math.round(baseWidth * zoom));
 
   const toggleFullscreen = useCallback(() => {
@@ -313,6 +330,17 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             type="button"
             variant="ghost"
             size="icon-sm"
+            onClick={rotatePage}
+            disabled={!showUrl}
+            title={`Rotate page clockwise (currently ${rotation}°)`}
+            aria-label={`Rotate page clockwise, currently ${rotation} degrees`}
+          >
+            <ArrowClockwise className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={toggleFullscreen}
             title={isFullscreen ? "Exit fullscreen (F or Esc)" : "Fullscreen (F)"}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
@@ -370,6 +398,14 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
         style={{ userSelect: "none", touchAction: "pan-y", overscrollBehaviorX: "none" }}
       >
         {showUrl && (
+          <div
+            className="relative mx-auto"
+            style={{
+              width: `${rotation % 180 ? displayW * (nat?.h ?? 1) / Math.max(nat?.w ?? 1, 1) : displayW}px`,
+              height: `${rotation % 180 ? displayW : displayW * (nat?.h ?? 1) / Math.max(nat?.w ?? 1, 1)}px`,
+              transition: isEased ? "width .18s ease-out, height .18s ease-out" : "none",
+            }}
+          >
           <img
             ref={imgRef}
             src={showUrl}
@@ -388,12 +424,18 @@ export function ImageReader({ pages, page, onPageChange }: ImageReaderProps) {
             style={{
               width: `${displayW}px`,
               height: "auto",
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+              transformOrigin: "center center",
               // Direct pinch must track the fingers with no lag, so the
               // transition only arms for control/keyboard-driven changes.
               transition: isEased ? "width .18s ease-out" : "none",
             }}
             alt={`Page ${page} of ${numPages}`}
           />
+          </div>
         )}
         {!showUrl && (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
