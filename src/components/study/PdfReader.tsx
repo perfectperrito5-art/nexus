@@ -17,6 +17,7 @@ import { ArrowsHorizontal } from "@phosphor-icons/react/dist/csr/ArrowsHorizonta
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
 import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
+import { ArrowClockwise } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -85,6 +86,19 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const [drawMode, setDrawMode] = useState(false);
   const [penColor, setPenColor] = useState(PEN_COLORS[0].value);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const ROTATION_STORE = "nexus:page-rotation:v1:";
+  const [rotations, setRotations] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem(ROTATION_STORE + documentId) ?? "{}") as Record<string, number>; }
+    catch { return {}; }
+  });
+  const rotation = rotations[String(page)] ?? 0;
+  const rotatePage = useCallback(() => {
+    setRotations((current) => {
+      const next = { ...current, [String(page)]: ((current[String(page)] ?? 0) + 90) % 360 };
+      try { localStorage.setItem(ROTATION_STORE + documentId, JSON.stringify(next)); } catch { /* best effort */ }
+      return next;
+    });
+  }, [documentId, page]);
   const [scrub, setScrub] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -243,12 +257,12 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       try {
         const pdfPage = await pdf.getPage(page);
         if (cancelled || buildSeq.current !== seq) return;
-        const baseViewport = pdfPage.getViewport({ scale: 1 });
+        const baseViewport = pdfPage.getViewport({ scale: 1, rotation });
         const width = Math.min(Math.max(host.clientWidth - HOST_PADDING, 200), 900);
         const fitScale = width / baseViewport.width;
         const scale = fitScale * zoom;
         scaleRef.current = scale;
-        const viewport = pdfPage.getViewport({ scale });
+        const viewport = pdfPage.getViewport({ scale, rotation });
 
         // A relative wrapper (same box as the canvas) anchors the absolutely
         // positioned text + pen overlays exactly over the rendered page.
@@ -454,7 +468,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     // pageHighlights is memoised — it only changes when highlights or the
     // page really change, so this effect doesn't re-run on every re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, page, zoom, pageHighlights, documentId, redrawOverlay, onPageChange]);
+  }, [pdf, page, zoom, rotation, pageHighlights, documentId, redrawOverlay, onPageChange]);
 
   useEffect(() => {
     pageRef.current = page;
@@ -749,6 +763,18 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
             <ArrowsHorizontal className="size-4" />
           </Button>
         </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={!pdf || rendering}
+          onClick={rotatePage}
+          title={`Rotate page clockwise (currently ${rotation}°)`}
+          aria-label={`Rotate page clockwise, currently ${rotation} degrees`}
+        >
+          <ArrowClockwise className="size-4" />
+        </Button>
 
         <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
 
