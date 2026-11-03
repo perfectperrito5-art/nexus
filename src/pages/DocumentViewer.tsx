@@ -665,6 +665,7 @@ function ReaderArea({
     } else if (isImage) {
       reader = (
         <ImageReader
+          documentId={documentId}
           pages={urls.map((u) => ({ url: u, blob: blobMap[u] ?? null }))}
           page={imgPage}
           onPageChange={setImgPage}
