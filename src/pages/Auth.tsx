@@ -118,7 +118,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                   </div>
                 <CardTitle className="text-xl">Welcome to Nexus</CardTitle>
                 <CardDescription>
-                  One email, one code : that&apos;s it. New here? Signing in creates
+                  New here? Signing in creates
                   your account automatically.
                 </CardDescription>
               </CardHeader>
@@ -242,7 +242,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           )}
 
           <div className="py-4 px-6 text-xs text-center text-muted-foreground bg-muted border-t rounded-b-lg">
-            Nexus · KIUT Study Hub : by the Digital Club of KIUT
+            Nexus · KIUT Study Hub · by the Digital Club of KIUT
           </div>
         </Card>
         </div>
