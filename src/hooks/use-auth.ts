@@ -3,6 +3,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
 import { useOnline } from "@/hooks/use-online";
 import {
+  clearAllSnapshots,
   getDataSnapshot,
   getLastUserId,
   saveDataSnapshot,
@@ -15,8 +16,6 @@ export function useAuth() {
   const user = useQuery(api.users.currentUser);
   const { signIn, signOut } = useAuthActions();
   const online = useOnline();
-  const isGuestSession = user?.isGuest === true;
-
   // Remember the signed-in user on this device so an offline boot can
   // restore the session without waiting on the (unreachable) backend.
   useEffect(() => {
@@ -48,15 +47,35 @@ export function useAuth() {
     if (online && !stalledNow) return null;
     const lastId = getLastUserId();
     if (!lastId) return null;
-    return getDataSnapshot<NonNullable<typeof user>>(`user:${lastId}`);
+    const snapshot = getDataSnapshot<NonNullable<typeof user>>(`user:${lastId}`);
+    if (!snapshot) return null;
+
+    // Old anonymous sessions may still have a cached identity on this device.
+    // Never restore those snapshots as an offline Nexus account.
+    const legacy = snapshot as typeof snapshot & { isGuest?: boolean };
+    if (snapshot.isAnonymous === true || legacy.isGuest === true) return null;
+    return snapshot;
   }, [online, stalledNow, user]);
+
+  // Remove old guest-era snapshots rather than leaving their identity and
+  // account-scoped metadata available on a shared device.
+  useEffect(() => {
+    if (online) return;
+    const lastId = getLastUserId();
+    if (!lastId) return;
+    const snapshot = getDataSnapshot<{ isAnonymous?: boolean; isGuest?: boolean }>(`user:${lastId}`);
+    if (snapshot?.isAnonymous === true || snapshot?.isGuest === true) {
+      clearAllSnapshots();
+    }
+  }, [online]);
 
   const effectiveUser = user ?? cachedUser;
 
   // Offline entry: if we have a cached session, treat it as authenticated —
   // the member only reads local snapshots + offline-saved documents anyway.
-  const effectiveAuthenticated =
-    isAuthenticated || (!online && cachedUser !== null);
+  const effectiveAuthenticated = online
+    ? isAuthenticated
+    : cachedUser !== null;
 
   // The stalled fallback only helps when we actually have a cached session
   // to show; without one we keep the loader instead of a blank shell.
