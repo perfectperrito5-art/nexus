@@ -48,7 +48,11 @@ export const notifyUser = async (
 export const getCurrentUser = async (ctx: QueryCtx) => {
   const userId = await getAuthUserId(ctx);
   if (userId === null) return null;
-  return await ctx.db.get(userId);
+  const user = await ctx.db.get(userId);
+  // Reject current anonymous identities and legacy guest records at the
+  // shared backend boundary. Member queries and mutations use this helper.
+  if (!user || user.isAnonymous === true || user.isGuest === true) return null;
+  return user;
 };
 
 export const isAdmin = (user: { role?: string | null } | null) =>
