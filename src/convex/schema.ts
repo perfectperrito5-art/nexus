@@ -192,6 +192,11 @@ const schema = defineSchema(
       color: v.optional(v.string()), // e.g. "#fde047" for highlights
       page: v.number(), // 0 for text docs, 1-based page for PDFs
       quote: v.optional(v.string()), // the selected text (highlights)
+      // Text documents: stable character offsets in the extracted text.
+      anchorStart: v.optional(v.number()),
+      anchorEnd: v.optional(v.number()),
+      // Private by default; only explicit opt-in makes an annotation visible to others.
+      isShared: v.optional(v.boolean()),
       note: v.optional(v.string()), // the member's written note
       createdAt: v.number(),
       updatedAt: v.number(),
