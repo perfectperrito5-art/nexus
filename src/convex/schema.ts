@@ -180,7 +180,8 @@ const schema = defineSchema(
       savedAt: v.number(),
     })
       .index("by_user", ["userId"])
-      .index("by_document", ["documentId"]),
+      .index("by_document", ["documentId"])
+      .index("by_savedAt", ["savedAt"]),
 
     // In-app study notes: highlights + comments anchored to a document
     // (page 0 for text files, 1-based PDF page numbers). Rendered inline in
