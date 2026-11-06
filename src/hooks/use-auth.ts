@@ -1,6 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useOnline } from "@/hooks/use-online";
 import {
   clearAllSnapshots,
@@ -10,6 +11,9 @@ import {
   saveLastUserId,
 } from "@/lib/offline";
 import { useEffect, useMemo, useState } from "react";
+
+/** The signed-in member record returned by `users.currentUser`. */
+type UserRecord = NonNullable<FunctionReturnType<typeof api.users.currentUser>>;
 
 export function useAuth() {
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
@@ -47,7 +51,7 @@ export function useAuth() {
     if (online && !stalledNow) return null;
     const lastId = getLastUserId();
     if (!lastId) return null;
-    const snapshot = getDataSnapshot<NonNullable<typeof user>>(`user:${lastId}`);
+    const snapshot = getDataSnapshot<UserRecord>(`user:${lastId}`);
     if (!snapshot) return null;
 
     // Old anonymous sessions may still have a cached identity on this device.
