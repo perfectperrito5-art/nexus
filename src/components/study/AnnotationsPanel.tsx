@@ -4,6 +4,7 @@ import { softBg, type StudyAnnotation } from "./annotations";
 import { NotePencil } from "@phosphor-icons/react/dist/csr/NotePencil";
 import { ChatText } from "@phosphor-icons/react/dist/csr/ChatText";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
+import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { useState } from "react";
 import { timeAgo } from "@/lib/constants";
 
@@ -14,6 +15,7 @@ interface AnnotationsPanelProps {
   offline?: boolean;
   onJump?: (page: number) => void;
   onDelete: (id: string) => void;
+  onSetSharing: (id: string, isShared: boolean) => Promise<void>;
   onAddNote: (note: string, page: number) => Promise<void>;
 }
 
@@ -23,6 +25,7 @@ export function AnnotationsPanel({
   offline = false,
   onJump,
   onDelete,
+  onSetSharing,
   onAddNote,
 }: AnnotationsPanelProps) {
   const [open, setOpen] = useState(false);
@@ -87,17 +90,34 @@ export function AnnotationsPanel({
                   <span>{timeAgo(a.updatedAt ?? a.createdAt)}</span>
                 </div>
                 {a.mine && (
-                  <button
-                    type="button"
-                    disabled={offline}
-                    onClick={() => onDelete(a._id)}
-                    className="rounded-md p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
-                    title={offline ? "Go online to delete" : "Delete note"}
-                  >
-                    <Trash className="size-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={offline}
+                      onClick={() => void onSetSharing(a._id, !a.isShared)}
+                      className="rounded-md px-1.5 py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-30"
+                      title={offline ? "Go online to change sharing" : a.isShared ? "Only you can see this after making it private" : "Share this annotation with Nexus members"}
+                    >
+                      <ShareNetwork className="mr-1 inline size-3" />
+                      {a.isShared ? "Make private" : "Share"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={offline}
+                      onClick={() => onDelete(a._id)}
+                      className="rounded-md p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+                      title={offline ? "Go online to delete" : "Delete note"}
+                    >
+                      <Trash className="size-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
+              {a.mine && (
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {a.isShared ? "Shared with Nexus members" : "Private · only you"}
+                </p>
+              )}
               {a.quote && (
                 <p className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-2 text-xs italic leading-5 text-muted-foreground">
                   “{a.quote.slice(0, 180)}{a.quote.length > 180 ? "…" : ""}”
