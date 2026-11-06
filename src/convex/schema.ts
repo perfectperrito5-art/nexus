@@ -86,7 +86,9 @@ const schema = defineSchema(
       isAnonymous: v.optional(v.boolean()), // is the user anonymous. do not remove
 
       role: v.optional(roleValidator), // admin / user / superadmin
-      isGuest: v.optional(v.boolean()), // guest-session user — restricted from paid gates until they sign in normally
+      // Legacy marker retained temporarily so existing guest records can be
+      // rejected safely without deleting their historical uploads or activity.
+      isGuest: v.optional(v.boolean()),
 
       // Nexus profile fields
       badge: v.optional(badgeValidator), // student | cr | lecturer | alumni | custom
