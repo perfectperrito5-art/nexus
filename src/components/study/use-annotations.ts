@@ -22,7 +22,7 @@ export function useAnnotations(documentId: string) {
   const remove = useMutation(api.annotations.deleteAnnotation);
 
   const addHighlight = useCallback(
-    async (args: { page: number; quote: string; color: string }) => {
+    async (args: { page: number; quote: string; color: string; anchorStart?: number; anchorEnd?: number }) => {
       if (!online) return; // needs a connection — silently skip while offline
       return await add({
         documentId: documentId as never,
@@ -30,6 +30,8 @@ export function useAnnotations(documentId: string) {
         page: args.page,
         quote: args.quote,
         color: args.color,
+        anchorStart: args.anchorStart,
+        anchorEnd: args.anchorEnd,
       });
     },
     [add, documentId, online],
@@ -49,6 +51,14 @@ export function useAnnotations(documentId: string) {
     [add, documentId, online],
   );
 
+  const setAnnotationSharing = useCallback(
+    async (id: string, isShared: boolean) => {
+      if (!online) return;
+      await update({ id: id as never, isShared });
+    },
+    [update, online],
+  );
+
   const deleteAnnotation = useCallback(
     async (id: string) => {
       if (!online) return;
@@ -66,6 +76,7 @@ export function useAnnotations(documentId: string) {
     addHighlight,
     addComment,
     updateAnnotation: update,
+    setAnnotationSharing,
     deleteAnnotation,
   };
 }
