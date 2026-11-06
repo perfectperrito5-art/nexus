@@ -493,7 +493,6 @@ export default function DocumentViewer() {
           month={paywall.month}
           phone={paywall.phone}
           status={paywall.status}
-          isGuest={user?.isGuest === true}
           onRequest={async () => {
             await requestAccess({});
           }}

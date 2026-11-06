@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { getCurrentUser } from "./helpers";
 
 /** The public VAPID key the browser needs to subscribe. */
 export const vapidPublicKeyForBrowser = query({
@@ -17,8 +18,9 @@ export const subscribe = mutation({
     userAgent: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not signed in");
+    const user = await getCurrentUser(ctx);
+    if (!user) throw new Error("Not signed in");
+    const userId = user._id;
 
     // One row per device — replace any stale row for this endpoint.
     const existing = await ctx.db

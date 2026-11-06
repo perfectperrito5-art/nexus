@@ -36,11 +36,11 @@ You must follow these conventions when using authentication.
 
 ## Auth is already set up.
 
-All convex authentication functions are already set up. The auth currently uses email OTP and anonymous users, but can support more.
+All Convex authentication functions are already set up. Nexus uses email OTP for local sign-in; anonymous guest access is disabled.
 
 The email OTP configuration is defined in `src/convex/auth/emailOtp.ts`. DO NOT MODIFY THIS FILE.
 
-Also, DO NOT MODIFY THESE AUTH FILES: `src/convex/auth.config.ts` and `src/convex/auth.ts`.
+The auth provider configuration lives in `src/convex/auth.config.ts` and `src/convex/auth.ts`. Keep the existing issuer/JWT validation settings intact when making future authentication changes.
 
 ## Using Convex Auth on the backend
 
