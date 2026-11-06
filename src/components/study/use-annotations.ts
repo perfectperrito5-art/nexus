@@ -2,7 +2,7 @@ import { api } from "@/convex/_generated/api";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useOnline } from "@/hooks/use-online";
 import { useMutation } from "convex/react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { StudyAnnotation } from "./annotations";
 
 /** Stable empty list — never recreate it, or memoized readers re-render. */
@@ -67,8 +67,16 @@ export function useAnnotations(documentId: string) {
     [remove, online],
   );
 
+  // Cached annotation snapshots may predate the private-by-default policy.
+  // Apply the visibility filter locally too, so stale offline snapshots cannot
+  // reveal other members' old private records.
+  const visibleAnnotations = useMemo(
+    () => ((annotations ?? EMPTY) as StudyAnnotation[]).filter((a) => a.mine || a.isShared === true),
+    [annotations],
+  );
+
   return {
-    annotations: (annotations ?? EMPTY) as StudyAnnotation[],
+    annotations: visibleAnnotations,
     // Offline the query can't resolve live data; treat notes as loaded so
     // the reader isn't stuck behind a spinner (they sync again when online).
     loaded: annotations !== undefined || !online,
