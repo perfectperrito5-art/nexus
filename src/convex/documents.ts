@@ -484,26 +484,28 @@ export const listTrending = query({
         idx.eq("section", "academix").eq("status", "approved"),
       )
       .collect();
-    const views = await ctx.db
+    // The composite index is ordered by type then createdAt, so constrain
+    // the time range in the database instead of collecting all historical views.
+    const recentViews = await ctx.db
       .query("activityLog")
-      .withIndex("by_type_created", (idx) => idx.eq("type", "view"))
+      .withIndex("by_type_created", (idx) =>
+        idx.eq("type", "view").gte("createdAt", weekAgo),
+      )
       .collect();
-    const recentViews = views.filter((v) => v.createdAt >= weekAgo && v.meta);
+    const recentViewsWithMeta = recentViews.filter((v) => v.meta);
     const counts = new Map<string, number>();
-    for (const v of recentViews) {
+    for (const v of recentViewsWithMeta) {
       if (v.meta) counts.set(v.meta, (counts.get(v.meta) ?? 0) + 1);
     }
 
     // Saves this week, counted per document from the savedDocs table.
     const saves = await ctx.db
       .query("savedDocs")
-      .withIndex("by_user")
+      .withIndex("by_savedAt", (idx) => idx.gte("savedAt", weekAgo))
       .collect();
     const saveCounts = new Map<string, number>();
     for (const s of saves) {
-      if (s.savedAt >= weekAgo) {
-        saveCounts.set(s.documentId, (saveCounts.get(s.documentId) ?? 0) + 1);
-      }
+      saveCounts.set(s.documentId, (saveCounts.get(s.documentId) ?? 0) + 1);
     }
 
     const scored = docs
