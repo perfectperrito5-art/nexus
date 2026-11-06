@@ -7,6 +7,9 @@ export interface StudyAnnotation {
   color?: string;
   page: number;
   quote?: string;
+  anchorStart?: number;
+  anchorEnd?: number;
+  isShared?: boolean;
   note?: string;
   createdAt: number;
   updatedAt: number;
@@ -61,18 +64,43 @@ export function findQuoteRanges(
   return ranges;
 }
 
-/** All highlight ranges for a piece of plain text, merged across annotations. */
+/** All highlight ranges for a piece of plain text. New annotations use offsets;
+ * legacy quote-only annotations use a single fallback match (never every
+ * repeated occurrence in the document). */
 export function highlightRangesForText(
   text: string,
-  highlights: { id: string; color: string; quote: string }[],
+  highlights: { id: string; color: string; quote: string; anchorStart?: number; anchorEnd?: number }[],
 ): HighlightRange[] {
   const out: HighlightRange[] = [];
   for (const h of highlights) {
-    for (const r of findQuoteRanges(text, h.quote)) {
-      out.push({ ...r, color: h.color, id: h.id });
+    if (
+      Number.isInteger(h.anchorStart) &&
+      Number.isInteger(h.anchorEnd) &&
+      h.anchorStart! >= 0 &&
+      h.anchorEnd! > h.anchorStart! &&
+      h.anchorEnd! <= text.length
+    ) {
+      out.push({ start: h.anchorStart!, end: h.anchorEnd!, color: h.color, id: h.id });
+      continue;
     }
+    const legacy = findQuoteRanges(text, h.quote, 1)[0];
+    if (legacy) out.push({ ...legacy, color: h.color, id: h.id });
   }
   return out.sort((a, b) => a.start - b.start || b.end - a.end);
+}
+
+/** Map a DOM selection endpoint to its character offset in the reader text.
+ * Range.toString() naturally walks text nodes inside <mark> wrappers. */
+export function getTextOffset(root: HTMLElement, node: Node, offset: number): number | null {
+  if (!root.contains(node)) return null;
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(root);
+    range.setEnd(node, offset);
+    return range.toString().length;
+  } catch {
+    return null;
+  }
 }
 
 /** Render plain text with <mark> highlights for the given ranges. */
