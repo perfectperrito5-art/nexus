@@ -1,4 +1,4 @@
-import { softBg, type StudyAnnotation } from "./annotations";
+import { softBg, getTextOffset, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
 import { useReaderGestures } from "./use-reader-gestures";
@@ -38,7 +38,7 @@ interface PenStroke {
 
 type PageStrokes = Record<string, PenStroke[]>;
 
-type PageHighlight = StudyAnnotation & { quote: string };
+type PageHighlight = StudyAnnotation & { quote: string; anchorStart?: number; anchorEnd?: number };
 
 const DRAW_STORE_PREFIX = "nexus:drawings:v1:";
 const PEN_COLORS = [
@@ -119,7 +119,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const drawModeRef = useRef(drawMode);
   const penColorRef = useRef(penColor);
   const onlineRef = useRef(online);
-  const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
+  const [sel, setSel] = useState<{ quote: string; x: number; y: number; anchorStart: number; anchorEnd: number } | null>(null);
 
   // Keep the render-safe mirrors of external inputs (blob / page) in step.
   // These are guarded render-phase adjustments — the React-recommended
@@ -302,15 +302,23 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         // Highlight ranges for this page.
         const ranges: { start: number; end: number; color: string; id: string }[] = [];
         for (const h of pageHighlights) {
+          if (
+            Number.isInteger(h.anchorStart) &&
+            Number.isInteger(h.anchorEnd) &&
+            h.anchorStart! >= 0 &&
+            h.anchorEnd! > h.anchorStart! &&
+            h.anchorEnd! <= full.length
+          ) {
+            ranges.push({ start: h.anchorStart!, end: h.anchorEnd!, color: h.color ?? "#fde047", id: h._id });
+            continue;
+          }
+          // Legacy quote-only annotations: match once instead of incorrectly
+          // highlighting every repeated occurrence on a page.
           const q = h.quote.trim().toLowerCase();
           if (!q) continue;
-          const lower = full.toLowerCase();
-          let idx = lower.indexOf(q);
-          let count = 0;
-          while (idx !== -1 && count < 8) {
+          const idx = full.toLowerCase().indexOf(q);
+          if (idx !== -1) {
             ranges.push({ start: idx, end: idx + h.quote.trim().length, color: h.color ?? "#fde047", id: h._id });
-            idx = lower.indexOf(q, idx + 1);
-            count += 1;
           }
         }
         ranges.sort((a, b) => a.start - b.start || b.end - a.end);
@@ -499,9 +507,10 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       return;
     }
     const selection = window.getSelection();
-    const quote = selection?.toString().trim();
     const host = containerRef.current;
-    if (!host || !selection || !quote || quote.length < 2 || quote.length > 1200) {
+    const selectedText = selection?.toString() ?? "";
+    const quote = selectedText.trim();
+    if (!host || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) {
       setSel(null);
       return;
     }
@@ -511,12 +520,19 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       setSel(null);
       return;
     }
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) {
+    const range = selection.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const textLayer = host.querySelector<HTMLElement>(".nexus-pdf-textlayer");
+    const rawStart = textLayer ? getTextOffset(textLayer, range.startContainer, range.startOffset) : null;
+    const rawEnd = textLayer ? getTextOffset(textLayer, range.endContainer, range.endOffset) : null;
+    const leadingTrim = selectedText.length - selectedText.trimStart().length;
+    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) {
       setSel(null);
       return;
     }
-    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top });
+    const anchorStart = rawStart + leadingTrim;
+    const anchorEnd = anchorStart + quote.length;
+    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top, anchorStart, anchorEnd });
   }, []);
 
   useEffect(() => {
@@ -870,7 +886,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           y={sel.y}
           quote={sel.quote}
           onHighlight={async (color) => {
-            await addHighlight({ page, quote: sel.quote, color });
+            await addHighlight({ page, quote: sel.quote, color, anchorStart: sel.anchorStart, anchorEnd: sel.anchorEnd });
           }}
           onComment={async (note) => {
             await addComment({ page, note, quote: sel.quote });
