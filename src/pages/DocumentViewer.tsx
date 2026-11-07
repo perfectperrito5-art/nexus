@@ -675,7 +675,7 @@ function ReaderArea({
   onPresentationRenderError?: (detail: string) => void;
   initialPage?: number;
 }) {
-  const { annotations, addComment, deleteAnnotation } = useAnnotations(documentId);
+  const { annotations, addComment, deleteAnnotation, setAnnotationSharing } = useAnnotations(documentId);
   const isPdf = fileType === "application/pdf";
   const { user } = useAuth();
   const isImage = fileType.startsWith("image/");
@@ -787,6 +787,7 @@ function ReaderArea({
           isPdf ? (page) => setJump((j) => ({ page, nonce: (j?.nonce ?? 0) + 1 })) : undefined
         }
         onDelete={deleteAnnotation}
+        onSetSharing={setAnnotationSharing}
         onAddNote={async (note, page) => {
           await addComment({ page, note });
         }}

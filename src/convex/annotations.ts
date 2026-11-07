@@ -6,9 +6,9 @@ const MAX_QUOTE = 2000;
 const MAX_NOTE = 2000;
 
 /**
- * All annotations a member can see on an approved document. Everyone can see
- * everyone's highlights/comments — it's a shared study hub — but only the
- * author (or an admin) can edit or delete one.
+ * Annotation visibility is owner-only by default. Explicitly shared annotations
+ * are visible to members reading the same approved document. Legacy records
+ * without isShared are private.
  */
 export const listForDocument = query({
   args: { documentId: v.id("documents") },
@@ -20,11 +20,13 @@ export const listForDocument = query({
       .query("annotations")
       .withIndex("by_document", (q) => q.eq("documentId", documentId))
       .collect();
-    rows.sort((a, b) => a.createdAt - b.createdAt);
-
     const me = await getCurrentUser(ctx);
+    if (!me) return [];
+    const visibleRows = rows
+      .filter((a) => a.userId === me._id || a.isShared === true)
+      .sort((a, b) => a.createdAt - b.createdAt);
     const withOwner = await Promise.all(
-      rows.map(async (a) => {
+      visibleRows.map(async (a) => {
         const owner = await ctx.db.get(a.userId);
         return {
           ...a,
@@ -44,6 +46,9 @@ export const addAnnotation = mutation({
     color: v.optional(v.string()),
     page: v.number(),
     quote: v.optional(v.string()),
+    anchorStart: v.optional(v.number()),
+    anchorEnd: v.optional(v.number()),
+    isShared: v.optional(v.boolean()),
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -71,6 +76,16 @@ export const addAnnotation = mutation({
         throw new Error("Invalid highlight color");
       }
     }
+    if (args.anchorStart !== undefined || args.anchorEnd !== undefined) {
+      if (
+        !Number.isInteger(args.anchorStart) ||
+        !Number.isInteger(args.anchorEnd) ||
+        args.anchorStart! < 0 ||
+        args.anchorEnd! <= args.anchorStart!
+      ) {
+        throw new Error("Invalid text highlight anchor");
+      }
+    }
 
     const now = Date.now();
     const id = await ctx.db.insert("annotations", {
@@ -80,6 +95,9 @@ export const addAnnotation = mutation({
       color: args.kind === "highlight" ? args.color ?? "#fde047" : undefined,
       page: args.page,
       quote: args.kind === "highlight" ? quote : undefined,
+      anchorStart: args.kind === "highlight" ? args.anchorStart : undefined,
+      anchorEnd: args.kind === "highlight" ? args.anchorEnd : undefined,
+      isShared: args.isShared === true,
       note: note || undefined,
       createdAt: now,
       updatedAt: now,
@@ -93,6 +111,7 @@ export const updateAnnotation = mutation({
     id: v.id("annotations"),
     note: v.optional(v.string()),
     color: v.optional(v.string()),
+    isShared: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const me = await getCurrentUser(ctx);
@@ -111,6 +130,7 @@ export const updateAnnotation = mutation({
       if (!/^#[0-9a-fA-F]{6}$/.test(args.color)) throw new Error("Invalid color");
       patch.color = args.color;
     }
+    if (args.isShared !== undefined) patch.isShared = args.isShared;
     await ctx.db.patch(args.id, patch);
     return await ctx.db.get(args.id);
   },
