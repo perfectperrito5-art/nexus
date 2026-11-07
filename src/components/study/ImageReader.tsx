@@ -27,6 +27,8 @@ interface ImageReaderProps {
   /** Controlled current page (1-based). */
   page: number;
   onPageChange: (page: number) => void;
+  /** True when the viewer's current-page fetch failed and can be retried. */
+  pageLoadFailed?: boolean;
 }
 
 /**
@@ -36,7 +38,7 @@ interface ImageReaderProps {
  * fingers, dragging pans when zoomed in, double-tap toggles zoom, and the
  * page number always stays in sync with the gesture.
  */
-export function ImageReader({ documentId, pages, page, onPageChange }: ImageReaderProps) {
+export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFailed = false }: ImageReaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -439,13 +441,17 @@ export function ImageReader({ documentId, pages, page, onPageChange }: ImageRead
         )}
         {!showUrl && (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-            {currentBlob === null ? (
+            {currentBlob === null && pageLoadFailed ? (
+              <>
+                <WarningCircle className="mr-2 size-4" /> Could not load this page. Navigate away and back to retry.
+              </>
+            ) : currentBlob === null ? (
               <>
                 <CircleNotch className="mr-2 size-4 animate-spin" /> Loading page…
               </>
             ) : (
               <>
-                <WarningCircle className="mr-2 size-4" /> Could not load this page
+                <WarningCircle className="mr-2 size-4" /> Could not display this page
               </>
             )}
           </div>

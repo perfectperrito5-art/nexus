@@ -52,6 +52,12 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     () => (text === null ? [] : highlightRangesForText(text, highlights)),
     [text, highlights],
   );
+  // Rendering the complete highlighted text creates many React nodes. Keep
+  // those nodes stable across selection/toolbar/zoom state updates.
+  const renderedText = useMemo(
+    () => (text === null ? [] : renderHighlightedText(text, ranges)),
+    [text, ranges],
+  );
 
   useEffect(() => {
     const clear = () => setSel(null);
@@ -169,7 +175,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
         }}
       >
         <div className="mx-auto max-w-[68ch]">
-          {renderHighlightedText(text, ranges)}
+          {renderedText}
         </div>
       </div>
 
