@@ -66,8 +66,11 @@ export function usePersistentQuery<Q extends QueryRef>(
   // so keep each family bounded and localStorage never fills up.
   useEffect(() => {
     if (live !== undefined) {
-      saveDataSnapshot(fullKey, live);
-      pruneDataSnapshots(snapKey, fullKey, 12);
+      // Snapshot pruning is only needed when data actually changed on disk.
+      // This avoids repeated localStorage key scans on identical reactive updates.
+      if (saveDataSnapshot(fullKey, live)) {
+        pruneDataSnapshots(snapKey, fullKey, 12);
+      }
     }
   }, [live, fullKey, snapKey]);
 
