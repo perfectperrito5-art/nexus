@@ -54,7 +54,7 @@ export function useAnnotations(documentId: string) {
   // Apply the visibility filter locally too, so stale offline snapshots cannot
   // reveal other members' old private records.
   const visibleAnnotations = useMemo(
-    () => ((annotations ?? EMPTY) as StudyAnnotation[]).filter((a) => a.mine || a.isShared === true),
+    () => ((annotations ?? EMPTY) as StudyAnnotation[]).filter((a) => a.kind === "comment" && (a.mine || a.isShared === true)),
     [annotations],
   );
 
