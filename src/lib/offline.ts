@@ -154,16 +154,44 @@ function storage() {
   }
 }
 
-/** Persist a snapshot of live query data (best-effort, size-capped). */
-export function saveDataSnapshot(key: string, value: unknown): void {
+// Reuse serialization when Convex returns the same object instance, and avoid
+// synchronous localStorage writes when a snapshot's contents have not changed.
+const snapshotJsonByObject = new WeakMap<object, string>();
+const snapshotJsonByKey = new Map<string, string>();
+
+/** Persist a snapshot of live query data (best-effort, size-capped).
+ * Returns true only when the stored snapshot changed. */
+export function saveDataSnapshot(key: string, value: unknown): boolean {
   const s = storage();
-  if (!s) return;
+  if (!s) return false;
   try {
-    const raw = JSON.stringify(value);
-    if (raw.length > 800_000) return; // keep snapshots tiny; skip huge payloads
-    s.setItem(SNAP_PREFIX + key, raw);
+    let raw: string;
+    if (value !== null && typeof value === "object") {
+      raw = snapshotJsonByObject.get(value as object) ?? "";
+      if (!raw) {
+        raw = JSON.stringify(value);
+        snapshotJsonByObject.set(value as object, raw);
+      }
+    } else {
+      raw = JSON.stringify(value);
+    }
+    if (raw.length > 800_000) return false; // keep snapshots tiny; skip huge payloads
+
+    const known = snapshotJsonByKey.get(key);
+    if (known === raw) return false;
+    const storageKey = SNAP_PREFIX + key;
+    const existing = s.getItem(storageKey);
+    if (existing === raw) {
+      snapshotJsonByKey.set(key, raw);
+      return false;
+    }
+
+    s.setItem(storageKey, raw);
+    snapshotJsonByKey.set(key, raw);
+    return true;
   } catch {
     // storage full/unavailable — snapshots are best-effort
+    return false;
   }
 }
 
