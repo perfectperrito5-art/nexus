@@ -252,6 +252,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     // while preserving position for zoom-only re-renders.
     const wasPage = pageRef.current;
 
+    let renderTask: { promise: Promise<void>; cancel: () => void } | null = null;
     (async () => {
       setRendering(true);
       try {
@@ -282,7 +283,8 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("Canvas not supported");
         ctx.scale(dpr, dpr);
-        await pdfPage.render({ canvas: null, canvasContext: ctx, viewport }).promise;
+        renderTask = pdfPage.render({ canvas: null, canvasContext: ctx, viewport });
+        await renderTask.promise;
         if (cancelled || buildSeq.current !== seq) return;
         pageWrap.appendChild(canvas);
 
@@ -301,25 +303,17 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
         // Highlight ranges for this page.
         const ranges: { start: number; end: number; color: string; id: string }[] = [];
+        // The page text can contain many items. Lowercase it once rather than
+        // allocating a full duplicate string for every saved annotation.
+        const lower = full.toLowerCase();
         for (const h of pageHighlights) {
-          if (
-            Number.isInteger(h.anchorStart) &&
-            Number.isInteger(h.anchorEnd) &&
-            h.anchorStart! >= 0 &&
-            h.anchorEnd! > h.anchorStart! &&
-            h.anchorEnd! <= full.length
-          ) {
-            ranges.push({ start: h.anchorStart!, end: h.anchorEnd!, color: h.color ?? "#fde047", id: h._id });
-            continue;
+          if (Number.isInteger(h.anchorStart) && Number.isInteger(h.anchorEnd) && h.anchorStart! >= 0 && h.anchorEnd! > h.anchorStart! && h.anchorEnd! <= full.length) {
+            ranges.push({ start: h.anchorStart!, end: h.anchorEnd!, color: h.color ?? "#fde047", id: h._id }); continue;
           }
-          // Legacy quote-only annotations: match once instead of incorrectly
-          // highlighting every repeated occurrence on a page.
-          const q = h.quote.trim().toLowerCase();
+          const quote = h.quote.trim(), q = quote.toLowerCase();
           if (!q) continue;
-          const idx = full.toLowerCase().indexOf(q);
-          if (idx !== -1) {
-            ranges.push({ start: idx, end: idx + h.quote.trim().length, color: h.color ?? "#fde047", id: h._id });
-          }
+          const idx = lower.indexOf(q);
+          if (idx !== -1) ranges.push({ start: idx, end: idx + quote.length, color: h.color ?? "#fde047", id: h._id });
         }
         ranges.sort((a, b) => a.start - b.start || b.end - a.end);
 
@@ -342,10 +336,19 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
         const vt = viewport.transform as [number, number, number, number, number, number];
 
+        let rangeCursor = 0;
         items.forEach((item, i) => {
           const itemStart = starts[i];
           const itemEnd = itemStart + item.str.length;
-          const intersecting = ranges.filter((r) => r.start < itemEnd && r.end > itemStart);
+          // Ranges and text items are both ordered. Sweep through highlights
+          // instead of filtering the full range list for every text span.
+          while (rangeCursor < ranges.length && ranges[rangeCursor].end <= itemStart) {
+            rangeCursor += 1;
+          }
+          const intersecting: typeof ranges = [];
+          for (let r = rangeCursor; r < ranges.length && ranges[r].start < itemEnd; r += 1) {
+            if (ranges[r].end > itemStart) intersecting.push(ranges[r]);
+          }
           const t = transform(...vt)(...(item.transform as [number, number, number, number, number, number]));
           const fontHeight = Math.hypot(t.c, t.d);
           const scaleX = Math.hypot(t.a, t.b);
@@ -372,7 +375,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
               mark.style.background = softBg(r.color);
               mark.textContent = item.str.slice(Math.max(s, pos), e);
               span.appendChild(mark);
-              pos = e;
+              pos = Math.max(pos, e);
             }
             if (pos < item.str.length) span.appendChild(document.createTextNode(item.str.slice(pos)));
           }
@@ -472,6 +475,13 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
     return () => {
       cancelled = true;
+      // Cancel obsolete PDF.js work when users rapidly change page/zoom.
+      // This prevents abandoned renders from continuing to consume CPU.
+      try {
+        renderTask?.cancel();
+      } catch {
+        // The render task may already have completed.
+      }
     };
     // pageHighlights is memoised — it only changes when highlights or the
     // page really change, so this effect doesn't re-run on every re-render.
@@ -507,31 +517,18 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       return;
     }
     const selection = window.getSelection();
+    const selectedText = selection?.toString() ?? "", quote = selectedText.trim();
     const host = containerRef.current;
-    const selectedText = selection?.toString() ?? "";
-    const quote = selectedText.trim();
-    if (!host || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) {
-      setSel(null);
-      return;
-    }
-    const anchor = selection.anchorNode as Node | null;
-    const focus = selection.focusNode as Node | null;
-    if (!host.contains(anchor) && !host.contains(focus)) {
-      setSel(null);
-      return;
-    }
-    const range = selection.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
+    if (!host || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) { setSel(null); return; }
+    const anchor = selection.anchorNode as Node | null, focus = selection.focusNode as Node | null;
+    if (!host.contains(anchor) && !host.contains(focus)) { setSel(null); return; }
+    const range = selection.getRangeAt(0), rect = range.getBoundingClientRect();
     const textLayer = host.querySelector<HTMLElement>(".nexus-pdf-textlayer");
     const rawStart = textLayer ? getTextOffset(textLayer, range.startContainer, range.startOffset) : null;
     const rawEnd = textLayer ? getTextOffset(textLayer, range.endContainer, range.endOffset) : null;
     const leadingTrim = selectedText.length - selectedText.trimStart().length;
-    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) {
-      setSel(null);
-      return;
-    }
-    const anchorStart = rawStart + leadingTrim;
-    const anchorEnd = anchorStart + quote.length;
+    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) { setSel(null); return; }
+    const anchorStart = rawStart + leadingTrim, anchorEnd = anchorStart + quote.length;
     setSel({ quote, x: rect.left + rect.width / 2, y: rect.top, anchorStart, anchorEnd });
   }, []);
 
