@@ -169,11 +169,15 @@ export function saveDataSnapshot(key: string, value: unknown): boolean {
     if (value !== null && typeof value === "object") {
       raw = snapshotJsonByObject.get(value as object) ?? "";
       if (!raw) {
-        raw = JSON.stringify(value);
+        const serialized = JSON.stringify(value);
+        if (serialized === undefined) return false;
+        raw = serialized;
         snapshotJsonByObject.set(value as object, raw);
       }
     } else {
-      raw = JSON.stringify(value);
+      const serialized = JSON.stringify(value);
+      if (serialized === undefined) return false;
+      raw = serialized;
     }
     if (raw.length > 800_000) return false; // keep snapshots tiny; skip huge payloads
 
