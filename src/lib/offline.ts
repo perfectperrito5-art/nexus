@@ -34,6 +34,7 @@ export async function cacheDocUrls(urls: string[]): Promise<boolean> {
       const batch = urls.slice(i, i + concurrency);
       await Promise.all(
         batch.map(async (url) => {
+          if (await cache.match(url)) return;
           const res = await fetch(url);
           if (res.ok) await cache.put(url, res);
         }),
