@@ -257,13 +257,23 @@ export default function DocumentViewer() {
       return;
     }
     let alive = true;
+    const cacheBlobInMemory = (url: string, blob: Blob, pageIndex: number) => {
+      setBlobMap((current) => {
+        const next = { ...current, [url]: blob };
+        if (!isImageDocument) return next;
+        // Bound the reader's in-memory image bytes to the nearby page window.
+        // Cache API remains the persistent offline store.
+        const keep = new Set(docUrls.slice(Math.max(0, pageIndex - 1), pageIndex + 2));
+        return Object.fromEntries(Object.entries(next).filter(([key]) => keep.has(key)));
+      });
+    };
     const load = async () => {
       const prefetchNext = () => {
         if (!isImageDocument) return;
         const nextUrl = docUrls[requestedIndex + 1];
         if (nextUrl && !blobMap[nextUrl]) {
           void fetchDocBlob(nextUrl).then((nextBlob) => {
-            if (alive) setBlobMap((current) => current[nextUrl] ? current : { ...current, [nextUrl]: nextBlob });
+            if (alive) cacheBlobInMemory(nextUrl, nextBlob, requestedIndex);
           }).catch(() => {
             // Prefetch is best-effort; the page will retry when selected.
           });
@@ -283,7 +293,7 @@ export default function DocumentViewer() {
       try {
         const blob = await fetchDocBlob(requestedUrl);
         if (!alive) return;
-        setBlobMap((current) => current[requestedUrl] ? current : { ...current, [requestedUrl]: blob });
+        cacheBlobInMemory(requestedUrl, blob, requestedIndex);
         setBlobLoading(false);
 
         // A single adjacent-page prefetch smooths forward navigation without
