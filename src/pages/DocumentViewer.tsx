@@ -60,29 +60,21 @@ const PREVIEWABLE = new Set([
 
 const DOC_CACHE = "nexus-docs-v1";
 
-/** Grab every page's bytes, preferring the member's offline cache. */
-async function fetchDocBlobs(urls: string[]): Promise<Record<string, Blob>> {
-  const out: Record<string, Blob> = {};
-  await Promise.all(
-    urls.map(async (url) => {
-      if (typeof caches !== "undefined") {
-        try {
-          const cache = await caches.open(DOC_CACHE);
-          const cached = await cache.match(url);
-          if (cached) {
-            out[url] = await cached.blob();
-            return;
-          }
-        } catch {
-          // fall through to the network
-        }
-      }
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Could not load the document");
-      out[url] = await res.blob();
-    }),
-  );
-  return out;
+/** Fetch one page cache-first. The viewer deliberately calls this per-page
+ * so a multi-photo document does not download every image before opening. */
+async function fetchDocBlob(url: string): Promise<Blob> {
+  if (typeof caches !== "undefined") {
+    try {
+      const cache = await caches.open(DOC_CACHE);
+      const cached = await cache.match(url);
+      if (cached) return await cached.blob();
+    } catch {
+      // fall through to the network
+    }
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Could not load the document");
+  return await res.blob();
 }
 
 export default function DocumentViewer() {
@@ -129,6 +121,9 @@ export default function DocumentViewer() {
 
   const [blobMap, setBlobMap] = useState<Record<string, Blob>>({});
   const [blobLoading, setBlobLoading] = useState(false);
+  // Image/photo documents fetch the selected page first, then one page ahead.
+  // PDFs and other single-file readers continue to load their single blob.
+  const [requestedImagePage, setRequestedImagePage] = useState(initialPage);
   const [isOffline, setIsOffline] = useState(false);
   const didRecord = useRef<string | null>(null);
   const conversionRequested = useRef<string | null>(null);
@@ -233,15 +228,41 @@ export default function DocumentViewer() {
     setLoadedUrls(urlsKey);
     setBlobMap({});
     setBlobLoading(urlsKey !== "" && previewable);
+    setRequestedImagePage(initialPage);
   }
 
+  const isImageDocument = !!doc?.fileType.startsWith("image/");
+  const requestedIndex = Math.min(Math.max(requestedImagePage - 1, 0), Math.max(docUrls.length - 1, 0));
+  const requestedUrl = isImageDocument ? docUrls[requestedIndex] : docUrls[0];
+
   useEffect(() => {
-    if (!docUrls.length || !previewable) return;
+    if (!requestedUrl || !previewable) {
+      setBlobLoading(false);
+      return;
+    }
     let alive = true;
-    (async () => {
+    const load = async () => {
+      // Keep the first-page skeleton behavior, but don't blank the reader when
+      // flipping to a page whose bytes have not arrived yet.
+      if (!blobMap[requestedUrl]) setBlobLoading(!isImageDocument);
       try {
-        const map = await fetchDocBlobs(docUrls);
-        if (alive) setBlobMap(map);
+        const blob = await fetchDocBlob(requestedUrl);
+        if (!alive) return;
+        setBlobMap((current) => current[requestedUrl] ? current : { ...current, [requestedUrl]: blob });
+        setBlobLoading(false);
+
+        // A single adjacent-page prefetch smooths forward navigation without
+        // the network/memory spike of fetching the entire photo document.
+        if (isImageDocument) {
+          const nextUrl = docUrls[requestedIndex + 1];
+          if (nextUrl && !blobMap[nextUrl]) {
+            void fetchDocBlob(nextUrl).then((nextBlob) => {
+              if (alive) setBlobMap((current) => current[nextUrl] ? current : { ...current, [nextUrl]: nextBlob });
+            }).catch(() => {
+              // Prefetch is best-effort; the page will retry when selected.
+            });
+          }
+        }
       } catch (err) {
         if (alive) {
           console.error(err);
@@ -249,26 +270,31 @@ export default function DocumentViewer() {
             setPresentationRenderFailed(true);
             reportReaderIssue(err instanceof Error ? `Could not load generated presentation PDF: ${err.message}` : "Could not load generated presentation PDF");
           }
-          if (!online) {
-            toast.error("This file isn't saved for offline", {
-              description:
-                "Open it once while online and tap “Save offline” to read it when offline.",
-            });
-          } else {
-            toast.error("Could not load the document", {
-              description: "Check your connection and try again.",
-            });
+          if (!isImageDocument) {
+            if (!online) {
+              toast.error("This file isn't saved for offline", {
+                description:
+                  "Open it once while online and tap “Save offline” to read it when offline.",
+              });
+            } else {
+              toast.error("Could not load the document", {
+                description: "Check your connection and try again.",
+              });
+            }
           }
         }
       } finally {
-        if (alive) setBlobLoading(false);
+        if (alive && !isImageDocument) setBlobLoading(false);
       }
-    })();
+    };
+    void load();
     return () => {
       alive = false;
     };
+    // blobMap is intentionally not a dependency: the current URL is loaded
+    // once per selection, and state updates must not restart the fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlsKey, previewable, online, doc?._id, reportReaderIssue]);
+  }, [requestedUrl, urlsKey, previewable, online, doc?._id, reportReaderIssue]);
 
   // Was this file opened from the offline cache?
   useEffect(() => {
@@ -528,6 +554,7 @@ export default function DocumentViewer() {
           urls={docUrls}
           blobMap={blobMap}
           loading={blobLoading}
+          onImagePageRequest={setRequestedImagePage}
           online={online}
           onPresentationRenderError={(detail) => {
             setPresentationRenderFailed(true);
@@ -586,6 +613,7 @@ function ReaderArea({
   urls,
   blobMap,
   loading,
+  onImagePageRequest,
   online,
   onPresentationRenderError,
   initialPage = 1,
@@ -596,6 +624,7 @@ function ReaderArea({
   urls: string[];
   blobMap: Record<string, Blob>;
   loading: boolean;
+  onImagePageRequest: (page: number) => void;
   online: boolean;
   onPresentationRenderError?: (detail: string) => void;
   initialPage?: number;
@@ -617,7 +646,8 @@ function ReaderArea({
   const progressTimer = useRef<number | undefined>(undefined);
 
   const firstUrl = urls[0] ?? "";
-  const firstBlob = blobMap[firstUrl] ?? null;
+  const currentImageUrl = isImage ? urls[Math.min(Math.max(imgPage - 1, 0), Math.max(urls.length - 1, 0))] : firstUrl;
+  const firstBlob = blobMap[isImage ? currentImageUrl : firstUrl] ?? null;
 
   // Remember where the member stopped, so House can offer “Continue reading”.
   useEffect(() => {
@@ -667,7 +697,10 @@ function ReaderArea({
           documentId={documentId}
           pages={urls.map((u) => ({ url: u, blob: blobMap[u] ?? null }))}
           page={imgPage}
-          onPageChange={setImgPage}
+          onPageChange={(nextPage) => {
+            setImgPage(nextPage);
+            onImagePageRequest(nextPage);
+          }}
         />
       );
     } else if (isOffice) {
