@@ -165,6 +165,9 @@ function storage() {
 // synchronous localStorage writes when a snapshot's contents have not changed.
 const snapshotJsonByObject = new WeakMap<object, string>();
 const snapshotJsonByKey = new Map<string, string>();
+// Cache parsed snapshots in memory so offline React renders do not repeatedly
+// parse the same localStorage payload on the main thread.
+const snapshotValueByKey = new Map<string, unknown>();
 
 /** Persist a snapshot of live query data (best-effort, size-capped).
  * Returns true only when the stored snapshot changed. */
@@ -189,16 +192,21 @@ export function saveDataSnapshot(key: string, value: unknown): boolean {
     if (raw.length > 800_000) return false; // keep snapshots tiny; skip huge payloads
 
     const known = snapshotJsonByKey.get(key);
-    if (known === raw) return false;
+    if (known === raw) {
+      snapshotValueByKey.set(key, value);
+      return false;
+    }
     const storageKey = SNAP_PREFIX + key;
     const existing = s.getItem(storageKey);
     if (existing === raw) {
       snapshotJsonByKey.set(key, raw);
+      snapshotValueByKey.set(key, value);
       return false;
     }
 
     s.setItem(storageKey, raw);
     snapshotJsonByKey.set(key, raw);
+    snapshotValueByKey.set(key, value);
     return true;
   } catch {
     // storage full/unavailable — snapshots are best-effort
@@ -208,11 +216,18 @@ export function saveDataSnapshot(key: string, value: unknown): boolean {
 
 /** Read a previously saved snapshot, or null when absent. */
 export function getDataSnapshot<T>(key: string): T | null {
+  if (snapshotValueByKey.has(key)) {
+    return snapshotValueByKey.get(key) as T;
+  }
   const s = storage();
   if (!s) return null;
   try {
     const raw = s.getItem(SNAP_PREFIX + key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    if (!raw) return null;
+    const value = JSON.parse(raw) as T;
+    snapshotValueByKey.set(key, value);
+    snapshotJsonByKey.set(key, raw);
+    return value;
   } catch {
     return null;
   }
@@ -228,7 +243,12 @@ export function clearDataSnapshots(keyPrefix = ""): void {
       const k = s.key(i);
       if (k && k.startsWith(SNAP_PREFIX + keyPrefix)) doomed.push(k);
     }
-    doomed.forEach((k) => s.removeItem(k));
+    doomed.forEach((k) => {
+      s.removeItem(k);
+      const logicalKey = k.slice(SNAP_PREFIX.length);
+      snapshotJsonByKey.delete(logicalKey);
+      snapshotValueByKey.delete(logicalKey);
+    });
   } catch {
     // ignore
   }
@@ -257,7 +277,12 @@ export function pruneDataSnapshots(
       .filter((k) => k !== keepKey)
       .sort() // oldest first by lexical key suffix is arbitrary, but stable
       .slice(0, Math.max(all.length - maxTotal, 0));
-    doomed.forEach((k) => s.removeItem(k));
+    doomed.forEach((k) => {
+      s.removeItem(k);
+      const logicalKey = k.slice(SNAP_PREFIX.length);
+      snapshotJsonByKey.delete(logicalKey);
+      snapshotValueByKey.delete(logicalKey);
+    });
   } catch {
     // ignore
   }
