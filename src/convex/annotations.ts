@@ -23,7 +23,7 @@ export const listForDocument = query({
     const me = await getCurrentUser(ctx);
     if (!me) return [];
     const visibleRows = rows
-      .filter((a) => a.userId === me._id || a.isShared === true)
+      .filter((a) => a.kind === "comment" && (a.userId === me._id || a.isShared === true))
       .sort((a, b) => a.createdAt - b.createdAt);
     const withOwner = await Promise.all(
       visibleRows.map(async (a) => {
@@ -42,12 +42,9 @@ export const listForDocument = query({
 export const addAnnotation = mutation({
   args: {
     documentId: v.id("documents"),
-    kind: v.union(v.literal("highlight"), v.literal("comment")),
-    color: v.optional(v.string()),
+    kind: v.literal("comment"),
     page: v.number(),
     quote: v.optional(v.string()),
-    anchorStart: v.optional(v.number()),
-    anchorEnd: v.optional(v.number()),
     isShared: v.optional(v.boolean()),
     note: v.optional(v.string()),
   },
@@ -65,38 +62,16 @@ export const addAnnotation = mutation({
 
     const quote = (args.quote ?? "").trim().slice(0, MAX_QUOTE);
     const note = (args.note ?? "").trim().slice(0, MAX_NOTE);
-    if (args.kind === "highlight" && !quote) {
-      throw new Error("Select some text to highlight first");
-    }
     if (args.kind === "comment" && !note) {
       throw new Error("Write a note before adding a comment");
     }
-    if (args.kind === "highlight" && args.color) {
-      if (!/^#[0-9a-fA-F]{6}$/.test(args.color)) {
-        throw new Error("Invalid highlight color");
-      }
-    }
-    if (args.anchorStart !== undefined || args.anchorEnd !== undefined) {
-      if (
-        !Number.isInteger(args.anchorStart) ||
-        !Number.isInteger(args.anchorEnd) ||
-        args.anchorStart! < 0 ||
-        args.anchorEnd! <= args.anchorStart!
-      ) {
-        throw new Error("Invalid text highlight anchor");
-      }
-    }
-
     const now = Date.now();
     const id = await ctx.db.insert("annotations", {
       documentId: args.documentId,
       userId: me._id,
-      kind: args.kind,
-      color: args.kind === "highlight" ? args.color ?? "#fde047" : undefined,
+      kind: "comment",
       page: args.page,
-      quote: args.kind === "highlight" ? quote : undefined,
-      anchorStart: args.kind === "highlight" ? args.anchorStart : undefined,
-      anchorEnd: args.kind === "highlight" ? args.anchorEnd : undefined,
+      quote: quote || undefined,
       isShared: args.isShared === true,
       note: note || undefined,
       createdAt: now,
@@ -110,7 +85,6 @@ export const updateAnnotation = mutation({
   args: {
     id: v.id("annotations"),
     note: v.optional(v.string()),
-    color: v.optional(v.string()),
     isShared: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -125,10 +99,6 @@ export const updateAnnotation = mutation({
     const patch: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.note !== undefined) {
       patch.note = args.note.trim().slice(0, MAX_NOTE) || undefined;
-    }
-    if (args.color !== undefined && ann.kind === "highlight") {
-      if (!/^#[0-9a-fA-F]{6}$/.test(args.color)) throw new Error("Invalid color");
-      patch.color = args.color;
     }
     if (args.isShared !== undefined) patch.isShared = args.isShared;
     await ctx.db.patch(args.id, patch);
