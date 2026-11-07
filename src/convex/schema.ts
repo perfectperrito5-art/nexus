@@ -182,9 +182,9 @@ const schema = defineSchema(
       .index("by_user", ["userId"])
       .index("by_document", ["documentId"]),
 
-    // In-app study notes: highlights + comments anchored to a document
-    // (page 0 for text files, 1-based PDF page numbers). Rendered inline in
-    // the Nexus reader — no downloads, notes live with the study session.
+    // In-app study notes anchored to a document
+    // (page 0 for text files, 1-based PDF page numbers). Legacy highlight
+    // fields remain optional so existing records stay schema-compatible.
     annotations: defineTable({
       documentId: v.id("documents"),
       userId: v.id("users"),

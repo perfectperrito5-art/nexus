@@ -10,8 +10,7 @@ const EMPTY: StudyAnnotation[] = [];
 
 export function useAnnotations(documentId: string) {
   const online = useOnline();
-  // Snapshot-backed: while offline the member still sees the notes and
-  // highlights they last had synced on this device.
+  // Snapshot-backed: while offline the member still sees notes last synced on this device.
   const annotations = usePersistentQuery(
     api.annotations.listForDocument,
     { documentId: documentId as never },
@@ -20,22 +19,6 @@ export function useAnnotations(documentId: string) {
   const add = useMutation(api.annotations.addAnnotation);
   const update = useMutation(api.annotations.updateAnnotation);
   const remove = useMutation(api.annotations.deleteAnnotation);
-
-  const addHighlight = useCallback(
-    async (args: { page: number; quote: string; color: string; anchorStart?: number; anchorEnd?: number }) => {
-      if (!online) return; // needs a connection — silently skip while offline
-      return await add({
-        documentId: documentId as never,
-        kind: "highlight",
-        page: args.page,
-        quote: args.quote,
-        color: args.color,
-        anchorStart: args.anchorStart,
-        anchorEnd: args.anchorEnd,
-      });
-    },
-    [add, documentId, online],
-  );
 
   const addComment = useCallback(
     async (args: { page: number; note: string; quote?: string }) => {
@@ -71,7 +54,7 @@ export function useAnnotations(documentId: string) {
   // Apply the visibility filter locally too, so stale offline snapshots cannot
   // reveal other members' old private records.
   const visibleAnnotations = useMemo(
-    () => ((annotations ?? EMPTY) as StudyAnnotation[]).filter((a) => a.mine || a.isShared === true),
+    () => ((annotations ?? EMPTY) as StudyAnnotation[]).filter((a) => a.kind === "comment" && (a.mine || a.isShared === true)),
     [annotations],
   );
 
@@ -81,7 +64,6 @@ export function useAnnotations(documentId: string) {
     // the reader isn't stuck behind a spinner (they sync again when online).
     loaded: annotations !== undefined || !online,
     online,
-    addHighlight,
     addComment,
     updateAnnotation: update,
     setAnnotationSharing,

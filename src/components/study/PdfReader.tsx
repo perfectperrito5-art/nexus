@@ -1,4 +1,3 @@
-import { softBg, getTextOffset, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
 import { useReaderGestures } from "./use-reader-gestures";
@@ -18,7 +17,7 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
 import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 import { ArrowClockwise } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -37,8 +36,6 @@ interface PenStroke {
 }
 
 type PageStrokes = Record<string, PenStroke[]>;
-
-type PageHighlight = StudyAnnotation & { quote: string; anchorStart?: number; anchorEnd?: number };
 
 const DRAW_STORE_PREFIX = "nexus:drawings:v1:";
 const PEN_COLORS = [
@@ -77,7 +74,7 @@ interface PdfReaderProps {
 }
 
 export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: PdfReaderProps) {
-  const { annotations, online, addHighlight, addComment } = useAnnotations(documentId);
+  const { online, addComment } = useAnnotations(documentId);
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(true);
@@ -119,7 +116,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const drawModeRef = useRef(drawMode);
   const penColorRef = useRef(penColor);
   const onlineRef = useRef(online);
-  const [sel, setSel] = useState<{ quote: string; x: number; y: number; anchorStart: number; anchorEnd: number } | null>(null);
+  const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
 
   // Keep the render-safe mirrors of external inputs (blob / page) in step.
   // These are guarded render-phase adjustments — the React-recommended
@@ -194,18 +191,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       alive = false;
     };
   }, [blob, onPageChange]);
-
-  // Highlights for the currently visible page. `annotations` is a stable
-  // reference, so this memo only changes when the page or the data really
-  // changes — that keeps state tweaks (typing a page number, zoom %) from
-  // re-rendering the whole PDF page on every keystroke.
-  const pageHighlights = useMemo<PageHighlight[]>(
-    () =>
-      annotations.filter(
-        (a): a is PageHighlight => a.kind === "highlight" && !!a.quote && a.page === page,
-      ),
-    [annotations, page],
-  );
 
   /** Paint saved + in-progress pen strokes onto the overlay canvas. */
   const redrawOverlay = useCallback(() => {
@@ -288,34 +273,10 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         if (cancelled || buildSeq.current !== seq) return;
         pageWrap.appendChild(canvas);
 
-        // Text layer (built by hand so we can embed highlight marks).
+        // Selectable text layer for passage-based study notes.
         const textContent = await pdfPage.getTextContent();
         if (cancelled || buildSeq.current !== seq) return;
         const items = (textContent.items ?? []) as TextItemLike[];
-
-        // Offsets of each span within the concatenated page text.
-        const starts: number[] = [];
-        let full = "";
-        for (const item of items) {
-          starts.push(full.length);
-          full += item.str;
-        }
-
-        // Highlight ranges for this page.
-        const ranges: { start: number; end: number; color: string; id: string }[] = [];
-        // The page text can contain many items. Lowercase it once rather than
-        // allocating a full duplicate string for every saved annotation.
-        const lower = full.toLowerCase();
-        for (const h of pageHighlights) {
-          if (Number.isInteger(h.anchorStart) && Number.isInteger(h.anchorEnd) && h.anchorStart! >= 0 && h.anchorEnd! > h.anchorStart! && h.anchorEnd! <= full.length) {
-            ranges.push({ start: h.anchorStart!, end: h.anchorEnd!, color: h.color ?? "#fde047", id: h._id }); continue;
-          }
-          const quote = h.quote.trim(), q = quote.toLowerCase();
-          if (!q) continue;
-          const idx = lower.indexOf(q);
-          if (idx !== -1) ranges.push({ start: idx, end: idx + quote.length, color: h.color ?? "#fde047", id: h._id });
-        }
-        ranges.sort((a, b) => a.start - b.start || b.end - a.end);
 
         const layer = document.createElement("div");
         layer.className = "nexus-pdf-textlayer";
@@ -336,19 +297,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
         const vt = viewport.transform as [number, number, number, number, number, number];
 
-        let rangeCursor = 0;
-        items.forEach((item, i) => {
-          const itemStart = starts[i];
-          const itemEnd = itemStart + item.str.length;
-          // Ranges and text items are both ordered. Sweep through highlights
-          // instead of filtering the full range list for every text span.
-          while (rangeCursor < ranges.length && ranges[rangeCursor].end <= itemStart) {
-            rangeCursor += 1;
-          }
-          const intersecting: typeof ranges = [];
-          for (let r = rangeCursor; r < ranges.length && ranges[r].start < itemEnd; r += 1) {
-            if (ranges[r].end > itemStart) intersecting.push(ranges[r]);
-          }
+        items.forEach((item) => {
           const t = transform(...vt)(...(item.transform as [number, number, number, number, number, number]));
           const fontHeight = Math.hypot(t.c, t.d);
           const scaleX = Math.hypot(t.a, t.b);
@@ -361,24 +310,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           span.style.transform = `scaleX(${scaleX / fontHeight})`;
           span.style.transformOrigin = "0% 0%";
 
-          if (intersecting.length === 0) {
-            span.textContent = item.str;
-          } else {
-            let pos = 0;
-            for (const r of intersecting) {
-              const s = Math.max(r.start, itemStart) - itemStart;
-              const e = Math.min(r.end, itemEnd) - itemStart;
-              if (s > pos) span.appendChild(document.createTextNode(item.str.slice(pos, s)));
-              const mark = document.createElement("mark");
-              mark.className = "nexus-mark";
-              mark.dataset.annotation = r.id;
-              mark.style.background = softBg(r.color);
-              mark.textContent = item.str.slice(Math.max(s, pos), e);
-              span.appendChild(mark);
-              pos = Math.max(pos, e);
-            }
-            if (pos < item.str.length) span.appendChild(document.createTextNode(item.str.slice(pos)));
-          }
+          span.textContent = item.str;
           layer.appendChild(span);
         });
 
@@ -483,10 +415,8 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         // The render task may already have completed.
       }
     };
-    // pageHighlights is memoised — it only changes when highlights or the
-    // page really change, so this effect doesn't re-run on every re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, page, zoom, rotation, pageHighlights, documentId, redrawOverlay, onPageChange]);
+  }, [pdf, page, zoom, rotation, documentId, redrawOverlay, onPageChange]);
 
   useEffect(() => {
     pageRef.current = page;
@@ -523,13 +453,8 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     const anchor = selection.anchorNode as Node | null, focus = selection.focusNode as Node | null;
     if (!host.contains(anchor) && !host.contains(focus)) { setSel(null); return; }
     const range = selection.getRangeAt(0), rect = range.getBoundingClientRect();
-    const textLayer = host.querySelector<HTMLElement>(".nexus-pdf-textlayer");
-    const rawStart = textLayer ? getTextOffset(textLayer, range.startContainer, range.startOffset) : null;
-    const rawEnd = textLayer ? getTextOffset(textLayer, range.endContainer, range.endOffset) : null;
-    const leadingTrim = selectedText.length - selectedText.trimStart().length;
-    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) { setSel(null); return; }
-    const anchorStart = rawStart + leadingTrim, anchorEnd = anchorStart + quote.length;
-    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top, anchorStart, anchorEnd });
+    if (rect.width === 0 && rect.height === 0) { setSel(null); return; }
+    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top });
   }, []);
 
   useEffect(() => {
@@ -882,9 +807,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           x={sel.x}
           y={sel.y}
           quote={sel.quote}
-          onHighlight={async (color) => {
-            await addHighlight({ page, quote: sel.quote, color, anchorStart: sel.anchorStart, anchorEnd: sel.anchorEnd });
-          }}
           onComment={async (note) => {
             await addComment({ page, note, quote: sel.quote });
           }}
