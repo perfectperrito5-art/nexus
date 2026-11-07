@@ -252,6 +252,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     // while preserving position for zoom-only re-renders.
     const wasPage = pageRef.current;
 
+    let renderTask: pdfjsLib.RenderTask | null = null;
     (async () => {
       setRendering(true);
       try {
@@ -282,7 +283,8 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("Canvas not supported");
         ctx.scale(dpr, dpr);
-        await pdfPage.render({ canvas: null, canvasContext: ctx, viewport }).promise;
+        renderTask = pdfPage.render({ canvas: null, canvasContext: ctx, viewport });
+        await renderTask.promise;
         if (cancelled || buildSeq.current !== seq) return;
         pageWrap.appendChild(canvas);
 
@@ -301,14 +303,17 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
         // Highlight ranges for this page.
         const ranges: { start: number; end: number; color: string; id: string }[] = [];
+        // The page text can contain many items. Lowercase it once rather than
+        // allocating a full duplicate string for every saved annotation.
+        const lower = full.toLowerCase();
         for (const h of pageHighlights) {
-          const q = h.quote.trim().toLowerCase();
+          const quote = h.quote.trim();
+          const q = quote.toLowerCase();
           if (!q) continue;
-          const lower = full.toLowerCase();
           let idx = lower.indexOf(q);
           let count = 0;
           while (idx !== -1 && count < 8) {
-            ranges.push({ start: idx, end: idx + h.quote.trim().length, color: h.color ?? "#fde047", id: h._id });
+            ranges.push({ start: idx, end: idx + quote.length, color: h.color ?? "#fde047", id: h._id });
             idx = lower.indexOf(q, idx + 1);
             count += 1;
           }
@@ -334,10 +339,19 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
         const vt = viewport.transform as [number, number, number, number, number, number];
 
+        let rangeCursor = 0;
         items.forEach((item, i) => {
           const itemStart = starts[i];
           const itemEnd = itemStart + item.str.length;
-          const intersecting = ranges.filter((r) => r.start < itemEnd && r.end > itemStart);
+          // Ranges and text items are both ordered. Sweep through highlights
+          // instead of filtering the full range list for every text span.
+          while (rangeCursor < ranges.length && ranges[rangeCursor].end <= itemStart) {
+            rangeCursor += 1;
+          }
+          const intersecting: typeof ranges = [];
+          for (let r = rangeCursor; r < ranges.length && ranges[r].start < itemEnd; r += 1) {
+            if (ranges[r].end > itemStart) intersecting.push(ranges[r]);
+          }
           const t = transform(...vt)(...(item.transform as [number, number, number, number, number, number]));
           const fontHeight = Math.hypot(t.c, t.d);
           const scaleX = Math.hypot(t.a, t.b);
@@ -364,7 +378,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
               mark.style.background = softBg(r.color);
               mark.textContent = item.str.slice(Math.max(s, pos), e);
               span.appendChild(mark);
-              pos = e;
+              pos = Math.max(pos, e);
             }
             if (pos < item.str.length) span.appendChild(document.createTextNode(item.str.slice(pos)));
           }
@@ -464,6 +478,13 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
     return () => {
       cancelled = true;
+      // Cancel obsolete PDF.js work when users rapidly change page/zoom.
+      // This prevents abandoned renders from continuing to consume CPU.
+      try {
+        renderTask?.cancel();
+      } catch {
+        // The render task may already have completed.
+      }
     };
     // pageHighlights is memoised — it only changes when highlights or the
     // page really change, so this effect doesn't re-run on every re-render.
