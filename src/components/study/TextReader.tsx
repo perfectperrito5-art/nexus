@@ -1,9 +1,8 @@
-import type { StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReaderGestures } from "./use-reader-gestures";
 import { clampZoom, useZoomState } from "./use-zoom";
 
