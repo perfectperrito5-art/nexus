@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { softBg, type StudyAnnotation } from "./annotations";
+import type { StudyAnnotation } from "./annotations";
 import { NotePencil } from "@phosphor-icons/react/dist/csr/NotePencil";
 import { ChatText } from "@phosphor-icons/react/dist/csr/ChatText";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
@@ -57,8 +57,8 @@ export function AnnotationsPanel({
         {annotations.length === 0 ? (
           <p className="px-2 py-6 text-center text-xs leading-5 text-muted-foreground">
             {offline
-              ? "You're offline : notes and highlights you saved on this device will appear here."
-              : "No notes yet. Select any text to highlight it, or add a note below."}
+              ? "You're offline : notes saved on this device will appear here."
+              : "No notes yet. Add a note below or select a passage while reading."}
           </p>
         ) : (
           annotations.map((a) => (
@@ -68,14 +68,7 @@ export function AnnotationsPanel({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  {a.kind === "highlight" ? (
-                    <span
-                      className="size-3 rounded-full border border-black/10"
-                      style={{ background: a.color ? softBg(a.color, 1) : "#fde047" }}
-                    />
-                  ) : (
-                    <ChatText className="size-3" />
-                  )}
+                  <ChatText className="size-3" />
                   <button
                     type="button"
                     disabled={!onJump}
