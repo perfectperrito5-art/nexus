@@ -30,6 +30,7 @@ export async function cacheDocUrls(urls: string[]): Promise<boolean> {
     // Explicit offline saves still cache the whole document, but bounded
     // concurrency avoids opening dozens of simultaneous requests for scans.
     const concurrency = 3;
+    let complete = true;
     for (let i = 0; i < urls.length; i += concurrency) {
       const batch = urls.slice(i, i + concurrency);
       await Promise.all(
@@ -37,10 +38,11 @@ export async function cacheDocUrls(urls: string[]): Promise<boolean> {
           if (await cache.match(url)) return;
           const res = await fetch(url);
           if (res.ok) await cache.put(url, res);
+          else complete = false;
         }),
       );
     }
-    return true;
+    return complete;
   } catch {
     return false;
   }
