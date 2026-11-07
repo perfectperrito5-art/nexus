@@ -682,7 +682,7 @@ function ReaderArea({
   const progressTimer = useRef<number | undefined>(undefined);
 
   const firstUrl = urls[0] ?? "";
-  const currentImageUrl = isImage ? urls[Math.min(Math.max(imgPage - 1, 0), Math.max(urls.length - 1, 0))] : firstUrl;
+  const currentImageUrl = isImage ? (urls[Math.min(Math.max(imgPage - 1, 0), Math.max(urls.length - 1, 0))] ?? "") : firstUrl;
   // Keep ImageReader mounted while an uncached page is loading; it owns the
   // page-level spinner and can reuse any already-fetched page blob.
   const firstAvailableImageUrl = isImage ? urls.find((url) => blobMap[url]) : undefined;
