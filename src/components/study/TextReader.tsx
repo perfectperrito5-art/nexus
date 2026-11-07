@@ -1,4 +1,4 @@
-import { renderHighlightedText, highlightRangesForText, type StudyAnnotation } from "./annotations";
+import { renderHighlightedText, highlightRangesForText, getTextOffset, type StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
@@ -17,7 +17,7 @@ interface TextReaderProps {
 export function TextReader({ documentId, blob }: TextReaderProps) {
   const { annotations, loaded, online, addHighlight, addComment } = useAnnotations(documentId);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
+  const [sel, setSel] = useState<{ quote: string; x: number; y: number; anchorStart: number; anchorEnd: number } | null>(null);
   const [text, setText] = useState<string | null>(null);
   const {
     zoom,
@@ -44,7 +44,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     () =>
       annotations
         .filter((a): a is StudyAnnotation & { quote: string } => a.kind === "highlight" && !!a.quote)
-        .map((a) => ({ id: a._id, color: a.color ?? "#fde047", quote: a.quote })),
+        .map((a) => ({ id: a._id, color: a.color ?? "#fde047", quote: a.quote, anchorStart: a.anchorStart, anchorEnd: a.anchorEnd })),
     [annotations],
   );
 
@@ -117,26 +117,18 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
       return;
     }
     const selection = window.getSelection();
-    const quote = selection?.toString().trim();
+    const selectedText = selection?.toString() ?? "";
+    const quote = selectedText.trim();
     const container = containerRef.current;
-    if (!container || !selection || !quote || quote.length < 2 || quote.length > 1200) {
-      setSel(null);
-      return;
-    }
-    if (
-      selection.anchorNode &&
-      !container.contains(selection.anchorNode) &&
-      !container.contains(selection.focusNode)
-    ) {
-      setSel(null);
-      return;
-    }
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) {
-      setSel(null);
-      return;
-    }
-    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top });
+    if (!container || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) { setSel(null); return; }
+    if (selection.anchorNode && !container.contains(selection.anchorNode) && !container.contains(selection.focusNode)) { setSel(null); return; }
+    const range = selection.getRangeAt(0), rect = range.getBoundingClientRect();
+    const rawStart = getTextOffset(container, range.startContainer, range.startOffset);
+    const rawEnd = getTextOffset(container, range.endContainer, range.endOffset);
+    const leadingTrim = selectedText.length - selectedText.trimStart().length;
+    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) { setSel(null); return; }
+    const anchorStart = rawStart + leadingTrim, anchorEnd = anchorStart + quote.length;
+    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top, anchorStart, anchorEnd });
   };
 
   return (
@@ -185,7 +177,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
           y={sel.y}
           quote={sel.quote}
           onHighlight={async (color) => {
-            await addHighlight({ page: 0, quote: sel.quote, color });
+            await addHighlight({ page: 0, quote: sel.quote, color, anchorStart: sel.anchorStart, anchorEnd: sel.anchorEnd });
           }}
           onComment={async (note) => {
             await addComment({ page: 0, note, quote: sel.quote });
