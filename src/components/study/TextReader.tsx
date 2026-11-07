@@ -44,13 +44,19 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     () =>
       annotations
         .filter((a): a is StudyAnnotation & { quote: string } => a.kind === "highlight" && !!a.quote)
-         .map((a) => ({ id: a._id, color: a.color ?? "#fde047", quote: a.quote, anchorStart: a.anchorStart, anchorEnd: a.anchorEnd })),
+        .map((a) => ({ id: a._id, color: a.color ?? "#fde047", quote: a.quote, anchorStart: a.anchorStart, anchorEnd: a.anchorEnd })),
     [annotations],
   );
 
   const ranges = useMemo(
     () => (text === null ? [] : highlightRangesForText(text, highlights)),
     [text, highlights],
+  );
+  // Rendering the complete highlighted text creates many React nodes. Keep
+  // those nodes stable across selection/toolbar/zoom state updates.
+  const renderedText = useMemo(
+    () => (text === null ? [] : renderHighlightedText(text, ranges)),
+    [text, ranges],
   );
 
   useEffect(() => {
@@ -111,32 +117,17 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
       return;
     }
     const selection = window.getSelection();
-    const container = containerRef.current;
     const selectedText = selection?.toString() ?? "";
     const quote = selectedText.trim();
-    if (!container || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) {
-      setSel(null);
-      return;
-    }
-    if (
-      selection.anchorNode &&
-      !container.contains(selection.anchorNode) &&
-      !container.contains(selection.focusNode)
-    ) {
-      setSel(null);
-      return;
-    }
-    const range = selection.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
+    const container = containerRef.current;
+    if (!container || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) { setSel(null); return; }
+    if (selection.anchorNode && !container.contains(selection.anchorNode) && !container.contains(selection.focusNode)) { setSel(null); return; }
+    const range = selection.getRangeAt(0), rect = range.getBoundingClientRect();
     const rawStart = getTextOffset(container, range.startContainer, range.startOffset);
     const rawEnd = getTextOffset(container, range.endContainer, range.endOffset);
     const leadingTrim = selectedText.length - selectedText.trimStart().length;
-    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) {
-      setSel(null);
-      return;
-    }
-    const anchorStart = rawStart + leadingTrim;
-    const anchorEnd = anchorStart + quote.length;
+    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) { setSel(null); return; }
+    const anchorStart = rawStart + leadingTrim, anchorEnd = anchorStart + quote.length;
     setSel({ quote, x: rect.left + rect.width / 2, y: rect.top, anchorStart, anchorEnd });
   };
 
@@ -176,7 +167,7 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
         }}
       >
         <div className="mx-auto max-w-[68ch]">
-          {renderHighlightedText(text, ranges)}
+          {renderedText}
         </div>
       </div>
 
