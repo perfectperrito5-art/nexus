@@ -1,4 +1,4 @@
-import { renderHighlightedText, highlightRangesForText, getTextOffset, type StudyAnnotation } from "./annotations";
+import type { StudyAnnotation } from "./annotations";
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
@@ -15,9 +15,9 @@ interface TextReaderProps {
 }
 
 export function TextReader({ documentId, blob }: TextReaderProps) {
-  const { annotations, loaded, online, addHighlight, addComment } = useAnnotations(documentId);
+  const { loaded, online, addComment } = useAnnotations(documentId);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [sel, setSel] = useState<{ quote: string; x: number; y: number; anchorStart: number; anchorEnd: number } | null>(null);
+  const [sel, setSel] = useState<{ quote: string; x: number; y: number } | null>(null);
   const [text, setText] = useState<string | null>(null);
   const {
     zoom,
@@ -40,24 +40,6 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     };
   }, [blob]);
 
-  const highlights = useMemo(
-    () =>
-      annotations
-        .filter((a): a is StudyAnnotation & { quote: string } => a.kind === "highlight" && !!a.quote)
-        .map((a) => ({ id: a._id, color: a.color ?? "#fde047", quote: a.quote, anchorStart: a.anchorStart, anchorEnd: a.anchorEnd })),
-    [annotations],
-  );
-
-  const ranges = useMemo(
-    () => (text === null ? [] : highlightRangesForText(text, highlights)),
-    [text, highlights],
-  );
-  // Rendering the complete highlighted text creates many React nodes. Keep
-  // those nodes stable across selection/toolbar/zoom state updates.
-  const renderedText = useMemo(
-    () => (text === null ? [] : renderHighlightedText(text, ranges)),
-    [text, ranges],
-  );
 
   useEffect(() => {
     const clear = () => setSel(null);
@@ -123,12 +105,8 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
     if (!container || !selection || !quote || quote.length < 2 || quote.length > 1200 || selection.rangeCount === 0) { setSel(null); return; }
     if (selection.anchorNode && !container.contains(selection.anchorNode) && !container.contains(selection.focusNode)) { setSel(null); return; }
     const range = selection.getRangeAt(0), rect = range.getBoundingClientRect();
-    const rawStart = getTextOffset(container, range.startContainer, range.startOffset);
-    const rawEnd = getTextOffset(container, range.endContainer, range.endOffset);
-    const leadingTrim = selectedText.length - selectedText.trimStart().length;
-    if (rect.width === 0 && rect.height === 0 || rawStart === null || rawEnd === null || rawEnd <= rawStart) { setSel(null); return; }
-    const anchorStart = rawStart + leadingTrim, anchorEnd = anchorStart + quote.length;
-    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top, anchorStart, anchorEnd });
+    if (rect.width === 0 && rect.height === 0) { setSel(null); return; }
+    setSel({ quote, x: rect.left + rect.width / 2, y: rect.top });
   };
 
   return (
@@ -161,13 +139,13 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
           // Zoom scales the type itself rather than applying a CSS transform, so
-          // the text reflows and stays selectable and highlightable at any size.
+          // the text reflows and stays selectable at any size.
           fontSize: `${Math.round(15 * zoom)}px`,
           transition: isEased ? "font-size .18s ease-out" : "none",
         }}
       >
         <div className="mx-auto max-w-[68ch]">
-          {renderedText}
+          {text}
         </div>
       </div>
 
@@ -176,9 +154,6 @@ export function TextReader({ documentId, blob }: TextReaderProps) {
           x={sel.x}
           y={sel.y}
           quote={sel.quote}
-          onHighlight={async (color) => {
-            await addHighlight({ page: 0, quote: sel.quote, color, anchorStart: sel.anchorStart, anchorEnd: sel.anchorEnd });
-          }}
           onComment={async (note) => {
             await addComment({ page: 0, note, quote: sel.quote });
           }}
