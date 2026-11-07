@@ -43,32 +43,41 @@ export function softBg(hex: string, alpha = 0.55) {
  * whitespace normalization — the selection text and the layer text are the
  * same bytes, so a plain case-insensitive scan is exact for inline quotes.
  */
+function findQuoteRangesInLowerText(
+  lowerText: string,
+  quote: string,
+  limit = 12,
+): { start: number; end: number }[] {
+  const q = quote.trim();
+  const needle = q.toLowerCase();
+  if (!needle) return [];
+  const ranges: { start: number; end: number }[] = [];
+  let idx = lowerText.indexOf(needle);
+  while (idx !== -1 && ranges.length < limit) {
+    ranges.push({ start: idx, end: idx + q.length });
+    idx = lowerText.indexOf(needle, idx + 1);
+  }
+  return ranges;
+}
+
 export function findQuoteRanges(
   fullText: string,
   quote: string,
   limit = 12,
 ): { start: number; end: number }[] {
-  const q = quote.trim();
-  if (!q) return [];
-  const lower = fullText.toLowerCase();
-  const needle = q.toLowerCase();
-  const ranges: { start: number; end: number }[] = [];
-  let idx = lower.indexOf(needle);
-  while (idx !== -1 && ranges.length < limit) {
-    ranges.push({ start: idx, end: idx + q.length });
-    idx = lower.indexOf(needle, idx + 1);
-  }
-  return ranges;
+  return findQuoteRangesInLowerText(fullText.toLowerCase(), quote, limit);
 }
 
-/** All highlight ranges for a piece of plain text, merged across annotations. */
+/** All highlight ranges for a piece of plain text, merged across annotations.
+ * Lowercase the document only once rather than once for every annotation. */
 export function highlightRangesForText(
   text: string,
   highlights: { id: string; color: string; quote: string }[],
 ): HighlightRange[] {
   const out: HighlightRange[] = [];
+  const lowerText = text.toLowerCase();
   for (const h of highlights) {
-    for (const r of findQuoteRanges(text, h.quote)) {
+    for (const r of findQuoteRangesInLowerText(lowerText, h.quote)) {
       out.push({ ...r, color: h.color, id: h.id });
     }
   }

@@ -27,13 +27,22 @@ export async function cacheDocUrls(urls: string[]): Promise<boolean> {
   if (!cacheAvailable() || urls.length === 0) return false;
   try {
     const cache = await caches.open(DOC_CACHE);
-    await Promise.all(
-      urls.map(async (url) => {
-        const res = await fetch(url);
-        if (res.ok) await cache.put(url, res);
-      }),
-    );
-    return true;
+    // Explicit offline saves still cache the whole document, but bounded
+    // concurrency avoids opening dozens of simultaneous requests for scans.
+    const concurrency = 3;
+    let complete = true;
+    for (let i = 0; i < urls.length; i += concurrency) {
+      const batch = urls.slice(i, i + concurrency);
+      await Promise.all(
+        batch.map(async (url) => {
+          if (await cache.match(url)) return;
+          const res = await fetch(url);
+          if (res.ok) await cache.put(url, res);
+          else complete = false;
+        }),
+      );
+    }
+    return complete;
   } catch {
     return false;
   }
@@ -154,26 +163,73 @@ function storage() {
   }
 }
 
-/** Persist a snapshot of live query data (best-effort, size-capped). */
-export function saveDataSnapshot(key: string, value: unknown): void {
+// Reuse serialization when Convex returns the same object instance, and avoid
+// synchronous localStorage writes when a snapshot's contents have not changed.
+const snapshotJsonByObject = new WeakMap<object, string>();
+const snapshotJsonByKey = new Map<string, string>();
+// Cache parsed snapshots in memory so offline React renders do not repeatedly
+// parse the same localStorage payload on the main thread.
+const snapshotValueByKey = new Map<string, unknown>();
+
+/** Persist a snapshot of live query data (best-effort, size-capped).
+ * Returns true only when the stored snapshot changed. */
+export function saveDataSnapshot(key: string, value: unknown): boolean {
   const s = storage();
-  if (!s) return;
+  if (!s) return false;
   try {
-    const raw = JSON.stringify(value);
-    if (raw.length > 800_000) return; // keep snapshots tiny; skip huge payloads
-    s.setItem(SNAP_PREFIX + key, raw);
+    let raw: string;
+    if (value !== null && typeof value === "object") {
+      raw = snapshotJsonByObject.get(value as object) ?? "";
+      if (!raw) {
+        const serialized = JSON.stringify(value);
+        if (serialized === undefined) return false;
+        raw = serialized;
+        snapshotJsonByObject.set(value as object, raw);
+      }
+    } else {
+      const serialized = JSON.stringify(value);
+      if (serialized === undefined) return false;
+      raw = serialized;
+    }
+    if (raw.length > 800_000) return false; // keep snapshots tiny; skip huge payloads
+
+    const known = snapshotJsonByKey.get(key);
+    if (known === raw) {
+      snapshotValueByKey.set(key, value);
+      return false;
+    }
+    const storageKey = SNAP_PREFIX + key;
+    const existing = s.getItem(storageKey);
+    if (existing === raw) {
+      snapshotJsonByKey.set(key, raw);
+      snapshotValueByKey.set(key, value);
+      return false;
+    }
+
+    s.setItem(storageKey, raw);
+    snapshotJsonByKey.set(key, raw);
+    snapshotValueByKey.set(key, value);
+    return true;
   } catch {
     // storage full/unavailable — snapshots are best-effort
+    return false;
   }
 }
 
 /** Read a previously saved snapshot, or null when absent. */
 export function getDataSnapshot<T>(key: string): T | null {
+  if (snapshotValueByKey.has(key)) {
+    return snapshotValueByKey.get(key) as T;
+  }
   const s = storage();
   if (!s) return null;
   try {
     const raw = s.getItem(SNAP_PREFIX + key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    if (!raw) return null;
+    const value = JSON.parse(raw) as T;
+    snapshotValueByKey.set(key, value);
+    snapshotJsonByKey.set(key, raw);
+    return value;
   } catch {
     return null;
   }
@@ -189,7 +245,12 @@ export function clearDataSnapshots(keyPrefix = ""): void {
       const k = s.key(i);
       if (k && k.startsWith(SNAP_PREFIX + keyPrefix)) doomed.push(k);
     }
-    doomed.forEach((k) => s.removeItem(k));
+    doomed.forEach((k) => {
+      s.removeItem(k);
+      const logicalKey = k.slice(SNAP_PREFIX.length);
+      snapshotJsonByKey.delete(logicalKey);
+      snapshotValueByKey.delete(logicalKey);
+    });
   } catch {
     // ignore
   }
@@ -218,7 +279,12 @@ export function pruneDataSnapshots(
       .filter((k) => k !== keepKey)
       .sort() // oldest first by lexical key suffix is arbitrary, but stable
       .slice(0, Math.max(all.length - maxTotal, 0));
-    doomed.forEach((k) => s.removeItem(k));
+    doomed.forEach((k) => {
+      s.removeItem(k);
+      const logicalKey = k.slice(SNAP_PREFIX.length);
+      snapshotJsonByKey.delete(logicalKey);
+      snapshotValueByKey.delete(logicalKey);
+    });
   } catch {
     // ignore
   }
