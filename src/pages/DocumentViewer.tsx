@@ -139,6 +139,7 @@ export default function DocumentViewer() {
   // Image/photo documents fetch the selected page first, then one page ahead.
   // PDFs and other single-file readers continue to load their single blob.
   const [requestedImagePage, setRequestedImagePage] = useState(initialPage);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const didRecord = useRef<string | null>(null);
   const conversionRequested = useRef<string | null>(null);
@@ -271,9 +272,11 @@ export default function DocumentViewer() {
 
       if (blobMap[requestedUrl]) {
         setBlobLoading(false);
+        setFailedImageUrl(null);
         prefetchNext();
         return;
       }
+      setFailedImageUrl(null);
       // Only show the full reader skeleton before the first page is available.
       // Once the image reader is mounted, it can display its own per-page loader.
       if (!isImageDocument || Object.keys(blobMap).length === 0) setBlobLoading(true);
@@ -293,21 +296,28 @@ export default function DocumentViewer() {
             setPresentationRenderFailed(true);
             reportReaderIssue(err instanceof Error ? `Could not load generated presentation PDF: ${err.message}` : "Could not load generated presentation PDF");
           }
-          if (!isImageDocument) {
-            if (!online) {
-              toast.error("This file isn't saved for offline", {
-                description:
-                  "Open it once while online and tap “Save offline” to read it when offline.",
-              });
-            } else {
-              toast.error("Could not load the document", {
-                description: "Check your connection and try again.",
-              });
-            }
+          if (isImageDocument) {
+            setFailedImageUrl(requestedUrl);
+            toast.error("Could not load this page", {
+              description: online
+                ? "Check your connection and try the page again."
+                : "This page may not be saved for offline reading.",
+            });
+          } else if (!online) {
+            toast.error("This file isn't saved for offline", {
+              description:
+                "Open it once while online and tap “Save offline” to read it when offline.",
+            });
+          } else {
+            toast.error("Could not load the document", {
+              description: "Check your connection and try again.",
+            });
           }
         }
       } finally {
-        if (alive && !isImageDocument) setBlobLoading(false);
+        if (alive && (!isImageDocument || Object.keys(blobMap).length === 0)) {
+          setBlobLoading(false);
+        }
       }
     };
     void load();
@@ -578,6 +588,7 @@ export default function DocumentViewer() {
           blobMap={blobMap}
           loading={blobLoading}
           onImagePageRequest={setRequestedImagePage}
+          failedImageUrl={failedImageUrl}
           online={online}
           onPresentationRenderError={(detail) => {
             setPresentationRenderFailed(true);
@@ -637,6 +648,7 @@ function ReaderArea({
   blobMap,
   loading,
   onImagePageRequest,
+  failedImageUrl,
   online,
   onPresentationRenderError,
   initialPage = 1,
@@ -648,6 +660,7 @@ function ReaderArea({
   blobMap: Record<string, Blob>;
   loading: boolean;
   onImagePageRequest: (page: number) => void;
+  failedImageUrl: string | null;
   online: boolean;
   onPresentationRenderError?: (detail: string) => void;
   initialPage?: number;
@@ -724,6 +737,7 @@ function ReaderArea({
           documentId={documentId}
           pages={urls.map((u) => ({ url: u, blob: blobMap[u] ?? null }))}
           page={imgPage}
+          pageLoadFailed={failedImageUrl === currentImageUrl}
           onPageChange={(nextPage) => {
             setImgPage(nextPage);
             onImagePageRequest(nextPage);
