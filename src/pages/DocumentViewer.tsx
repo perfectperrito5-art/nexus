@@ -242,9 +242,26 @@ export default function DocumentViewer() {
     }
     let alive = true;
     const load = async () => {
-      // Keep the first-page skeleton behavior, but don't blank the reader when
-      // flipping to a page whose bytes have not arrived yet.
-      if (!blobMap[requestedUrl]) setBlobLoading(!isImageDocument);
+      const prefetchNext = () => {
+        if (!isImageDocument) return;
+        const nextUrl = docUrls[requestedIndex + 1];
+        if (nextUrl && !blobMap[nextUrl]) {
+          void fetchDocBlob(nextUrl).then((nextBlob) => {
+            if (alive) setBlobMap((current) => current[nextUrl] ? current : { ...current, [nextUrl]: nextBlob });
+          }).catch(() => {
+            // Prefetch is best-effort; the page will retry when selected.
+          });
+        }
+      };
+
+      if (blobMap[requestedUrl]) {
+        setBlobLoading(false);
+        prefetchNext();
+        return;
+      }
+      // Only show the full reader skeleton before the first page is available.
+      // Once the image reader is mounted, it can display its own per-page loader.
+      if (!isImageDocument || Object.keys(blobMap).length === 0) setBlobLoading(true);
       try {
         const blob = await fetchDocBlob(requestedUrl);
         if (!alive) return;
@@ -253,16 +270,7 @@ export default function DocumentViewer() {
 
         // A single adjacent-page prefetch smooths forward navigation without
         // the network/memory spike of fetching the entire photo document.
-        if (isImageDocument) {
-          const nextUrl = docUrls[requestedIndex + 1];
-          if (nextUrl && !blobMap[nextUrl]) {
-            void fetchDocBlob(nextUrl).then((nextBlob) => {
-              if (alive) setBlobMap((current) => current[nextUrl] ? current : { ...current, [nextUrl]: nextBlob });
-            }).catch(() => {
-              // Prefetch is best-effort; the page will retry when selected.
-            });
-          }
-        }
+        prefetchNext();
       } catch (err) {
         if (alive) {
           console.error(err);
@@ -647,7 +655,11 @@ function ReaderArea({
 
   const firstUrl = urls[0] ?? "";
   const currentImageUrl = isImage ? urls[Math.min(Math.max(imgPage - 1, 0), Math.max(urls.length - 1, 0))] : firstUrl;
-  const firstBlob = blobMap[isImage ? currentImageUrl : firstUrl] ?? null;
+  // Keep ImageReader mounted while an uncached page is loading; it owns the
+  // page-level spinner and can reuse any already-fetched page blob.
+  const firstAvailableImageUrl = isImage ? urls.find((url) => blobMap[url]) : undefined;
+  const firstBlob = blobMap[isImage ? currentImageUrl : firstUrl] ??
+    (isImage && firstAvailableImageUrl ? blobMap[firstAvailableImageUrl] : null) ?? null;
 
   // Remember where the member stopped, so House can offer “Continue reading”.
   useEffect(() => {
