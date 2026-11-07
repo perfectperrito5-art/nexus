@@ -252,7 +252,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     // while preserving position for zoom-only re-renders.
     const wasPage = pageRef.current;
 
-    let renderTask: pdfjsLib.RenderTask | null = null;
+    let renderTask: { promise: Promise<void>; cancel: () => void } | null = null;
     (async () => {
       setRendering(true);
       try {
