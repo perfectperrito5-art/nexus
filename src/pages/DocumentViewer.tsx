@@ -59,22 +59,37 @@ const PREVIEWABLE = new Set([
 ]);
 
 const DOC_CACHE = "nexus-docs-v1";
+const pendingDocBlobRequests = new Map<string, Promise<Blob>>();
 
 /** Fetch one page cache-first. The viewer deliberately calls this per-page
- * so a multi-photo document does not download every image before opening. */
-async function fetchDocBlob(url: string): Promise<Blob> {
-  if (typeof caches !== "undefined") {
-    try {
-      const cache = await caches.open(DOC_CACHE);
-      const cached = await cache.match(url);
-      if (cached) return await cached.blob();
-    } catch {
-      // fall through to the network
+ * so a multi-photo document does not download every image before opening.
+ * Concurrent current-page/prefetch requests for the same URL are coalesced. */
+function fetchDocBlob(url: string): Promise<Blob> {
+  const pending = pendingDocBlobRequests.get(url);
+  if (pending) return pending;
+
+  const request = (async () => {
+    if (typeof caches !== "undefined") {
+      try {
+        const cache = await caches.open(DOC_CACHE);
+        const cached = await cache.match(url);
+        if (cached) return await cached.blob();
+      } catch {
+        // fall through to the network
+      }
     }
-  }
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Could not load the document");
-  return await res.blob();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Could not load the document");
+    return await res.blob();
+  })();
+
+  pendingDocBlobRequests.set(url, request);
+  void request.finally(() => {
+    if (pendingDocBlobRequests.get(url) === request) pendingDocBlobRequests.delete(url);
+  }).catch(() => {
+    // The original caller handles the fetch failure.
+  });
+  return request;
 }
 
 export default function DocumentViewer() {
