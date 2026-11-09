@@ -553,7 +553,7 @@ export default function Upload() {
                 Uploads are checked by admins before they go live.
               </span>
               {draft.uploading && uploadProgress && (
-                <div className="min-w-0 flex-1 sm:col-span-2" aria-live="polite">
+                <div className="min-w-0 basis-full" aria-live="polite">
                   <div className="mb-1 flex justify-between gap-3 text-xs text-muted-foreground">
                     <span className="truncate">
                       {uploadProgress.stage === "optimizing" ? "Preparing" : "Uploading"}: {uploadProgress.currentName}
