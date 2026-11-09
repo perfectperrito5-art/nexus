@@ -108,6 +108,17 @@ const schema = defineSchema(
       .index("by_approved", ["isApproved"])
       .index("by_lastActive", ["lastActiveAt"]),
 
+    // Temporary ownership records for uploaded files not yet attached to a document.
+    // These let Nexus safely remove partial uploads without exposing arbitrary storage deletion.
+    stagedUploads: defineTable({
+      storageId: v.id("_storage"),
+      userId: v.id("users"),
+      createdAt: v.number(),
+    })
+      .index("by_storage", ["storageId"])
+      .index("by_user", ["userId"])
+      .index("by_created", ["createdAt"]),
+
     // Academic files uploaded by members (past papers, reference books, lecture notes)
     documents: defineTable({
       title: v.string(),
