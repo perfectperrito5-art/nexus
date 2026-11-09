@@ -14,7 +14,10 @@ import {
   notifyUser,
 } from "./helpers";
 
-const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30 MB
+const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_COUNT = 20;
+const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
 const isPowerPointType = (fileType: string) =>
   fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
   fileType === "application/vnd.ms-powerpoint";
@@ -85,6 +88,44 @@ export const generateUploadUrl = mutation({
   },
 });
 
+/** Register an uploaded blob as belonging to this user's in-progress upload. */
+export const registerStagedUpload = mutation({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, { storageId }) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) throw new Error("Not signed in");
+    const metadata = await ctx.db.system.get("_storage", storageId);
+    if (!metadata || metadata.size <= 0) throw new Error("Uploaded file is missing or empty");
+    if (metadata.size > MAX_DOCUMENT_SIZE) throw new Error("Uploaded file exceeds 40 MB");
+    if (metadata.contentType && !ALLOWED_TYPES.includes(metadata.contentType)) throw new Error("Unsupported uploaded file type");
+    if (metadata.contentType?.startsWith("image/") && metadata.size > MAX_IMAGE_SIZE) throw new Error("Each image must be 10 MB or smaller");
+    const existing = await ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
+    if (existing) {
+      if (existing.userId !== user._id) throw new Error("This upload belongs to another user");
+      return existing._id;
+    }
+    return await ctx.db.insert("stagedUploads", { storageId, userId: user._id, createdAt: Date.now() });
+  },
+});
+
+/** Delete only this user's staged files; published document files are not eligible. */
+export const cleanupStagedUploads = mutation({
+  args: { storageIds: v.array(v.id("_storage")) },
+  handler: async (ctx, { storageIds }) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) throw new Error("Not signed in");
+    for (const storageId of storageIds.slice(0, MAX_IMAGE_COUNT)) {
+      const staged = await ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
+      if (!staged || staged.userId !== user._id) continue;
+      try {
+        await ctx.storage.delete(storageId);
+        await ctx.db.delete(staged._id);
+      } catch {
+        // Retain the staging record if storage deletion fails, for later cleanup.
+      }
+    }
+  },
+});
 /**
  * Creates a document row for a file the member already uploaded to Convex
  * storage. Status depends on the admin's auto-approve setting.
@@ -111,14 +152,39 @@ export const createDocument = mutation({
     const title = args.title.trim();
     if (title.length < 3) throw new Error("Title must be at least 3 characters");
     if (args.fileSize <= 0) throw new Error("File looks empty");
-    if (args.fileSize > MAX_FILE_SIZE) throw new Error("File exceeds the 30 MB limit");
     if (!ALLOWED_TYPES.includes(args.fileType)) {
       throw new Error("Only PDF, Word, PowerPoint, text and photo files are allowed");
     }
     const extraIds = args.storageIds ?? [];
-    if (extraIds.length > 20) {
-      throw new Error("A photo document can have at most 20 pages");
+    const allStorageIds = [args.storageId, ...extraIds];
+    if (new Set(allStorageIds).size !== allStorageIds.length) throw new Error("The upload contains duplicate file pages");
+    const isImageDocument = args.fileType.startsWith("image/");
+    if (isImageDocument && allStorageIds.length > MAX_IMAGE_COUNT) throw new Error("A past paper can contain at most 20 images");
+    if (!isImageDocument && allStorageIds.length !== 1) throw new Error("Only image documents can contain multiple pages");
+
+    // Verify actual Convex storage metadata, not client-declared sizes.
+    const stagedRows: Array<{ _id: Id<"stagedUploads"> }> = [];
+    let actualTotalBytes = 0;
+    for (const storageId of allStorageIds) {
+      const metadata = await ctx.db.system.get("_storage", storageId);
+      if (!metadata) throw new Error("An uploaded file is missing from storage");
+      if (metadata.size <= 0) throw new Error("An uploaded file is empty");
+      const staged = await ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
+      if (!staged || staged.userId !== user._id) throw new Error("An uploaded file is not owned by this upload session");
+      stagedRows.push(staged);
+      actualTotalBytes += metadata.size;
+      if (isImageDocument) {
+        if (metadata.size > MAX_IMAGE_SIZE) throw new Error("Each image must be 10 MB or smaller");
+        if (metadata.contentType && !metadata.contentType.startsWith("image/")) throw new Error("Every page in a photo document must be an image");
+        if (metadata.contentType && !ALLOWED_TYPES.includes(metadata.contentType)) throw new Error("One of the image formats is not supported");
+      } else {
+        if (metadata.size > MAX_DOCUMENT_SIZE) throw new Error("Documents must be 40 MB or smaller");
+        if (metadata.contentType && metadata.contentType !== args.fileType) throw new Error("The uploaded file type does not match its document type");
+      }
     }
+    const totalLimit = isImageDocument ? MAX_IMAGE_BATCH_SIZE : MAX_DOCUMENT_SIZE;
+    if (actualTotalBytes > totalLimit) throw new Error(isImageDocument ? "The combined image selection must be 100 MB or smaller" : "Documents must be 40 MB or smaller");
+    if (args.fileSize !== actualTotalBytes) throw new Error("The submitted file size does not match the stored files");
 
     // A file can serve several programmes — collect every course it's tagged
     // for; the first one is the primary (used as the card's main course).
@@ -162,6 +228,9 @@ export const createDocument = mutation({
         ? { presentationConversionStatus: "queued" as const, presentationConversionUpdatedAt: Date.now() }
         : {}),
     });
+
+    // The document now owns the uploaded blobs; remove temporary staging rows.
+    await Promise.all(stagedRows.map((row) => ctx.db.delete(row._id)));
 
     if (status === "approved" && (args.fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || args.fileType === "application/vnd.ms-powerpoint")) {
       await ctx.scheduler.runAfter(0, internal.presentationConversion.convertPresentation, { documentId: id });
