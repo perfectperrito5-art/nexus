@@ -41,7 +41,10 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-const MAX_SIZE = 30 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_COUNT = 20;
+const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
 const ALLOWED = new Set([
   "application/pdf",
   "application/msword",
@@ -99,10 +102,44 @@ interface PickFile {
 
 const MAX_COURSES = 6;
 
+function uploadBlob(
+  url: string,
+  blob: Blob,
+  type: string,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Content-Type", type);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded, event.total);
+    };
+    xhr.onerror = () => reject(new Error("Network error while uploading"));
+    xhr.onabort = () => reject(new Error("Upload was cancelled"));
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error("Storage upload failed (" + xhr.status + ")"));
+        return;
+      }
+      try {
+        const body = JSON.parse(xhr.responseText) as { storageId?: string };
+        if (!body.storageId) throw new Error("Storage did not return a file ID");
+        resolve(body.storageId);
+      } catch {
+        reject(new Error("Storage returned an invalid upload response"));
+      }
+    };
+    xhr.send(blob);
+  });
+}
+
 export default function Upload() {
   const { user } = useAuth();
   const generateUploadUrl = useMutation(api.documents.generateUploadUrl);
   const createDocument = useMutation(api.documents.createDocument);
+  const registerStagedUpload = useMutation(api.documents.registerStagedUpload);
+  const cleanupStagedUploads = useMutation(api.documents.cleanupStagedUploads);
   const deleteDocument = useMutation(api.documents.deleteDocument);
   const myUploads = usePersistentQuery(
     api.documents.myUploads,
@@ -111,6 +148,13 @@ export default function Upload() {
   );
 
   const [draft, setDraft] = useState<PickFile | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{
+    completed: number;
+    total: number;
+    currentName: string;
+    currentPercent: number;
+    stage: "optimizing" | "uploading";
+  } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [customCourseOpen, setCustomCourseOpen] = useState(false);
   const [customCourse, setCustomCourse] = useState("");
@@ -146,8 +190,22 @@ export default function Upload() {
         });
         return;
       }
-      if (f.size > MAX_SIZE) {
-        toast.error("File too large", { description: "Keep uploads under 30 MB." });
+      const limit = type.startsWith("image/") ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
+      if (f.size > limit) {
+        toast.error("File too large", {
+          description: type.startsWith("image/") ? "Each image must be 10 MB or smaller." : "Documents must be 40 MB or smaller.",
+        });
+        return;
+      }
+    }
+    if (allImages) {
+      const total = files.reduce((sum, file) => sum + file.size, 0);
+      if (files.length > MAX_IMAGE_COUNT) {
+        toast.error("Too many pages", { description: "A past paper can contain up to 20 images." });
+        return;
+      }
+      if (total > MAX_IMAGE_BATCH_SIZE) {
+        toast.error("Image batch too large", { description: "The combined image selection must be 100 MB or smaller." });
         return;
       }
     }
