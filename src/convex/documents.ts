@@ -134,14 +134,28 @@ export const cleanupStagedUploads = mutation({
   handler: async (ctx, { storageIds }) => {
     const user = await getCurrentUser(ctx);
     if (!user) throw new Error("Not signed in");
+    // A storage ID may already be attached to a document (for example, if a
+    // request was retried after the document mutation committed). Never delete
+    // bytes that any document still references.
+    const documents = await ctx.db.query("documents").collect();
+    const referenced = new Set<string>();
+    for (const doc of documents) {
+      referenced.add(doc.storageId);
+      for (const pageId of doc.storageIds ?? []) referenced.add(pageId);
+      if (doc.presentationPdfStorageId) referenced.add(doc.presentationPdfStorageId);
+    }
     for (const storageId of storageIds.slice(0, MAX_IMAGE_COUNT)) {
       const staged = await ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
       if (!staged || staged.userId !== user._id) continue;
+      if (referenced.has(storageId)) {
+        await ctx.db.delete(staged._id);
+        continue;
+      }
       try {
         await ctx.storage.delete(storageId);
         await ctx.db.delete(staged._id);
       } catch {
-        // Retain the staging record if storage deletion fails, for later cleanup.
+        // Retain the staging record if storage deletion failed, for later cleanup.
       }
     }
   },
