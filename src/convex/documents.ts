@@ -84,6 +84,21 @@ export const generateUploadUrl = mutation({
     const user = await getCurrentUser(ctx);
     if (!user) throw new Error("Not signed in");
     if (user.isApproved === false) throw new Error("Account not approved yet");
+    // Sweep abandoned staged blobs older than 24 hours when this member next uploads.
+    const now = Date.now();
+    const staged = await ctx.db
+      .query("stagedUploads")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .collect();
+    for (const row of staged) {
+      if (now - row.createdAt < 24 * 60 * 60 * 1000) continue;
+      try {
+        await ctx.storage.delete(row.storageId);
+        await ctx.db.delete(row._id);
+      } catch {
+        // Keep the row so a later upload attempt can retry cleanup.
+      }
+    }
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -96,6 +111,11 @@ export const registerStagedUpload = mutation({
     if (!user) throw new Error("Not signed in");
     const metadata = await ctx.db.system.get("_storage", storageId);
     if (!metadata || metadata.size <= 0) throw new Error("Uploaded file is missing or empty");
+    // Only accept recently created blobs here; an old document's storage ID
+    // cannot be re-registered as a new upload and later removed by cleanup.
+    if (Date.now() - metadata._creationTime > 10 * 60 * 1000) {
+      throw new Error("This upload has expired. Please select the file again.");
+    }
     if (metadata.size > MAX_DOCUMENT_SIZE) throw new Error("Uploaded file exceeds 40 MB");
     if (metadata.contentType && !ALLOWED_TYPES.includes(metadata.contentType)) throw new Error("Unsupported uploaded file type");
     if (metadata.contentType?.startsWith("image/") && metadata.size > MAX_IMAGE_SIZE) throw new Error("Each image must be 10 MB or smaller");
