@@ -197,13 +197,18 @@ export const createDocument = mutation({
     if (!isImageDocument && allStorageIds.length !== 1) throw new Error("Only image documents can contain multiple pages");
 
     // Verify actual Convex storage metadata, not client-declared sizes.
+    const storageDetails = await Promise.all(allStorageIds.map(async (storageId) => {
+      const [metadata, staged] = await Promise.all([
+        ctx.db.system.get("_storage", storageId),
+        ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first(),
+      ]);
+      return { metadata, staged };
+    }));
     const stagedRows: Array<{ _id: Id<"stagedUploads"> }> = [];
     let actualTotalBytes = 0;
-    for (const storageId of allStorageIds) {
-      const metadata = await ctx.db.system.get("_storage", storageId);
+    for (const { metadata, staged } of storageDetails) {
       if (!metadata) throw new Error("An uploaded file is missing from storage");
       if (metadata.size <= 0) throw new Error("An uploaded file is empty");
-      const staged = await ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
       if (!staged || staged.userId !== user._id) throw new Error("An uploaded file is not owned by this upload session");
       stagedRows.push(staged);
       actualTotalBytes += metadata.size;
