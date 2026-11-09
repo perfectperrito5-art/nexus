@@ -41,7 +41,10 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-const MAX_SIZE = 30 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_COUNT = 20;
+const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
 const ALLOWED = new Set([
   "application/pdf",
   "application/msword",
@@ -99,10 +102,44 @@ interface PickFile {
 
 const MAX_COURSES = 6;
 
+function uploadBlob(
+  url: string,
+  blob: Blob,
+  type: string,
+  onProgress: (loaded: number, total: number) => void,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Content-Type", type);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded, event.total);
+    };
+    xhr.onerror = () => reject(new Error("Network error while uploading"));
+    xhr.onabort = () => reject(new Error("Upload was cancelled"));
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error("Storage upload failed (" + xhr.status + ")"));
+        return;
+      }
+      try {
+        const body = JSON.parse(xhr.responseText) as { storageId?: string };
+        if (!body.storageId) throw new Error("Storage did not return a file ID");
+        resolve(body.storageId);
+      } catch {
+        reject(new Error("Storage returned an invalid upload response"));
+      }
+    };
+    xhr.send(blob);
+  });
+}
+
 export default function Upload() {
   const { user } = useAuth();
   const generateUploadUrl = useMutation(api.documents.generateUploadUrl);
   const createDocument = useMutation(api.documents.createDocument);
+  const registerStagedUpload = useMutation(api.documents.registerStagedUpload);
+  const cleanupStagedUploads = useMutation(api.documents.cleanupStagedUploads);
   const deleteDocument = useMutation(api.documents.deleteDocument);
   const myUploads = usePersistentQuery(
     api.documents.myUploads,
@@ -111,6 +148,13 @@ export default function Upload() {
   );
 
   const [draft, setDraft] = useState<PickFile | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{
+    completed: number;
+    total: number;
+    currentName: string;
+    currentPercent: number;
+    stage: "optimizing" | "uploading";
+  } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [customCourseOpen, setCustomCourseOpen] = useState(false);
   const [customCourse, setCustomCourse] = useState("");
@@ -146,8 +190,22 @@ export default function Upload() {
         });
         return;
       }
-      if (f.size > MAX_SIZE) {
-        toast.error("File too large", { description: "Keep uploads under 30 MB." });
+      const limit = type.startsWith("image/") ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
+      if (f.size > limit) {
+        toast.error("File too large", {
+          description: type.startsWith("image/") ? "Each image must be 10 MB or smaller." : "Documents must be 40 MB or smaller.",
+        });
+        return;
+      }
+    }
+    if (allImages) {
+      const total = files.reduce((sum, file) => sum + file.size, 0);
+      if (files.length > MAX_IMAGE_COUNT) {
+        toast.error("Too many pages", { description: "A past paper can contain up to 20 images." });
+        return;
+      }
+      if (total > MAX_IMAGE_BATCH_SIZE) {
+        toast.error("Image batch too large", { description: "The combined image selection must be 100 MB or smaller." });
         return;
       }
     }
@@ -170,43 +228,45 @@ export default function Upload() {
       return;
     }
     if (draft.courses.length === 0) {
-      toast.error("Pick a programme", {
-        description: "Which course(s) does this file belong to?",
-      });
+      toast.error("Pick a programme", { description: "Which course(s) does this file belong to?" });
       return;
     }
+
+    const isImageBatch = draft.files.every((file) => effectiveType(file).startsWith("image/"));
+    if (isImageBatch && (draft.files.length > MAX_IMAGE_COUNT || draft.files.reduce((sum, file) => sum + file.size, 0) > MAX_IMAGE_BATCH_SIZE)) {
+      toast.error("Image selection exceeds the batch limit");
+      return;
+    }
+
     setDraft({ ...draft, uploading: true });
+    const storageIds: string[] = [];
+    let fileType = "";
+    let totalBytes = 0;
+    let originalBytes = 0;
     try {
-      const storageIds: string[] = [];
-      let fileType = "";
-      let totalBytes = 0;
-      for (const f of draft.files) {
-        let payload: { blob: Blob; type: string } = { blob: f, type: effectiveType(f) };
-        if (payload.type.startsWith("image/")) {
-          // Downscale/re-encode photos before they hit storage — keeps
-          // uploads fast and the library storage bill lean.
-          const prepared = await prepareImage(f);
-          if (!prepared) {
-            toast.error("Couldn&apos;t read a photo", {
-              description:
-                "This device can't decode that photo (often HEIC) : convert it to JPG and try again.",
-            });
-            setDraft((d) => (d ? { ...d, uploading: false } : d));
-            return;
-          }
-          payload = prepared;
-        }
+      for (let index = 0; index < draft.files.length; index += 1) {
+        const file = draft.files[index];
+        const originalType = effectiveType(file);
+        originalBytes += file.size;
+        setUploadProgress({ completed: index, total: draft.files.length, currentName: file.name, currentPercent: 0, stage: originalType.startsWith("image/") ? "optimizing" : "uploading" });
+
+        let payload: { blob: Blob; type: string } = { blob: file, type: originalType };
+        if (originalType.startsWith("image/")) payload = await prepareImage(file, originalType);
+        if (!payload.type || !ALLOWED.has(payload.type)) throw new Error("The selected file format could not be safely prepared.");
+        if (payload.blob.size <= 0) throw new Error("One of the selected files is empty.");
+        if (payload.type.startsWith("image/") && payload.blob.size > MAX_IMAGE_SIZE) throw new Error(file.name + " is still larger than 10 MB after optimization.");
+        if (!payload.type.startsWith("image/") && payload.blob.size > MAX_DOCUMENT_SIZE) throw new Error("Documents must be 40 MB or smaller.");
+
         if (!fileType) fileType = payload.type;
         const uploadUrl = await generateUploadUrl();
-        const result = await fetch(uploadUrl, {
-          method: "POST",
-          headers: { "Content-Type": payload.type },
-          body: payload.blob,
+        setUploadProgress((current) => current ? { ...current, stage: "uploading" } : current);
+        const storageId = await uploadBlob(uploadUrl, payload.blob, payload.type, (loaded, total) => {
+          setUploadProgress((current) => current ? { ...current, currentPercent: total > 0 ? Math.round((loaded / total) * 100) : 0 } : current);
         });
-        if (!result.ok) throw new Error("Storage upload failed");
-        const { storageId } = (await result.json()) as { storageId: string };
         storageIds.push(storageId);
         totalBytes += payload.blob.size;
+        await registerStagedUpload({ storageId: storageId as never });
+        setUploadProgress({ completed: index + 1, total: draft.files.length, currentName: index + 1 < draft.files.length ? draft.files[index + 1].name : file.name, currentPercent: 0, stage: "optimizing" });
       }
 
       await createDocument({
@@ -222,18 +282,23 @@ export default function Upload() {
         storageIds: storageIds.slice(1) as never,
       });
 
-      toast.success("Uploaded!", {
-        description:
-          "Your file was added. If admin approval is on, it will go live as soon as it's reviewed.",
-      });
+      const savedBytes = Math.max(0, originalBytes - totalBytes);
+      toast.success("Uploaded!", { description: savedBytes > 0 ? "Your file was added. Optimization saved " + formatBytes(savedBytes) + "." : "Your file was added. If admin approval is on, it will go live after review." });
       setDraft(null);
+      setUploadProgress(null);
       if (inputRef.current) inputRef.current.value = "";
     } catch (err) {
+      if (storageIds.length > 0) {
+        try {
+          await cleanupStagedUploads({ storageIds: storageIds as never });
+        } catch (cleanupError) {
+          console.error("Could not clean up staged upload files", cleanupError);
+        }
+      }
       console.error(err);
-      toast.error("Upload failed", {
-        description: err instanceof Error ? err.message : "Something went wrong : try again.",
-      });
-      setDraft((d) => (d ? { ...d, uploading: false } : d));
+      toast.error("Upload failed", { description: err instanceof Error ? err.message : "Something went wrong. Try again." });
+      setDraft((current) => (current ? { ...current, uploading: false } : current));
+      setUploadProgress(null);
     }
   };
 
@@ -257,15 +322,16 @@ export default function Upload() {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          acceptFiles(e.dataTransfer.files);
+          if (!draft?.uploading) acceptFiles(e.dataTransfer.files);
         }}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => { if (!draft?.uploading) inputRef.current?.click(); }}
         className="paper-card paper-card-dashed group flex cursor-pointer flex-col items-center justify-center gap-3 border-2 px-6 py-14 text-center transition-colors hover:border-ring"
         style={dragOver ? { borderColor: "var(--ring)", background: "color-mix(in srgb, var(--ring) 6%, var(--card))" } : undefined}
       >
         <input
           ref={inputRef}
           type="file"
+          disabled={draft?.uploading}
           accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.html,.htm,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.heif"
           multiple
           className="hidden"
@@ -286,7 +352,7 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          PDF, Word, PowerPoint, text, MD or photos (photos become pages), up to 30 MB.
+          PDF, Word and PowerPoint up to 40 MB. Images up to 10 MB each (20 pages / 100 MB per batch).
         </p>
       </div>
 
@@ -486,6 +552,21 @@ export default function Upload() {
               <span className="text-xs text-muted-foreground">
                 Uploads are checked by admins before they go live.
               </span>
+              {draft.uploading && uploadProgress && (
+                <div className="min-w-0 basis-full" aria-live="polite">
+                  <div className="mb-1 flex justify-between gap-3 text-xs text-muted-foreground">
+                    <span className="truncate">
+                      {uploadProgress.stage === "optimizing" ? "Preparing" : "Uploading"}: {uploadProgress.currentName}
+                    </span>
+                    <span className="shrink-0">
+                      {uploadProgress.completed}/{uploadProgress.total} · {Math.round(((uploadProgress.completed + uploadProgress.currentPercent / 100) / uploadProgress.total) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(((uploadProgress.completed + uploadProgress.currentPercent / 100) / uploadProgress.total) * 100)}>
+                    <div className="h-full rounded-full bg-primary transition-[width] duration-150" style={{ width: Math.round(((uploadProgress.completed + uploadProgress.currentPercent / 100) / uploadProgress.total) * 100) + "%" }} />
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
