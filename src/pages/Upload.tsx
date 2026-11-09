@@ -551,6 +551,21 @@ export default function Upload() {
               <span className="text-xs text-muted-foreground">
                 Uploads are checked by admins before they go live.
               </span>
+              {draft.uploading && uploadProgress && (
+                <div className="min-w-0 flex-1 sm:col-span-2" aria-live="polite">
+                  <div className="mb-1 flex justify-between gap-3 text-xs text-muted-foreground">
+                    <span className="truncate">
+                      {uploadProgress.stage === "optimizing" ? "Preparing" : "Uploading"}: {uploadProgress.currentName}
+                    </span>
+                    <span className="shrink-0">
+                      {uploadProgress.completed}/{uploadProgress.total} · {Math.round(((uploadProgress.completed + uploadProgress.currentPercent / 100) / uploadProgress.total) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(((uploadProgress.completed + uploadProgress.currentPercent / 100) / uploadProgress.total) * 100)}>
+                    <div className="h-full rounded-full bg-primary transition-[width] duration-150" style={{ width: Math.round(((uploadProgress.completed + uploadProgress.currentPercent / 100) / uploadProgress.total) * 100) + "%" }} />
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
