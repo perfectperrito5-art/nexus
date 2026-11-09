@@ -1,87 +1,59 @@
 /**
- * Photo preparation before upload. Photos of past papers are usually several
- * megabytes straight off the phone — downscaling and re-encoding them keeps
- * uploads fast and the library storage bill tiny (it directly feeds the
- * admin's storage-vs-revenue gauge). Small photos pass through untouched so
- * quality and speed never suffer.
+ * Format-preserving photo optimization before upload.
+ * Only formats Canvas can reliably re-encode without changing media type are
+ * optimized. Animated GIFs and unsupported browser encoders pass through.
  */
+const MAX_LONG_SIDE = 2400;
+const REENCODE_IF_BYTES = 2.5 * 1024 * 1024;
+const ENCODABLE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const JPEG_QUALITY = 0.86;
+const WEBP_QUALITY = 0.86;
 
-const MAX_LONG_SIDE = 2400; // px — plenty for reading text on any screen
-const REENCODE_IF_BYTES = 2.5 * 1024 * 1024; // re-encode only big files
-const JPEG_QUALITY = 0.85;
-
-function canvasToJpeg(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  return new Promise((resolve) =>
-    canvas.toBlob((b) => resolve(b), "image/jpeg", JPEG_QUALITY),
-  );
+function canvasToBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const quality = type === "image/jpeg" ? JPEG_QUALITY : type === "image/webp" ? WEBP_QUALITY : undefined;
+    canvas.toBlob((blob) => resolve(blob), type, quality);
+  });
 }
 
-/** HEIC only decodes in Safari-family browsers — turn it into JPEG there. */
-async function heicToJpeg(file: File): Promise<{ blob: Blob; type: string } | null> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error("decode failed"));
-      i.src = url;
-    });
-    const long = Math.max(img.naturalWidth, img.naturalHeight) || 1;
-    const scale = Math.min(1, MAX_LONG_SIDE / long);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await canvasToJpeg(canvas);
-    return blob ? { blob, type: "image/jpeg" } : null;
-  } catch {
-    return null; // browser can't decode HEIC — the upload flow explains
-  } finally {
-    URL.revokeObjectURL(url);
+/** Return an optimized candidate only when it is smaller and keeps its MIME type. */
+export async function prepareImage(
+  file: File,
+  declaredType = file.type,
+): Promise<{ blob: Blob; type: string }> {
+  if (!ENCODABLE_TYPES.has(declaredType)) {
+    return { blob: file, type: declaredType || file.type };
   }
-}
-
-/**
- * Returns a lighter upload payload. Never shrinks the photo below what a
- * reader needs, and returns the original untouched when it's already small.
- */
-export async function prepareImage(file: File): Promise<{
-  blob: Blob;
-  type: string;
-} | null> {
-  const isHeic = file.type === "image/heic" || file.type === "image/heif";
-  if (isHeic) return heicToJpeg(file);
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    return { blob: file, type: file.type }; // let the viewer decide
+    return { blob: file, type: declaredType };
   }
 
-  const long = Math.max(bitmap.width, bitmap.height);
-  const needsDownscale = long > MAX_LONG_SIDE;
-  const needsReencode = file.size > REENCODE_IF_BYTES;
-  if (!needsDownscale && !needsReencode) {
+  try {
+    const longSide = Math.max(bitmap.width, bitmap.height);
+    const needsDownscale = longSide > MAX_LONG_SIDE;
+    const needsReencode = file.size > REENCODE_IF_BYTES;
+    if (!needsDownscale && !needsReencode) return { blob: file, type: declaredType };
+
+    const scale = needsDownscale ? MAX_LONG_SIDE / longSide : 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return { blob: file, type: declaredType };
+
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const candidate = await canvasToBlob(canvas, declaredType);
+    // Browsers can fall back to PNG when an encoder is unavailable.
+    // Reject a different MIME type and any candidate that is not smaller.
+    if (!candidate || candidate.type !== declaredType || candidate.size >= file.size) {
+      return { blob: file, type: declaredType };
+    }
+    return { blob: candidate, type: declaredType };
+  } finally {
     bitmap.close();
-    return { blob: file, type: file.type };
   }
-
-  const scale = needsDownscale ? MAX_LONG_SIDE / long : 1;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    bitmap.close();
-    return { blob: file, type: file.type };
-  }
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-
-  const blob = await canvasToJpeg(canvas);
-  if (!blob) return { blob: file, type: file.type };
-  return { blob, type: "image/jpeg" };
 }
