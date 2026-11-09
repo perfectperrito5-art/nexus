@@ -322,15 +322,16 @@ export default function Upload() {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          acceptFiles(e.dataTransfer.files);
+          if (!draft?.uploading) acceptFiles(e.dataTransfer.files);
         }}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => { if (!draft?.uploading) inputRef.current?.click(); }}
         className="paper-card paper-card-dashed group flex cursor-pointer flex-col items-center justify-center gap-3 border-2 px-6 py-14 text-center transition-colors hover:border-ring"
         style={dragOver ? { borderColor: "var(--ring)", background: "color-mix(in srgb, var(--ring) 6%, var(--card))" } : undefined}
       >
         <input
           ref={inputRef}
           type="file"
+          disabled={draft?.uploading}
           accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.html,.htm,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.heif"
           multiple
           className="hidden"
