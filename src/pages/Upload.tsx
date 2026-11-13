@@ -293,10 +293,10 @@ export default function Upload() {
         try {
           await cleanupStagedUploads({ storageIds: storageIds as never });
         } catch (cleanupError) {
-          console.error("Could not clean up staged upload files", cleanupError);
+          console.warn("[Nexus] Staged upload cleanup did not complete.");
         }
       }
-      console.error(err);
+      console.error("[Nexus] Upload failed. See server diagnostics for details.");
       toast.error("Upload failed", { description: getSafeErrorMessage(err, "Something went wrong. Please try the upload again.") });
       setDraft((current) => (current ? { ...current, uploading: false } : current));
       setUploadProgress(null);
