@@ -35,6 +35,7 @@ function getSafeRoute(): string {
     "/admin",
     "/literature",
     "/banks",
+    "/bank/new",
     "/feedback",
   ]);
   if (staticRoutes.has(path)) return path;
@@ -58,7 +59,11 @@ function getSafeErrorName(error: unknown): string {
     "AggregateError",
     "AbortError",
   ]);
-  return allowedNames.has(error.name) ? error.name : "Error";
+  try {
+    return allowedNames.has(error.name) ? error.name : "Error";
+  } catch {
+    return "Error";
+  }
 }
 
 function getMonitoringEndpoint(): { url: URL; appId: string } | null {
@@ -123,8 +128,10 @@ export function reportClientError(kind: TelemetryKind, error: unknown): void {
     credentials: "omit",
     redirect: "error",
     referrerPolicy: "no-referrer",
+    cache: "no-store",
     keepalive: true,
-    headers: { "Content-Type": "application/json" },
+    // text/plain keeps this a simple cross-origin request, avoiding a CORS
+    // preflight that some existing monitoring endpoints may not support.
     body: JSON.stringify(payload),
     signal: controller.signal,
   })
