@@ -795,7 +795,7 @@ function ReaderArea({
       void (async () => {
         try {
           await saveProgress({ documentId: documentId as never, page });
-          await markReadingPositionSynced(user._id, documentId);
+          await markReadingPositionSynced(user._id, documentId, Date.now(), page);
         } catch {
           // The locally persisted position remains queued for a later sync.
         }
@@ -818,7 +818,7 @@ function ReaderArea({
             documentId: position.documentId as never,
             page: position.page,
           });
-          await markReadingPositionSynced(user._id, position.documentId);
+          await markReadingPositionSynced(user._id, position.documentId, Date.now(), position.page);
         } catch {
           break;
         }
