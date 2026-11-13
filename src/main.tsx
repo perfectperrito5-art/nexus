@@ -5,6 +5,7 @@ import { SplashGate } from "@/components/SplashGate";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
+import { InstrumentationProvider, reportClientError } from "./instrumentation";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
@@ -68,8 +69,7 @@ class RootErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error) {
-    // Keep diagnostics in the browser console for debugging, never in the UI.
-    console.error("[Nexus] An unhandled application render error occurred.");
+    reportClientError("react_render", error);
   }
 
   render() {
@@ -167,6 +167,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <RootErrorBoundary>
+      <InstrumentationProvider>
       <ToolbarErrorBoundary>
         <VlyToolbar />
       </ToolbarErrorBoundary>
@@ -201,6 +202,7 @@ createRoot(document.getElementById("root")!).render(
           </SplashGate>
         </ConvexAuthProvider>
       </ThemeProvider>
+      </InstrumentationProvider>
     </RootErrorBoundary>
   </StrictMode>,
 );
