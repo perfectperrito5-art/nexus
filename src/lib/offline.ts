@@ -102,7 +102,17 @@ export async function getRecentDocPageBlob(
     const cache = await caches.open(RECENT_PAGE_CACHE);
     const key = await recentPageCacheKey(userId, url);
     const response = await cache.match(key);
-    return response ? await response.blob() : null;
+    if (!response) return null;
+    const blob = await response.blob();
+    // Refresh insertion order so a page read offline is less likely to be evicted.
+    await cache.delete(key);
+    await cache.put(key, new Response(blob, {
+      headers: {
+        "Content-Type": blob.type || "application/octet-stream",
+        "X-Nexus-Cache-Bytes": String(blob.size),
+      },
+    }));
+    return blob;
   } catch {
     return null;
   }
