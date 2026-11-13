@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { api } from "@/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export function PresentationIssuesPanel() {
       await action();
       toast.success(success);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not update presentation issue");
+      toast.error(getSafeErrorMessage(error, "Nexus couldn't update this presentation issue. Please try again."));
     }
   };
 
