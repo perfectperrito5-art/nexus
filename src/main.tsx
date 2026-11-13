@@ -205,4 +205,4 @@ createRoot(document.getElementById("root")!).render(
       </InstrumentationProvider>
     </RootErrorBoundary>
   </StrictMode>,
-);;
+);
