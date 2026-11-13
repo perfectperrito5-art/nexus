@@ -169,40 +169,40 @@ createRoot(document.getElementById("root")!).render(
     <RootErrorBoundary>
       <InstrumentationProvider>
         <ToolbarErrorBoundary>
-        <VlyToolbar />
-      </ToolbarErrorBoundary>
-      <ThemeProvider>
-        <ConvexAuthProvider client={convex}>
-          <SplashGate>
-            <BrowserRouter>
-              <RouteSyncer />
-              <Suspense fallback={<RouteLoading />}>
-                <Routes>
-                  <Route path="/" element={<Landing />} />
-                  <Route path="/auth" element={<AuthPage redirectAfterAuth="/home" />} />
-                  <Route path="/dashboard" element={<Navigate to="/home" replace />} />
-                  <Route path="/home" element={<Shell><Home /></Shell>} />
-                  <Route path="/search" element={<Shell><Search /></Shell>} />
-                  <Route path="/upload" element={<Shell><Upload /></Shell>} />
-                  <Route path="/library" element={<Shell><Library /></Shell>} />
-                  <Route path="/profile" element={<Shell><Profile /></Shell>} />
-                  <Route path="/admin" element={<Shell><Admin /></Shell>} />
-                  <Route path="/literature" element={<Shell><Literature /></Shell>} />
-                  <Route path="/doc/:id" element={<Shell><DocumentViewer /></Shell>} />
-                  <Route path="/banks" element={<Shell><QuestionBanks /></Shell>} />
-                  <Route path="/feedback" element={<Shell><Feedback /></Shell>} />
-                  <Route path="/bank/new" element={<Shell><BankEditor /></Shell>} />
-                  <Route path="/bank/:id" element={<Shell><BankViewer /></Shell>} />
-                  <Route path="/bank/:id/edit" element={<Shell><BankEditor /></Shell>} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-            </BrowserRouter>
-            <Toaster />
-          </SplashGate>
-        </ConvexAuthProvider>
+          <VlyToolbar />
+        </ToolbarErrorBoundary>
+        <ThemeProvider>
+          <ConvexAuthProvider client={convex}>
+            <SplashGate>
+              <BrowserRouter>
+                <RouteSyncer />
+                <Suspense fallback={<RouteLoading />}>
+                  <Routes>
+                    <Route path="/" element={<Landing />} />
+                    <Route path="/auth" element={<AuthPage redirectAfterAuth="/home" />} />
+                    <Route path="/dashboard" element={<Navigate to="/home" replace />} />
+                    <Route path="/home" element={<Shell><Home /></Shell>} />
+                    <Route path="/search" element={<Shell><Search /></Shell>} />
+                    <Route path="/upload" element={<Shell><Upload /></Shell>} />
+                    <Route path="/library" element={<Shell><Library /></Shell>} />
+                    <Route path="/profile" element={<Shell><Profile /></Shell>} />
+                    <Route path="/admin" element={<Shell><Admin /></Shell>} />
+                    <Route path="/literature" element={<Shell><Literature /></Shell>} />
+                    <Route path="/doc/:id" element={<Shell><DocumentViewer /></Shell>} />
+                    <Route path="/banks" element={<Shell><QuestionBanks /></Shell>} />
+                    <Route path="/feedback" element={<Shell><Feedback /></Shell>} />
+                    <Route path="/bank/new" element={<Shell><BankEditor /></Shell>} />
+                    <Route path="/bank/:id" element={<Shell><BankViewer /></Shell>} />
+                    <Route path="/bank/:id/edit" element={<Shell><BankEditor /></Shell>} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              </BrowserRouter>
+              <Toaster />
+            </SplashGate>
+          </ConvexAuthProvider>
         </ThemeProvider>
       </InstrumentationProvider>
     </RootErrorBoundary>
   </StrictMode>,
-);
+);;
