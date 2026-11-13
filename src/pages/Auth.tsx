@@ -77,8 +77,6 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       const formData = new FormData(event.currentTarget);
       await signIn("email-otp", formData);
 
-      console.log("signed in");
-
       navigate(redirect);
     } catch {
       setError("We couldn't verify that code. Check that it is correct and has not expired, then try again. If the problem continues, request a new code.");
