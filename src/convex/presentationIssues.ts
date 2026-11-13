@@ -55,7 +55,6 @@ export const reportFromReader = mutation({
   args: {
     documentId: v.id("documents"),
     source: v.union(v.literal("reader"), v.literal("manual")),
-    errorDetail: v.string(),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -64,12 +63,17 @@ export const reportFromReader = mutation({
     if (!doc || doc.status !== "approved" || !PPT_TYPES.includes(doc.fileType)) {
       throw new Error("Approved PowerPoint presentation not found");
     }
-    const detail = args.errorDetail.trim().slice(0, 1200) || "Presentation did not open";
+    const detail = args.source === "manual"
+      ? "A member reported that this PowerPoint presentation does not open."
+      : "The Nexus reader reported that this PowerPoint presentation could not be displayed.";
     const existing = await ctx.db.query("presentationIssues")
       .withIndex("by_document_status", (q) => q.eq("documentId", args.documentId).eq("status", "open"))
       .first();
     const now = Date.now();
     if (existing) {
+      // Coalesce repeated client reports for the same document. A report is
+      // accepted at most once per minute while an incident remains open.
+      if (now - existing.updatedAt < 60_000) return existing._id;
       await ctx.db.patch(existing._id, {
         reporterId: existing.reporterId ?? user._id,
         errorDetail: detail,
