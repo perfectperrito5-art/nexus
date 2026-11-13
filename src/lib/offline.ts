@@ -6,6 +6,8 @@
 const DOC_CACHE = "nexus-docs-v1";
 const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
 const MAX_RECENT_PAGES_PER_USER = 24;
+const MAX_RECENT_PAGE_BYTES_PER_USER = 48 * 1024 * 1024;
+const MAX_SINGLE_RECENT_PAGE_BYTES = 16 * 1024 * 1024;
 
 function cacheAvailable() {
   return typeof caches !== "undefined";
@@ -41,18 +43,35 @@ export async function cacheRecentDocPage(
   url: string,
   blob: Blob,
 ): Promise<void> {
-  if (!cacheAvailable() || !userId || !url) return;
+  if (!cacheAvailable() || !userId || !url || blob.size > MAX_SINGLE_RECENT_PAGE_BYTES) return;
   try {
     const cache = await caches.open(RECENT_PAGE_CACHE);
     const key = await recentPageCacheKey(userId, url);
+    // Reinsert to refresh insertion order, which is used for oldest-first eviction.
+    await cache.delete(key);
     await cache.put(key, new Response(blob, {
-      headers: { "Content-Type": blob.type || "application/octet-stream" },
+      headers: {
+        "Content-Type": blob.type || "application/octet-stream",
+        "X-Nexus-Cache-Bytes": String(blob.size),
+      },
     }));
     const prefix = `${location.origin}/__nexus_recent__/${encodeURIComponent(userId)}/`;
     const keys = (await cache.keys()).filter((request) => request.url.startsWith(prefix));
-    const excess = keys.length - MAX_RECENT_PAGES_PER_USER;
-    if (excess > 0) {
-      await Promise.all(keys.slice(0, excess).map((request) => cache.delete(request)));
+    let totalBytes = 0;
+    const sizes = await Promise.all(keys.map(async (request) => {
+      const response = await cache.match(request);
+      return Number(response?.headers.get("X-Nexus-Cache-Bytes") ?? 0);
+    }));
+    totalBytes = sizes.reduce((sum, size) => sum + size, 0);
+    let removeCount = 0;
+    while (
+      removeCount < keys.length &&
+      (keys.length - removeCount > MAX_RECENT_PAGES_PER_USER ||
+        totalBytes > MAX_RECENT_PAGE_BYTES_PER_USER)
+    ) {
+      totalBytes -= sizes[removeCount] ?? 0;
+      await cache.delete(keys[removeCount]);
+      removeCount++;
     }
   } catch {
     // Automatic page caching is best-effort and must never interrupt reading.
