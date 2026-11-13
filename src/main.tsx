@@ -49,7 +49,7 @@ class ToolbarErrorBoundary extends React.Component<
     return { hasError: true };
   }
   componentDidCatch(err: Error) {
-    console.warn("[VlyToolbar] Caught error, toolbar disabled:", err.message);
+    console.warn("[VlyToolbar] Caught an error; toolbar disabled.");
   }
   render() {
     return this.state.hasError ? null : this.props.children;
