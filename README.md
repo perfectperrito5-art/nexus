@@ -270,3 +270,17 @@ When using convex, make sure:
 - This includes importing generated files like `@/convex/_generated/server`, `@/convex/_generated/api`
 - Remember to import functions like useQuery, useMutation, useAction, etc. from `convex/react`
 - NEVER have return type validators.
+
+## Client error telemetry and privacy
+
+Nexus can report a small amount of client-side error metadata to a monitoring endpoint when both `VITE_VLY_APP_ID` and `VITE_VLY_MONITORING_URL` are configured for a deployment. If either variable is blank, telemetry is disabled.
+
+The browser reporter sends only:
+- a fixed event type and error category;
+- a standard allowlisted JavaScript error name;
+- a normalised route (dynamic document and bank IDs are replaced with placeholders);
+- the event timestamp and configured project identifier.
+
+It does **not** send exception messages, stack traces, component stacks, source filenames, line/column details, full URLs, query strings, URL fragments, account IDs, email addresses, or document IDs. It ignores failed resource-load events, does not block the browser's normal error handling, limits reporting to five events per page, deduplicates repeated events, and uses a short request timeout.
+
+Monitoring is best-effort and does not affect study functionality. The configured monitoring provider will still receive ordinary network request metadata (such as the source IP address) as part of receiving a request. Configure the endpoint only when the provider and its data-retention practices are acceptable for Nexus. Keep both variables empty to disable client error telemetry.
