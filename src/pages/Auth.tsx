@@ -63,13 +63,8 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       await signIn("email-otp", formData);
       setStep({ email: formData.get("email") as string });
       setIsLoading(false);
-    } catch (error) {
-      console.error("Email sign-in error:", error);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to send verification code. Please try again.",
-      );
+    } catch {
+      setError("We couldn't send a sign-in code right now. Check your email address and connection, then try again. If the problem continues, contact the Nexus team.");
       setIsLoading(false);
     }
   };
@@ -85,10 +80,8 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       console.log("signed in");
 
       navigate(redirect);
-    } catch (error) {
-      console.error("OTP verification error:", error);
-
-      setError("The verification code you entered is incorrect.");
+    } catch {
+      setError("We couldn't verify that code. Check that it is correct and has not expired, then try again. If the problem continues, request a new code.");
       setIsLoading(false);
 
       setOtp("");
