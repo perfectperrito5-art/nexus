@@ -182,8 +182,14 @@ export async function areDocUrlsCached(urls: string[]): Promise<boolean> {
   if (!cacheAvailable() || urls.length === 0) return false;
   try {
     const cache = await caches.open(DOC_CACHE);
-    const results = await Promise.all(urls.map((url) => cache.match(url)));
-    return results.every(Boolean);
+    // Avoid issuing hundreds of Cache.match operations at once for large scans.
+    const batchSize = 12;
+    for (let i = 0; i < urls.length; i += batchSize) {
+      const batch = urls.slice(i, i + batchSize);
+      const results = await Promise.all(batch.map((url) => cache.match(url)));
+      if (!results.every(Boolean)) return false;
+    }
+    return true;
   } catch {
     return false;
   }
