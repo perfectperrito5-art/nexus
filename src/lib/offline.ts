@@ -48,6 +48,29 @@ export async function cacheDocUrls(urls: string[]): Promise<boolean> {
   }
 }
 
+/** Check that every required page is present before marking a document offline-ready. */
+export async function areDocUrlsCached(urls: string[]): Promise<boolean> {
+  if (!cacheAvailable() || urls.length === 0) return false;
+  try {
+    const cache = await caches.open(DOC_CACHE);
+    const results = await Promise.all(urls.map((url) => cache.match(url)));
+    return results.every(Boolean);
+  } catch {
+    return false;
+  }
+}
+
+/** Remove every cached page belonging to a document. */
+export async function dropDocUrls(urls: string[]): Promise<void> {
+  if (!cacheAvailable() || urls.length === 0) return;
+  try {
+    const cache = await caches.open(DOC_CACHE);
+    await Promise.all(urls.map((url) => cache.delete(url)));
+  } catch {
+    // Best-effort cleanup; stale cache entries can be reclaimed later.
+  }
+}
+
 export async function dropDocOffline(url: string): Promise<void> {
   if (!cacheAvailable()) return;
   try {
