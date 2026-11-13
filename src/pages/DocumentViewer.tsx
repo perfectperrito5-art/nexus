@@ -617,7 +617,7 @@ export default function DocumentViewer() {
           </h2>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
             {doc.presentationConversionStatus === "failed"
-              ? (doc.presentationConversionError ?? "Nexus couldn't prepare the slide pages. An administrator has been alerted and can retry the conversion.")
+              ? "Nexus couldn't prepare the slide pages. Administrators have been notified and can retry the conversion."
               : "Your presentation is being prepared for comfortable slide-by-slide or continuous reading. You can read it and save it offline once preparation is complete."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
