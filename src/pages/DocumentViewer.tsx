@@ -359,24 +359,27 @@ export default function DocumentViewer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedUrl, urlsKey, previewable, online, doc?._id, reportReaderIssue]);
 
-  // Was this file opened from the offline cache?
+  // Show whether the page currently being read is available locally.
+  // Checking one page avoids a large burst of Cache API requests for scanned
+  // documents that may contain hundreds of image pages.
   useEffect(() => {
     let alive = true;
-    (async () => {
-      if (!docUrls.length) return;
-      const flags = await Promise.all(
-        docUrls.map(async (url) =>
-          (await isCachedOffline(url)) ||
-          (!!user?._id && (await isRecentDocPageCached(user._id, url))),
-        ),
-      );
-      if (alive && flags.some(Boolean)) setIsOffline(true);
+    if (!requestedUrl) {
+      setIsOffline(false);
+      return;
+    }
+    void (async () => {
+      const explicitlySaved = await isCachedOffline(requestedUrl);
+      const recentlyRead =
+        !explicitlySaved &&
+        !!user?._id &&
+        (await isRecentDocPageCached(user._id, requestedUrl));
+      if (alive) setIsOffline(explicitlySaved || recentlyRead);
     })();
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlsKey, user?._id]);
+  }, [requestedUrl, user?._id]);
 
   const handleSaveOffline = async () => {
     if (!docUrls.length) return;
