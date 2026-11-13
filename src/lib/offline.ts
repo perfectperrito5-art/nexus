@@ -4,9 +4,75 @@
  * later — with zero data — the viewer serves it straight from this cache.
  */
 const DOC_CACHE = "nexus-docs-v1";
+const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
+const MAX_RECENT_PAGES_PER_USER = 24;
 
 function cacheAvailable() {
   return typeof caches !== "undefined";
+}
+
+async function recentPageCacheKey(userId: string, url: string): Promise<Request> {
+  let hash: string;
+  try {
+    const bytes = new TextEncoder().encode(url);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    // FNV-1a fallback for browsers without SubtleCrypto.
+    let value = 2166136261;
+    for (let i = 0; i < url.length; i++) {
+      value ^= url.charCodeAt(i);
+      value = Math.imul(value, 16777619);
+    }
+    hash = (value >>> 0).toString(16);
+  }
+  return new Request(
+    `${location.origin}/__nexus_recent__/${encodeURIComponent(userId)}/${hash}`,
+  );
+}
+
+/**
+ * Keep recently viewed page bytes separately from explicit offline saves.
+ * Entries are isolated per account and bounded, so simply reading documents
+ * cannot grow browser storage without limit.
+ */
+export async function cacheRecentDocPage(
+  userId: string,
+  url: string,
+  blob: Blob,
+): Promise<void> {
+  if (!cacheAvailable() || !userId || !url) return;
+  try {
+    const cache = await caches.open(RECENT_PAGE_CACHE);
+    const key = await recentPageCacheKey(userId, url);
+    await cache.put(key, new Response(blob, {
+      headers: { "Content-Type": blob.type || "application/octet-stream" },
+    }));
+    const prefix = `${location.origin}/__nexus_recent__/${encodeURIComponent(userId)}/`;
+    const keys = (await cache.keys()).filter((request) => request.url.startsWith(prefix));
+    const excess = keys.length - MAX_RECENT_PAGES_PER_USER;
+    if (excess > 0) {
+      await Promise.all(keys.slice(0, excess).map((request) => cache.delete(request)));
+    }
+  } catch {
+    // Automatic page caching is best-effort and must never interrupt reading.
+  }
+}
+
+/** Read a recently visited page without requiring the network. */
+export async function getRecentDocPageBlob(
+  userId: string,
+  url: string,
+): Promise<Blob | null> {
+  if (!cacheAvailable() || !userId || !url) return null;
+  try {
+    const cache = await caches.open(RECENT_PAGE_CACHE);
+    const key = await recentPageCacheKey(userId, url);
+    const response = await cache.match(key);
+    return response ? await response.blob() : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function cacheDocOffline(url: string): Promise<boolean> {
