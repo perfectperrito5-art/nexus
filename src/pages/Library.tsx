@@ -5,7 +5,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
-import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
@@ -18,14 +17,12 @@ import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { Books } from "@phosphor-icons/react/dist/csr/Books";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
-import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 export default function LibraryPage() {
   const { user } = useAuth();
-  const online = useOnline();
   const library = usePersistentQuery(
     api.saved.myLibrary,
     {},
@@ -64,38 +61,6 @@ export default function LibraryPage() {
       alive = false;
     };
   }, [library]);
-
-  const saveOffline = useCallback(
-    async (docId: string, urls: string[], title: string) => {
-      if (!online) {
-        toast.error("You need a connection to save new files", {
-          description: "Files already saved for offline stay readable.",
-        });
-        return;
-      }
-      if (urls.length === 0) return;
-      toast.loading(`Saving “${title}” for offline…`, { id: "offline-save" });
-      const downloaded = await cacheDocUrls(urls);
-      const complete = downloaded && (await areDocUrlsCached(urls));
-      toast.dismiss("offline-save");
-      if (complete) {
-        setOffline((prev) => new Set(prev).add(docId));
-        toast.success("Saved for offline", {
-          description: "The complete document is available on this device.",
-        });
-      } else {
-        setOffline((prev) => {
-          const next = new Set(prev);
-          next.delete(docId);
-          return next;
-        });
-        toast.error("Offline save incomplete", {
-          description: "Some pages could not be saved. Reconnect and try again.",
-        });
-      }
-    },
-    [online],
-  );
 
   const handleUnsave = async (docId: string, urls: string[]) => {
     if (!online) {
@@ -193,7 +158,7 @@ export default function LibraryPage() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        <CloudArrowDown className="size-3" /> Online only
+                        <CloudArrowDown className="size-3" /> Not cached on this device · open to prepare
                       </span>
                     )}
                   </div>
@@ -209,20 +174,6 @@ export default function LibraryPage() {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {offlineUrls.length > 0 &&
-                    (isOffline ? (
-                      <Button variant="outline" size="sm" disabled={checking}>
-                        <WifiSlash className="mr-1.5 size-3.5" /> Offline saved
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => saveOffline(doc._id, offlineUrls, doc.title)}
-                      >
-                        <CloudArrowDown className="mr-1.5 size-3.5" /> Save offline
-                      </Button>
-                    ))}
                   <Button size="sm" onClick={() => navigate(`/doc/${doc._id}`)}>
                     <ArrowSquareOut className="mr-1.5 size-3.5" /> Open
                   </Button>
