@@ -5,11 +5,10 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
-import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
-import { cacheDocOffline, dropDocOffline, isCachedOffline } from "@/lib/offline";
+import { areDocUrlsCached, dropDocUrls } from "@/lib/offline";
 import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
@@ -18,14 +17,12 @@ import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { Books } from "@phosphor-icons/react/dist/csr/Books";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
-import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 export default function LibraryPage() {
   const { user } = useAuth();
-  const online = useOnline();
   const library = usePersistentQuery(
     api.saved.myLibrary,
     {},
@@ -40,12 +37,28 @@ export default function LibraryPage() {
 
   useEffect(() => {
     let alive = true;
+    setChecking(true);
     (async () => {
       if (!library) return;
       const cached: string[] = [];
-      for (const doc of library) {
-        const offlineUrl = doc.presentationPdfUrl ?? doc.storageUrl;
-        if (offlineUrl && (await isCachedOffline(offlineUrl))) cached.push(offlineUrl);
+      // Check a few documents at a time so a large My Books shelf does not
+      // create a burst of Cache API work during page load.
+      for (let i = 0; i < library.length; i += 3) {
+        const batch = library.slice(i, i + 3);
+        const results = await Promise.all(
+          batch.map(async (doc) => {
+            const urls = doc.presentationPdfUrl
+              ? [doc.presentationPdfUrl]
+              : Array.isArray(doc.pageUrls) && doc.pageUrls.length > 0
+                ? doc.pageUrls
+                : doc.storageUrl
+                  ? [doc.storageUrl]
+                  : [];
+            return urls.length > 0 && (await areDocUrlsCached(urls)) ? doc._id : null;
+          }),
+        );
+        cached.push(...results.filter((id): id is string => id !== null));
+        if (!alive) return;
       }
       if (alive) {
         setOffline(new Set(cached));
@@ -57,38 +70,18 @@ export default function LibraryPage() {
     };
   }, [library]);
 
-  const saveOffline = useCallback(
-    async (url: string, title: string) => {
-      if (!online) {
-        toast.error("You need a connection to save new files", {
-          description: "Files already saved for offline stay readable.",
-        });
-        return;
-      }
-      toast.loading(`Saving “${title}” for offline…`, { id: "offline-save" });
-      const ok = await cacheDocOffline(url);
-      toast.dismiss("offline-save");
-      if (ok) {
-        setOffline((prev) => new Set(prev).add(url));
-        toast.success("Saved for offline", {
-          description: "You can read it later with zero data.",
-        });
-      } else {
-        toast.error("Could not save offline", {
-          description: "Check your connection and try again.",
-        });
-      }
-    },
-    [online],
-  );
-
-  const handleUnsave = async (docId: string, url: string | null) => {
+  const handleUnsave = async (docId: string, urls: string[]) => {
     if (!online) {
       toast.error("You need a connection to remove saved files");
       return;
     }
     await unsaveDocument({ documentId: docId as never });
-    if (url) await dropDocOffline(url);
+    await dropDocUrls(urls);
+    setOffline((prev) => {
+      const next = new Set(prev);
+      next.delete(docId);
+      return next;
+    });
     toast.success("Removed from your library");
   };
 
@@ -135,8 +128,14 @@ export default function LibraryPage() {
         <div className="flex flex-col gap-4">
           {library.map((doc, i) => {
             const meta = categoryMeta(doc.category);
-            const offlineUrl = doc.presentationPdfUrl ?? doc.storageUrl;
-            const isOffline = offlineUrl ? offline.has(offlineUrl) : false;
+            const offlineUrls = doc.presentationPdfUrl
+              ? [doc.presentationPdfUrl]
+              : Array.isArray(doc.pageUrls) && doc.pageUrls.length > 0
+                ? doc.pageUrls
+                : doc.storageUrl
+                  ? [doc.storageUrl]
+                  : [];
+            const isOffline = offline.has(doc._id);
             return (
               <motion.div
                 key={doc._id}
@@ -167,7 +166,7 @@ export default function LibraryPage() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        <CloudArrowDown className="size-3" /> Online only
+                        <CloudArrowDown className="size-3" /> Not cached on this device · open to prepare
                       </span>
                     )}
                   </div>
@@ -183,20 +182,6 @@ export default function LibraryPage() {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {offlineUrl &&
-                    (isOffline ? (
-                      <Button variant="outline" size="sm" disabled={checking}>
-                        <WifiSlash className="mr-1.5 size-3.5" /> Offline saved
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => saveOffline(offlineUrl, doc.title)}
-                      >
-                        <CloudArrowDown className="mr-1.5 size-3.5" /> Save offline
-                      </Button>
-                    ))}
                   <Button size="sm" onClick={() => navigate(`/doc/${doc._id}`)}>
                     <ArrowSquareOut className="mr-1.5 size-3.5" /> Open
                   </Button>
@@ -204,7 +189,7 @@ export default function LibraryPage() {
                     variant="ghost"
                     size="icon"
                     className="text-muted-foreground hover:text-destructive"
-                    onClick={() => handleUnsave(doc._id, offlineUrl)}
+                    onClick={() => handleUnsave(doc._id, offlineUrls)}
                   >
                     <Trash className="size-4" />
                   </Button>

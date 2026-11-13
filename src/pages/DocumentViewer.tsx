@@ -19,15 +19,25 @@ import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import {
+  areDocUrlsCached,
   cacheDocUrls,
+  cacheRecentDocPage,
+  dropDocUrls,
+  getRecentDocPageBlob,
+  isRecentDocPageCached,
   getDataSnapshot,
   isCachedOffline,
 } from "@/lib/offline";
+import {
+  getLocalReadingPosition,
+  getPendingReadingPositions,
+  markReadingPositionSynced,
+  saveLocalReadingPosition,
+} from "@/lib/reading-progress";
 import { useMutation } from "convex/react";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
@@ -64,8 +74,9 @@ const pendingDocBlobRequests = new Map<string, Promise<Blob>>();
 /** Fetch one page cache-first. The viewer deliberately calls this per-page
  * so a multi-photo document does not download every image before opening.
  * Concurrent current-page/prefetch requests for the same URL are coalesced. */
-function fetchDocBlob(url: string): Promise<Blob> {
-  const pending = pendingDocBlobRequests.get(url);
+function fetchDocBlob(url: string, userId?: string): Promise<Blob> {
+  const requestKey = userId ? `${userId}:${url}` : url;
+  const pending = pendingDocBlobRequests.get(requestKey);
   if (pending) return pending;
 
   const request = (async () => {
@@ -75,17 +86,25 @@ function fetchDocBlob(url: string): Promise<Blob> {
         const cached = await cache.match(url);
         if (cached) return await cached.blob();
       } catch {
-        // fall through to the network
+        // Continue to the account-scoped recent-page cache.
       }
     }
+
+    if (userId) {
+      const recent = await getRecentDocPageBlob(userId, url);
+      if (recent) return recent;
+    }
+
     const res = await fetch(url);
     if (!res.ok) throw new Error("Could not load the document");
-    return await res.blob();
+    const blob = await res.blob();
+    if (userId) void cacheRecentDocPage(userId, url, blob);
+    return blob;
   })();
 
-  pendingDocBlobRequests.set(url, request);
+  pendingDocBlobRequests.set(requestKey, request);
   void request.finally(() => {
-    if (pendingDocBlobRequests.get(url) === request) pendingDocBlobRequests.delete(url);
+    if (pendingDocBlobRequests.get(requestKey) === request) pendingDocBlobRequests.delete(requestKey);
   }).catch(() => {
     // The original caller handles the fetch failure.
   });
@@ -144,6 +163,7 @@ export default function DocumentViewer() {
   const didRecord = useRef<string | null>(null);
   const conversionRequested = useRef<string | null>(null);
   const reportedPresentationIssue = useRef<string | null>(null);
+  const autoCacheStarted = useRef<string | null>(null);
   const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
 
   const reportReaderIssue = useCallback((detail: string) => {
@@ -272,7 +292,7 @@ export default function DocumentViewer() {
         if (!isImageDocument) return;
         const nextUrl = docUrls[requestedIndex + 1];
         if (nextUrl && !blobMap[nextUrl]) {
-          void fetchDocBlob(nextUrl).then((nextBlob) => {
+          void fetchDocBlob(nextUrl, user?._id).then((nextBlob) => {
             if (alive) cacheBlobInMemory(nextUrl, nextBlob, requestedIndex);
           }).catch(() => {
             // Prefetch is best-effort; the page will retry when selected.
@@ -291,7 +311,7 @@ export default function DocumentViewer() {
       // Once the image reader is mounted, it can display its own per-page loader.
       if (!isImageDocument || Object.keys(blobMap).length === 0) setBlobLoading(true);
       try {
-        const blob = await fetchDocBlob(requestedUrl);
+        const blob = await fetchDocBlob(requestedUrl, user?._id);
         if (!alive) return;
         cacheBlobInMemory(requestedUrl, blob, requestedIndex);
         setBlobLoading(false);
@@ -316,7 +336,7 @@ export default function DocumentViewer() {
           } else if (!online) {
             toast.error("This file isn't saved for offline", {
               description:
-                "Open it once while online and tap “Save offline” to read it when offline.",
+                "Save it to your Library while online to prepare it for offline reading.",
             });
           } else {
             toast.error("Could not load the document", {
@@ -339,40 +359,27 @@ export default function DocumentViewer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedUrl, urlsKey, previewable, online, doc?._id, reportReaderIssue]);
 
-  // Was this file opened from the offline cache?
+  // Show whether the page currently being read is available locally.
+  // Checking one page avoids a large burst of Cache API requests for scanned
+  // documents that may contain hundreds of image pages.
   useEffect(() => {
     let alive = true;
-    (async () => {
-      if (!docUrls.length) return;
-      const flags = await Promise.all(docUrls.map((u) => isCachedOffline(u)));
-      if (alive && flags.some(Boolean)) setIsOffline(true);
+    if (!requestedUrl) {
+      setIsOffline(false);
+      return;
+    }
+    void (async () => {
+      const explicitlySaved = await isCachedOffline(requestedUrl);
+      const recentlyRead =
+        !explicitlySaved &&
+        !!user?._id &&
+        (await isRecentDocPageCached(user._id, requestedUrl));
+      if (alive) setIsOffline(explicitlySaved || recentlyRead);
     })();
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlsKey]);
-
-  const handleSaveOffline = async () => {
-    if (!docUrls.length) return;
-    if (!online) {
-      toast.error("You need a connection to save new files", {
-        description: "Files already saved for offline stay readable.",
-      });
-      return;
-    }
-    toast.loading("Saving for offline…", { id: "offline-save" });
-    const ok = await cacheDocUrls(docUrls);
-    toast.dismiss("offline-save");
-    if (ok) {
-      setIsOffline(true);
-      toast.success("Saved for offline : reads with zero data now.");
-    } else {
-      toast.error("Could not save offline", {
-        description: "Check your connection and try again.",
-      });
-    }
-  };
+  }, [requestedUrl, user?._id]);
 
   const handleSave = async () => {
     if (!doc) return;
@@ -383,17 +390,66 @@ export default function DocumentViewer() {
     try {
       if (doc.savedByMe) {
         await unsaveDocument({ documentId: doc._id });
+        await dropDocUrls(docUrls);
+        setIsOffline(false);
         toast.success("Removed from your library");
       } else {
         await saveDocument({ documentId: doc._id });
         toast.success("Saved to your library", {
-          description: "Find it anytime in My Books.",
+          description: "Nexus is preparing the complete document for offline reading.",
         });
+        if (docUrls.length > 0) {
+          const cacheKey = `${doc._id}:${urlsKey}`;
+          autoCacheStarted.current = cacheKey;
+          void cacheDocUrls(docUrls).then(async (downloaded) => {
+            const complete = downloaded && (await areDocUrlsCached(docUrls));
+            if (complete) {
+              toast.success("Offline copy ready", {
+                description: "The complete Library document is now available on this device.",
+              });
+            } else {
+              autoCacheStarted.current = null;
+              toast.warning("Saved to Library; offline preparation is incomplete", {
+                description: "Keep Nexus online and reopen this document to retry.",
+              });
+            }
+          });
+        }
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update your library");
     }
   };
+
+  // Library documents are prepared automatically when opened online. This
+  // also prepares older Library entries on demand without mass-downloading
+  // every existing saved document after an update.
+  const autoCacheKey = doc?.savedByMe && docUrls.length > 0
+    ? `${doc._id}:${urlsKey}`
+    : "";
+  useEffect(() => {
+    if (!online || !autoCacheKey || autoCacheStarted.current === autoCacheKey) return;
+    autoCacheStarted.current = autoCacheKey;
+    let alive = true;
+    void cacheDocUrls(docUrls).then(async (downloaded) => {
+      const complete = downloaded && (await areDocUrlsCached(docUrls));
+      if (!alive) return;
+      if (complete) {
+        toast.success("Offline copy ready", {
+          description: "This Library document is now available offline on this device.",
+        });
+      } else {
+        autoCacheStarted.current = null;
+        toast.warning("Saved to Library; offline preparation is incomplete", {
+          description: "Keep Nexus online and reopen this document to retry.",
+        });
+      }
+    });
+    return () => {
+      alive = false;
+      if (autoCacheStarted.current === autoCacheKey) autoCacheStarted.current = null;
+    };
+  }, [autoCacheKey, docUrls, online]);
 
   const handleReportPresentationProblem = async () => {
     if (!doc || !POWERPOINT_TYPES.has(doc.fileType)) return;
@@ -472,7 +528,7 @@ export default function DocumentViewer() {
             <p className="max-w-sm text-sm text-muted-foreground">
               {online
                 ? "It may have been removed, or it's still waiting for admin approval."
-                : "You're offline and this file isn't in your offline saves. Go online once, open it, and tap “Save for offline” to read it anywhere."}
+                : "You're offline and this file is not available on this device. Save it to your Library while online, then open it once to prepare the offline copy."}
             </p>
             <Button onClick={() => navigate(online ? "/search" : "/library")} className="mt-2">
               {online ? "Back to the hub" : "Go to My Books"}
@@ -534,24 +590,11 @@ export default function DocumentViewer() {
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant={doc.savedByMe ? "secondary" : "default"} onClick={handleSave}>
             <BookmarkSimple className="mr-2 size-4" />
-            {doc.savedByMe ? "Saved" : "Save to library"}
+            {doc.savedByMe ? "Saved to Library" : "Save to Library"}
           </Button>
           <Button variant="outline" onClick={handleShare}>
             <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
-          {docUrls.length > 0 && (
-            <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
-              {isOffline ? (
-                <>
-                  <WifiSlash className="mr-2 size-4" /> Offline saved
-                </>
-              ) : (
-                <>
-                  <CloudArrowDown className="mr-2 size-4" />Save offline
-                </>
-              )}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -609,6 +652,7 @@ export default function DocumentViewer() {
               ? initialPage
               : 0
           }
+          restoreLocalProgress={!searchParams.has("page")}
         />
         {POWERPOINT_TYPES.has(doc.fileType) && presentationRenderFailed && (
           <div className="paper-card flex flex-wrap items-center justify-center gap-2 p-4">
@@ -634,14 +678,8 @@ export default function DocumentViewer() {
           <div className="mt-1 flex gap-2">
             <Button onClick={handleSave}>
               <BookmarkSimple className="mr-2 size-4" />
-              {doc.savedByMe ? "Saved to library" : "Save to library"}
+              {doc.savedByMe ? "Saved to Library" : "Save to Library"}
             </Button>
-            {doc.storageUrl && (
-              <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
-                <CloudArrowDown className="mr-2 size-4" />
-                {isOffline ? "Offline saved" : "Save for offline"}
-              </Button>
-            )}
           </div>
         </div>
       )}
@@ -662,6 +700,7 @@ function ReaderArea({
   online,
   onPresentationRenderError,
   initialPage = 1,
+  restoreLocalProgress = false,
 }: {
   documentId: string;
   fileType: string;
@@ -674,6 +713,7 @@ function ReaderArea({
   online: boolean;
   onPresentationRenderError?: (detail: string) => void;
   initialPage?: number;
+  restoreLocalProgress?: boolean;
 }) {
   const { annotations, addComment, deleteAnnotation, setAnnotationSharing } = useAnnotations(documentId);
   const isPdf = fileType === "application/pdf";
@@ -699,15 +739,86 @@ function ReaderArea({
   const firstBlob = blobMap[isImage ? currentImageUrl : firstUrl] ??
     (isImage && firstAvailableImageUrl ? blobMap[firstAvailableImageUrl] : null) ?? null;
 
-  // Remember where the member stopped, so House can offer “Continue reading”.
+  // Restore this device's last position before writing a new one. An
+  // explicit ?page= link always wins over local automatic restoration.
+  const restoredFor = useRef<string | null>(null);
+  const [progressReady, setProgressReady] = useState(!restoreLocalProgress);
   useEffect(() => {
+    if (!user?._id || !restoreLocalProgress) {
+      setProgressReady(true);
+      return;
+    }
+    const key = `${user._id}:${documentId}`;
+    if (restoredFor.current === key) return;
+    restoredFor.current = key;
+    setProgressReady(false);
+    void getLocalReadingPosition(user._id, documentId).then((position) => {
+      if (!position || position.page <= 0) return;
+      const page = isImage ? Math.min(position.page, Math.max(urls.length, 1)) : position.page;
+      if (isPdf) setPdfPage(page);
+      else if (isImage) {
+        setImgPage(page);
+        onImagePageRequest(page);
+      }
+    }).finally(() => setProgressReady(true));
+  }, [user?._id, documentId, restoreLocalProgress, isPdf, isImage, urls.length, onImagePageRequest]);
+
+  // Persist locally immediately after a page change. This is a tiny record,
+  // not document bytes, so it does not block rendering or trigger large writes.
+  useEffect(() => {
+    if (!user?._id || !progressReady) return;
+    const page = isPdf ? pdfPage : isImage ? imgPage : 0;
+    void saveLocalReadingPosition({
+      userId: user._id,
+      documentId,
+      page,
+      updatedAt: Date.now(),
+    });
+  }, [pdfPage, imgPage, documentId, isPdf, isImage, user?._id, progressReady]);
+
+  // Debounce only the network mutation. If it fails or the device is offline,
+  // the local record remains pending for the reconnect sync below.
+  useEffect(() => {
+    if (!user?._id || !progressReady || !online) return;
     window.clearTimeout(progressTimer.current);
     progressTimer.current = window.setTimeout(() => {
       const page = isPdf ? pdfPage : isImage ? imgPage : 0;
-      void saveProgress({ documentId: documentId as never, page });
-    }, 1200);
+      void (async () => {
+        try {
+          await saveProgress({ documentId: documentId as never, page });
+          await markReadingPositionSynced(user._id, documentId, Date.now(), page);
+        } catch {
+          // The locally persisted position remains queued for a later sync.
+        }
+      })();
+    }, 850);
     return () => window.clearTimeout(progressTimer.current);
-  }, [pdfPage, imgPage, documentId, saveProgress, isPdf, isImage]);
+  }, [pdfPage, imgPage, documentId, saveProgress, isPdf, isImage, user?._id, online, progressReady]);
+
+  // Flush locally queued positions when connectivity returns. Keep this
+  // sequential and small: it runs only when the device comes online.
+  useEffect(() => {
+    if (!online || !user?._id) return;
+    let alive = true;
+    void (async () => {
+      const pending = await getPendingReadingPositions(user._id);
+      for (const position of pending) {
+        if (!alive) break;
+        try {
+          await saveProgress({
+            documentId: position.documentId as never,
+            page: position.page,
+          });
+          await markReadingPositionSynced(user._id, position.documentId, Date.now(), position.page);
+        } catch {
+          break;
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [online, user?._id, saveProgress]);
 
   let reader;
   // Personalised Nexus watermark over the reading surface (brand rule:

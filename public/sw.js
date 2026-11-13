@@ -1,12 +1,13 @@
 /* Nexus service worker
  * - App shell: precache + stale-while-revalidate for same-origin assets
- * - Offline documents: serves blobs the user saved from the "nexus-docs"
- *   cache (written client-side when a member taps "Save for offline")
+ * - Offline documents: serves blobs saved automatically when a member adds
+ *   a document to their Library (stored in the "nexus-docs" cache)
  * - Navigations: network-first with cache fallback so the app still opens
  *   without data.
  */
 const APP_CACHE = "nexus-app-v2";
 const DOC_CACHE = "nexus-docs-v1";
+const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,7 +33,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== APP_CACHE && k !== DOC_CACHE)
+            .filter((k) => k !== APP_CACHE && k !== DOC_CACHE && k !== RECENT_PAGE_CACHE)
             .map((k) => caches.delete(k)),
         ),
       )

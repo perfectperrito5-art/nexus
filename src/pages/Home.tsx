@@ -12,6 +12,7 @@ import { useCourseCodes } from "@/hooks/use-course-codes";
 import { useSearchPlaceholders } from "@/hooks/use-search-placeholders";
 import { NexusIcon } from "@/components/icons/NexusIcon";
 import { CATEGORIES, timeAgo } from "@/lib/constants";
+import { getLocalReadingPosition } from "@/lib/reading-progress";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { Feather } from "@phosphor-icons/react/dist/csr/Feather";
@@ -80,6 +81,64 @@ export default function HomePage() {
     api.progress.myRecent,
     { limit: 4 },
     `home-progress:${user?._id ?? "none"}`,
+  );
+  const [localReadingPages, setLocalReadingPages] = useState<Record<string, { page: number; updatedAt: number }>>({});
+  const [localReadingLoaded, setLocalReadingLoaded] = useState(false);
+
+  // The Home shelf is backed by a Convex snapshot, but this device may have
+  // a newer unsynchronized page. Prefer that local position when it is newer.
+  useEffect(() => {
+    if (!user?._id) {
+      setLocalReadingPages({});
+      setLocalReadingLoaded(true);
+      return;
+    }
+    if (!myRecent) {
+      setLocalReadingLoaded(false);
+      return;
+    }
+    if (myRecent.length === 0) {
+      setLocalReadingPages({});
+      setLocalReadingLoaded(true);
+      return;
+    }
+    let alive = true;
+    setLocalReadingLoaded(false);
+    void Promise.all(
+      myRecent.map(async (row) => ({
+        documentId: row.doc._id,
+        position: await getLocalReadingPosition(user._id, row.doc._id),
+      })),
+    ).then((rows) => {
+      if (!alive) return;
+      setLocalReadingPages(() => {
+        const next: Record<string, { page: number; updatedAt: number }> = {};
+        for (const row of rows) {
+          if (row.position) {
+            next[row.documentId] = {
+              page: row.position.page,
+              updatedAt: row.position.updatedAt,
+            };
+          }
+        }
+        return next;
+      });
+      setLocalReadingLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [myRecent, user?._id]);
+
+  const recentRows = useMemo(
+    () =>
+      myRecent?.map((row) => {
+        const local = localReadingPages[row.doc._id];
+        return local && local.updatedAt > row.updatedAt
+          ? { ...row, page: local.page, updatedAt: local.updatedAt }
+          : row;
+      }),
+    [myRecent, localReadingPages],
   );
   const { labels: courseLabels } = useCourseCodes();
   const settings = useQuery(api.settings.getPublicSettings);
@@ -232,16 +291,16 @@ export default function HomePage() {
       )}
 
       {/* ===== Continue reading ===== */}
-      {!myRecent ? (
+      {!recentRows || !localReadingLoaded ? (
         <section>
           <SectionHead title="Continue reading" />
           <ShelfSkeleton count={3} />
         </section>
-      ) : myRecent.length > 0 && (
+      ) : recentRows.length > 0 && (
         <section>
           <SectionHead title="Continue reading" />
           <DocRail label="Documents you were reading">
-            {myRecent.map((row, i) => (
+            {recentRows.map((row, i) => (
               <motion.button
                 key={row.doc._id}
                 initial={{ opacity: 0, y: 10 }}
