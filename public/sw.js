@@ -7,6 +7,7 @@
  */
 const APP_CACHE = "nexus-app-v2";
 const DOC_CACHE = "nexus-docs-v1";
+const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,7 +33,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== APP_CACHE && k !== DOC_CACHE)
+            .filter((k) => k !== APP_CACHE && k !== DOC_CACHE && k !== RECENT_PAGE_CACHE)
             .map((k) => caches.delete(k)),
         ),
       )
