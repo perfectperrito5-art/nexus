@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
+import { useOnline } from "@/hooks/use-online";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import { areDocUrlsCached, dropDocUrls } from "@/lib/offline";
@@ -16,6 +17,7 @@ import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { Books } from "@phosphor-icons/react/dist/csr/Books";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
+import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -23,6 +25,7 @@ import { toast } from "sonner";
 
 export default function LibraryPage() {
   const { user } = useAuth();
+  const online = useOnline();
   const library = usePersistentQuery(
     api.saved.myLibrary,
     {},
@@ -57,7 +60,7 @@ export default function LibraryPage() {
             return urls.length > 0 && (await areDocUrlsCached(urls)) ? doc._id : null;
           }),
         );
-        cached.push(...results.filter((id): id is string => id !== null));
+        for (const id of results) if (id !== null) cached.push(id);
         if (!alive) return;
       }
       if (alive) {
