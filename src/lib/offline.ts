@@ -193,6 +193,13 @@ export async function areDocUrlsCached(urls: string[]): Promise<boolean> {
 export async function dropDocUrls(urls: string[]): Promise<void> {
   if (!cacheAvailable() || urls.length === 0) return;
   try {
+    // Wait for any in-flight save of this document before deleting. Otherwise
+    // a late download could repopulate the cache after the user removes it.
+    const targets = new Set(urls);
+    const pending = Array.from(pendingDocCacheJobs.entries())
+      .filter(([key]) => key.split("\n").some((url) => targets.has(url)))
+      .map(([, job]) => job.catch(() => false));
+    await Promise.all(pending);
     const cache = await caches.open(DOC_CACHE);
     await Promise.all(urls.map((url) => cache.delete(url)));
   } catch {
