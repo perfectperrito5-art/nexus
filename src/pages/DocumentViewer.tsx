@@ -205,8 +205,8 @@ export default function DocumentViewer() {
     if (doc.presentationConversionStatus === undefined ||
         (doc.presentationConversionStatus === "failed" && canRetry)) {
       conversionRequested.current = doc._id;
-      void requestPresentationConversion({ documentId: doc._id as never }).catch((error) => {
-        console.error("Could not queue presentation conversion", error);
+      void requestPresentationConversion({ documentId: doc._id as never }).catch(() => {
+        console.warn("Nexus couldn't queue presentation conversion.");
       });
     }
   }, [
@@ -318,9 +318,8 @@ export default function DocumentViewer() {
         // A single adjacent-page prefetch smooths forward navigation without
         // the network/memory spike of fetching the entire photo document.
         prefetchNext();
-      } catch (err) {
+      } catch {
         if (alive) {
-          console.error(err);
           if (doc && POWERPOINT_TYPES.has(doc.fileType)) {
             setPresentationRenderFailed(true);
           }
