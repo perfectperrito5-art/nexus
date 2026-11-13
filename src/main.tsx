@@ -56,63 +56,42 @@ class ToolbarErrorBoundary extends React.Component<
   }
 }
 
-/**
- * Hard guard so runtime errors never leave the preview as a blank page.
- *
- * Most errors here are transient teardown errors (auth token clearing while
- * queries unmount, a socket reset mid-route-change, pdf.js cleanup) that
- * vanish the moment the transition settles. Showing a full error screen for
- * those is what users kept seeing as "cannot read properties of …" flashes.
- * So the boundary quietly remounts the app tree after such an error; only
- * when the same tree crashes several times within a few seconds (a real,
- * persistent bug) does the fallback screen appear.
- */
+/** Prevents an unexpected React render failure from exposing internals. */
 class RootErrorBoundary extends React.Component<
   { children: React.ReactNode },
-  { error: Error | null; remountKey: number; recent: number[] }
+  { error: Error | null }
 > {
-  state: { error: Error | null; remountKey: number; recent: number[] } = {
-    error: null,
-    remountKey: 0,
-    recent: [],
-  };
+  state: { error: Error | null } = { error: null };
+
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
-  componentDidCatch(err: Error) {
-    console.error("[Nexus] Root error caught:", err);
-    const now = Date.now();
-    const recent = [...this.state.recent.filter((t) => now - t < 8000), now];
-    if (recent.length >= 4) {
-      // Repeated crashes — keep the fallback screen visible.
-      this.setState({ recent });
-      return;
-    }
-    // Transient: clear the error and remount the tree under a fresh key.
-    this.setState({ error: null, remountKey: this.state.remountKey + 1, recent });
+
+  componentDidCatch(error: Error) {
+    // Keep diagnostics in the browser console for debugging, never in the UI.
+    console.error("[Nexus] Unhandled application render error:", error);
   }
+
   render() {
     if (this.state.error) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
           <div className="max-w-lg text-center">
-            <p className="text-sm font-semibold">Something went wrong</p>
-            <p className="mt-2 text-xs text-muted-foreground break-words">
-              {this.state.error.message || "Unknown runtime error"}
+            <p className="text-sm font-semibold">Nexus couldn't load this screen</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              An unexpected problem interrupted the app. Your account and saved study materials are not affected. Reload Nexus to try again.
             </p>
             <button
-              onClick={() =>
-                this.setState({ error: null, remountKey: this.state.remountKey + 1, recent: [] })
-              }
-              className="mt-4 rounded-lg border border-border px-4 py-2 text-xs font-medium hover:bg-muted"
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
             >
-              Try again
+              Reload Nexus
             </button>
           </div>
         </div>
       );
     }
-    return <React.Fragment key={this.state.remountKey}>{this.props.children}</React.Fragment>;
+    return this.props.children;
   }
 }
 
