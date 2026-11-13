@@ -395,8 +395,25 @@ export default function DocumentViewer() {
       } else {
         await saveDocument({ documentId: doc._id });
         toast.success("Saved to your library", {
-          description: "Nexus will prepare the complete document for offline reading automatically.",
+          description: "Nexus is preparing the complete document for offline reading.",
         });
+        if (docUrls.length > 0) {
+          const cacheKey = `${doc._id}:${urlsKey}`;
+          autoCacheStarted.current = cacheKey;
+          void cacheDocUrls(docUrls).then(async (downloaded) => {
+            const complete = downloaded && (await areDocUrlsCached(docUrls));
+            if (complete) {
+              toast.success("Offline copy ready", {
+                description: "The complete Library document is now available on this device.",
+              });
+            } else {
+              autoCacheStarted.current = null;
+              toast.warning("Saved to Library; offline preparation is incomplete", {
+                description: "Keep Nexus online and reopen this document to retry.",
+              });
+            }
+          });
+        }
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update your library");
