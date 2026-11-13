@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
@@ -93,7 +94,7 @@ export default function FeedbackPage() {
       setView(category === "idea" ? "ideas" : "mine");
     } catch (error) {
       toast.error("Couldn't send feedback", {
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: getSafeErrorMessage(error, "Nexus couldn't complete that feedback action. Please try again."),
       });
     } finally {
       setSubmitting(false);
@@ -109,7 +110,7 @@ export default function FeedbackPage() {
       await toggleVote({ feedbackId: id as never });
     } catch (error) {
       toast.error("Couldn't update your vote", {
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: getSafeErrorMessage(error, "Nexus couldn't complete that feedback action. Please try again."),
       });
     }
   };
@@ -120,7 +121,7 @@ export default function FeedbackPage() {
       toast.success("Feedback status updated");
     } catch (error) {
       toast.error("Couldn't update status", {
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: getSafeErrorMessage(error, "Nexus couldn't complete that feedback action. Please try again."),
       });
     }
   };
