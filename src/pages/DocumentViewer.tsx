@@ -430,6 +430,7 @@ export default function DocumentViewer() {
     });
     return () => {
       alive = false;
+      if (autoCacheStarted.current === autoCacheKey) autoCacheStarted.current = null;
     };
   }, [autoCacheKey, docUrls, online]);
 
