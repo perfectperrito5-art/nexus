@@ -38,7 +38,6 @@ import { useMutation } from "convex/react";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
@@ -336,7 +335,7 @@ export default function DocumentViewer() {
           } else if (!online) {
             toast.error("This file isn't saved for offline", {
               description:
-                "Open it once while online and tap “Save offline” to read it when offline.",
+                "Save it to your Library while online to prepare it for offline reading.",
             });
           } else {
             toast.error("Could not load the document", {
@@ -381,28 +380,6 @@ export default function DocumentViewer() {
     };
   }, [requestedUrl, user?._id]);
 
-  const handleSaveOffline = async () => {
-    if (!docUrls.length) return;
-    if (!online) {
-      toast.error("You need a connection to save new files", {
-        description: "Files already saved for offline stay readable.",
-      });
-      return;
-    }
-    toast.loading("Saving for offline…", { id: "offline-save" });
-    const downloaded = await cacheDocUrls(docUrls);
-    const ok = downloaded && (await areDocUrlsCached(docUrls));
-    toast.dismiss("offline-save");
-    if (ok) {
-      setIsOffline(true);
-      toast.success("Saved for offline : reads with zero data now.");
-    } else {
-      toast.error("Could not save offline", {
-        description: "Check your connection and try again.",
-      });
-    }
-  };
-
   const handleSave = async () => {
     if (!doc) return;
     if (!online) {
@@ -418,28 +395,43 @@ export default function DocumentViewer() {
       } else {
         await saveDocument({ documentId: doc._id });
         toast.success("Saved to your library", {
-          description: "Nexus is preparing an offline copy in the background.",
+          description: "Nexus will prepare the complete document for offline reading automatically.",
         });
-        if (docUrls.length > 0) {
-          void cacheDocUrls(docUrls).then(async (downloaded) => {
-            const complete = downloaded && (await areDocUrlsCached(docUrls));
-            if (complete) {
-              setIsOffline(true);
-              toast.success("Offline copy ready", {
-                description: "The complete document is now available on this device.",
-              });
-            } else {
-              toast.warning("Saved to My Books; offline copy incomplete", {
-                description: "Reconnect and use Save offline to retry the missing pages.",
-              });
-            }
-          });
-        }
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update your library");
     }
   };
+
+  // Library documents are prepared automatically when opened online. This
+  // also prepares older Library entries on demand without mass-downloading
+  // every existing saved document after an update.
+  const autoCacheKey = doc?.savedByMe && docUrls.length > 0
+    ? `${doc._id}:${urlsKey}`
+    : "";
+  const autoCacheStarted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!online || !autoCacheKey || autoCacheStarted.current === autoCacheKey) return;
+    autoCacheStarted.current = autoCacheKey;
+    let alive = true;
+    void cacheDocUrls(docUrls).then(async (downloaded) => {
+      const complete = downloaded && (await areDocUrlsCached(docUrls));
+      if (!alive) return;
+      if (complete) {
+        toast.success("Offline copy ready", {
+          description: "This Library document is now available offline on this device.",
+        });
+      } else {
+        autoCacheStarted.current = null;
+        toast.warning("Saved to Library; offline preparation is incomplete", {
+          description: "Keep Nexus online and reopen this document to retry.",
+        });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [autoCacheKey, docUrls, online]);
 
   const handleReportPresentationProblem = async () => {
     if (!doc || !POWERPOINT_TYPES.has(doc.fileType)) return;
@@ -518,7 +510,7 @@ export default function DocumentViewer() {
             <p className="max-w-sm text-sm text-muted-foreground">
               {online
                 ? "It may have been removed, or it's still waiting for admin approval."
-                : "You're offline and this file isn't in your offline saves. Go online once, open it, and tap “Save for offline” to read it anywhere."}
+                : "You're offline and this file is not available on this device. Save it to your Library while online, then open it once to prepare the offline copy."}
             </p>
             <Button onClick={() => navigate(online ? "/search" : "/library")} className="mt-2">
               {online ? "Back to the hub" : "Go to My Books"}
@@ -580,24 +572,11 @@ export default function DocumentViewer() {
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant={doc.savedByMe ? "secondary" : "default"} onClick={handleSave}>
             <BookmarkSimple className="mr-2 size-4" />
-            {doc.savedByMe ? "Saved" : "Save to library"}
+            {doc.savedByMe ? "Saved to Library" : "Save to Library"}
           </Button>
           <Button variant="outline" onClick={handleShare}>
             <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
-          {docUrls.length > 0 && (
-            <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
-              {isOffline ? (
-                <>
-                  <WifiSlash className="mr-2 size-4" /> Offline saved
-                </>
-              ) : (
-                <>
-                  <CloudArrowDown className="mr-2 size-4" />Save offline
-                </>
-              )}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -681,14 +660,8 @@ export default function DocumentViewer() {
           <div className="mt-1 flex gap-2">
             <Button onClick={handleSave}>
               <BookmarkSimple className="mr-2 size-4" />
-              {doc.savedByMe ? "Saved to library" : "Save to library"}
+              {doc.savedByMe ? "Saved to Library" : "Save to Library"}
             </Button>
-            {doc.storageUrl && (
-              <Button variant="outline" onClick={handleSaveOffline} disabled={isOffline}>
-                <CloudArrowDown className="mr-2 size-4" />
-                {isOffline ? "Offline saved" : "Save for offline"}
-              </Button>
-            )}
           </div>
         </div>
       )}
