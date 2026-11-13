@@ -7,7 +7,7 @@ const DOC_CACHE = "nexus-docs-v1";
 const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
 const MAX_RECENT_PAGES_PER_USER = 24;
 const MAX_RECENT_PAGE_BYTES_PER_USER = 48 * 1024 * 1024;
-const MAX_SINGLE_RECENT_PAGE_BYTES = 16 * 1024 * 1024;
+const MAX_SINGLE_RECENT_PAGE_BYTES = 48 * 1024 * 1024;
 
 function cacheAvailable() {
   return typeof caches !== "undefined";
