@@ -731,11 +731,16 @@ function ReaderArea({
   // Restore this device's last position before writing a new one. An
   // explicit ?page= link always wins over local automatic restoration.
   const restoredFor = useRef<string | null>(null);
+  const [progressReady, setProgressReady] = useState(!restoreLocalProgress);
   useEffect(() => {
-    if (!user?._id || !restoreLocalProgress) return;
+    if (!user?._id || !restoreLocalProgress) {
+      setProgressReady(true);
+      return;
+    }
     const key = `${user._id}:${documentId}`;
     if (restoredFor.current === key) return;
     restoredFor.current = key;
+    setProgressReady(false);
     void getLocalReadingPosition(user._id, documentId).then((position) => {
       if (!position || position.page <= 0) return;
       const page = isImage ? Math.min(position.page, Math.max(urls.length, 1)) : position.page;
@@ -744,13 +749,13 @@ function ReaderArea({
         setImgPage(page);
         onImagePageRequest(page);
       }
-    });
+    }).finally(() => setProgressReady(true));
   }, [user?._id, documentId, restoreLocalProgress, isPdf, isImage, urls.length, onImagePageRequest]);
 
   // Local persistence happens first, so closing the browser or losing the
   // connection cannot discard the latest page. Convex sync is best-effort.
   useEffect(() => {
-    if (!user?._id) return;
+    if (!user?._id || !progressReady) return;
     window.clearTimeout(progressTimer.current);
     progressTimer.current = window.setTimeout(() => {
       const page = isPdf ? pdfPage : isImage ? imgPage : 0;
@@ -773,7 +778,7 @@ function ReaderArea({
       })();
     }, 450);
     return () => window.clearTimeout(progressTimer.current);
-  }, [pdfPage, imgPage, documentId, saveProgress, isPdf, isImage, user?._id, online]);
+  }, [pdfPage, imgPage, documentId, saveProgress, isPdf, isImage, user?._id, online, progressReady]);
 
   // Flush locally queued positions when connectivity returns. Keep this
   // sequential and small: it runs only when the device comes online.
