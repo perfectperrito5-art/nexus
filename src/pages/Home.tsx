@@ -83,12 +83,22 @@ export default function HomePage() {
     `home-progress:${user?._id ?? "none"}`,
   );
   const [localReadingPages, setLocalReadingPages] = useState<Record<string, { page: number; updatedAt: number }>>({});
+  const [localReadingLoaded, setLocalReadingLoaded] = useState(false);
 
   // The Home shelf is backed by a Convex snapshot, but this device may have
   // a newer unsynchronized page. Prefer that local position when it is newer.
   useEffect(() => {
-    if (!user?._id || !myRecent?.length) return;
+    if (!user?._id || !myRecent) {
+      setLocalReadingLoaded(false);
+      return;
+    }
+    if (myRecent.length === 0) {
+      setLocalReadingPages({});
+      setLocalReadingLoaded(true);
+      return;
+    }
     let alive = true;
+    setLocalReadingLoaded(false);
     void Promise.all(
       myRecent.map(async (row) => ({
         documentId: row.doc._id,
@@ -96,8 +106,8 @@ export default function HomePage() {
       })),
     ).then((rows) => {
       if (!alive) return;
-      setLocalReadingPages((current) => {
-        const next = { ...current };
+      setLocalReadingPages(() => {
+        const next: Record<string, { page: number; updatedAt: number }> = {};
         for (const row of rows) {
           if (row.position) {
             next[row.documentId] = {
@@ -108,6 +118,7 @@ export default function HomePage() {
         }
         return next;
       });
+      setLocalReadingLoaded(true);
     });
     return () => {
       alive = false;
@@ -275,7 +286,7 @@ export default function HomePage() {
       )}
 
       {/* ===== Continue reading ===== */}
-      {!recentRows ? (
+      {!recentRows || !localReadingLoaded ? (
         <section>
           <SectionHead title="Continue reading" />
           <ShelfSkeleton count={3} />
