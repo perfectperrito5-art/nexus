@@ -557,7 +557,7 @@ export const listNewForMember = query({
         const storageUrl = await ctx.storage.getUrl(d.storageId);
         if (!storageUrl) return null;
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
@@ -723,7 +723,7 @@ export const listForYou = query({
         // Skip documents whose bytes are gone (deleted via the dashboard).
         if (!storageUrl) return null;
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount,
           uploader: uploader
@@ -756,7 +756,7 @@ export const myUploads = query({
       docs.map(async (d) => {
         const storageUrl = await ctx.storage.getUrl(d.storageId);
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           fileMissing: !storageUrl,
         };
