@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
-import { areDocUrlsCached, cacheDocUrls, dropDocUrls } from "@/lib/offline";
+import { areDocUrlsCached, dropDocUrls } from "@/lib/offline";
 import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
