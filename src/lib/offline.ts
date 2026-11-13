@@ -60,6 +60,20 @@ export async function cacheRecentDocPage(
 }
 
 /** Read a recently visited page without requiring the network. */
+export async function isRecentDocPageCached(
+  userId: string,
+  url: string,
+): Promise<boolean> {
+  if (!cacheAvailable() || !userId || !url) return false;
+  try {
+    const cache = await caches.open(RECENT_PAGE_CACHE);
+    const key = await recentPageCacheKey(userId, url);
+    return (await cache.match(key)) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 export async function getRecentDocPageBlob(
   userId: string,
   url: string,
