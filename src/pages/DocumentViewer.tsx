@@ -21,7 +21,9 @@ import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import {
   areDocUrlsCached,
   cacheDocUrls,
+  cacheRecentDocPage,
   dropDocUrls,
+  getRecentDocPageBlob,
   getDataSnapshot,
   isCachedOffline,
 } from "@/lib/offline";
@@ -72,8 +74,9 @@ const pendingDocBlobRequests = new Map<string, Promise<Blob>>();
 /** Fetch one page cache-first. The viewer deliberately calls this per-page
  * so a multi-photo document does not download every image before opening.
  * Concurrent current-page/prefetch requests for the same URL are coalesced. */
-function fetchDocBlob(url: string): Promise<Blob> {
-  const pending = pendingDocBlobRequests.get(url);
+function fetchDocBlob(url: string, userId?: string): Promise<Blob> {
+  const requestKey = userId ? `${userId}:${url}` : url;
+  const pending = pendingDocBlobRequests.get(requestKey);
   if (pending) return pending;
 
   const request = (async () => {
@@ -83,17 +86,25 @@ function fetchDocBlob(url: string): Promise<Blob> {
         const cached = await cache.match(url);
         if (cached) return await cached.blob();
       } catch {
-        // fall through to the network
+        // Continue to the account-scoped recent-page cache.
       }
     }
+
+    if (userId) {
+      const recent = await getRecentDocPageBlob(userId, url);
+      if (recent) return recent;
+    }
+
     const res = await fetch(url);
     if (!res.ok) throw new Error("Could not load the document");
-    return await res.blob();
+    const blob = await res.blob();
+    if (userId) void cacheRecentDocPage(userId, url, blob);
+    return blob;
   })();
 
-  pendingDocBlobRequests.set(url, request);
+  pendingDocBlobRequests.set(requestKey, request);
   void request.finally(() => {
-    if (pendingDocBlobRequests.get(url) === request) pendingDocBlobRequests.delete(url);
+    if (pendingDocBlobRequests.get(requestKey) === request) pendingDocBlobRequests.delete(requestKey);
   }).catch(() => {
     // The original caller handles the fetch failure.
   });
@@ -280,7 +291,7 @@ export default function DocumentViewer() {
         if (!isImageDocument) return;
         const nextUrl = docUrls[requestedIndex + 1];
         if (nextUrl && !blobMap[nextUrl]) {
-          void fetchDocBlob(nextUrl).then((nextBlob) => {
+          void fetchDocBlob(nextUrl, user?._id).then((nextBlob) => {
             if (alive) cacheBlobInMemory(nextUrl, nextBlob, requestedIndex);
           }).catch(() => {
             // Prefetch is best-effort; the page will retry when selected.
@@ -299,7 +310,7 @@ export default function DocumentViewer() {
       // Once the image reader is mounted, it can display its own per-page loader.
       if (!isImageDocument || Object.keys(blobMap).length === 0) setBlobLoading(true);
       try {
-        const blob = await fetchDocBlob(requestedUrl);
+        const blob = await fetchDocBlob(requestedUrl, user?._id);
         if (!alive) return;
         cacheBlobInMemory(requestedUrl, blob, requestedIndex);
         setBlobLoading(false);
