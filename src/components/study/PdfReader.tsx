@@ -415,7 +415,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         setRendering(false);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not render this page");
+          setError("Nexus couldn't render this page. Try again, or reopen the document if the problem continues.");
           setRendering(false);
         }
       }
