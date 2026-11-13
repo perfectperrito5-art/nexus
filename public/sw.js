@@ -1,7 +1,7 @@
 /* Nexus service worker
  * - App shell: precache + stale-while-revalidate for same-origin assets
- * - Offline documents: serves blobs the user saved from the "nexus-docs"
- *   cache (written client-side when a member taps "Save for offline")
+ * - Offline documents: serves blobs saved automatically when a member adds
+ *   a document to their Library (stored in the "nexus-docs" cache)
  * - Navigations: network-first with cache fallback so the app still opens
  *   without data.
  */
