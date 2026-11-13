@@ -297,7 +297,7 @@ export default function BankEditor() {
       toast.success(editing ? "Question bank updated" : "Question bank created");
       navigate(`/bank/${bankId}`);
     } catch (err) {
-      console.error(err);
+      console.error("[Nexus] Question bank save failed.");
       toast.error(getSafeErrorMessage(err, "Nexus couldn't save this question bank. Please try again."));
     } finally {
       setSaving(false);
