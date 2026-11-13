@@ -40,20 +40,28 @@ export default function LibraryPage() {
     setChecking(true);
     (async () => {
       if (!library) return;
-      const cached = await Promise.all(
-        library.map(async (doc) => {
-          const urls = doc.presentationPdfUrl
-            ? [doc.presentationPdfUrl]
-            : Array.isArray(doc.pageUrls) && doc.pageUrls.length > 0
-              ? doc.pageUrls
-              : doc.storageUrl
-                ? [doc.storageUrl]
-                : [];
-          return urls.length > 0 && (await areDocUrlsCached(urls)) ? doc._id : null;
-        }),
-      );
+      const cached: string[] = [];
+      // Check a few documents at a time so a large My Books shelf does not
+      // create a burst of Cache API work during page load.
+      for (let i = 0; i < library.length; i += 3) {
+        const batch = library.slice(i, i + 3);
+        const results = await Promise.all(
+          batch.map(async (doc) => {
+            const urls = doc.presentationPdfUrl
+              ? [doc.presentationPdfUrl]
+              : Array.isArray(doc.pageUrls) && doc.pageUrls.length > 0
+                ? doc.pageUrls
+                : doc.storageUrl
+                  ? [doc.storageUrl]
+                  : [];
+            return urls.length > 0 && (await areDocUrlsCached(urls)) ? doc._id : null;
+          }),
+        );
+        cached.push(...results.filter((id): id is string => id !== null));
+        if (!alive) return;
+      }
       if (alive) {
-        setOffline(new Set(cached.filter((id): id is string => id !== null)));
+        setOffline(new Set(cached));
         setChecking(false);
       }
     })();
