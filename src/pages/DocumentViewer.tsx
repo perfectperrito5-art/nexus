@@ -457,7 +457,7 @@ export default function DocumentViewer() {
       await reportPresentationIssue({
         documentId: doc._id as never,
         source: "manual",
-        errorDetail: doc.presentationConversionError ?? "Student reports that this PowerPoint presentation does not open.",
+        errorDetail: "A student reports that this PowerPoint presentation does not open.",
       });
       toast.success("Report sent to Nexus administrators", {
         description: "They can inspect the incident and decide whether to enable access to the original file.",
