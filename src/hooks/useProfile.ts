@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { useCallback, useMemo } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionArgs } from "convex/server";
@@ -178,7 +179,7 @@ export function useProfile() {
         });
         return null;
       } catch (err) {
-        return err instanceof Error ? err.message : "Could not save your card";
+        return getSafeErrorMessage(err, "Couldn't save your profile card. Please try again.");
       }
     },
     [online, updateProfile],
@@ -198,7 +199,7 @@ export function useProfile() {
         await updateProfile(patch);
         return null;
       } catch (err) {
-        return err instanceof Error ? err.message : "Could not save that";
+        return getSafeErrorMessage(err, "Couldn't save that profile change. Please try again.");
       }
     },
     [online, updateProfile],

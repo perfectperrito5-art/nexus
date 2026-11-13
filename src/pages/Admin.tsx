@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { CircleNotch as SpinnerIcon } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { BadgeChip } from "@/components/BadgeChip";
 import { STAMP_ACTIVITIES } from "@/lib/activities";
@@ -584,7 +585,7 @@ function DocModeration() {
                             d.fileMissing ? "Missing file removed from Nexus" : "Document deleted",
                           );
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : "Could not delete document");
+                          toast.error(getSafeErrorMessage(err, "Nexus couldn't delete this document. Please try again."));
                         }
                       }}
                     >
@@ -618,7 +619,7 @@ function MembersTab() {
     try {
       await fn();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Action failed");
+      toast.error(getSafeErrorMessage(err, "That admin action couldn't be completed. Please try again."));
     } finally {
       setBusy(null);
     }
@@ -775,7 +776,7 @@ function MembersTab() {
                                           toast.success("Member removed");
                                           if (deleting.isSuper) window.location.href = "/";
                                         } catch (err) {
-                                          toast.error(err instanceof Error ? err.message : "Could not delete");
+                                          toast.error(getSafeErrorMessage(err, "Nexus couldn't complete the deletion. Please try again."));
                                         } finally {
                                           setDeleting(null);
                                         }
@@ -826,7 +827,7 @@ function CoursesTab() {
       setCode("");
       setDepartment("");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not add course");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't add this course. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -1039,7 +1040,7 @@ function BadgesTab() {
       setStampGoal(undefined);
       setStampActivity(undefined);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not create badge");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't create this badge. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -1054,7 +1055,7 @@ function BadgesTab() {
       await awardBadge({ userId: awardUser as never, badgeId: awardBadgeId as never });
       toast.success("Badge awarded");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not award badge");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't award this badge. Please try again."));
     }
   };
 
@@ -1302,7 +1303,7 @@ function FinanceTab() {
       await adminSetPayment({ userId: userId as never, month, status, note: undefined });
       toast.success("Payment status updated");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Update failed");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't update that setting. Please try again."));
     } finally {
       setBusy(null);
     }
@@ -1577,7 +1578,7 @@ function SettingsTab() {
       toast.success("Settings saved");
       setDirty(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save settings");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't save the settings. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -1814,7 +1815,7 @@ function BrandingCard() {
         target === "kiut" ? "KIUT logo updated" : "Digital Club logo updated",
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not upload logo");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't upload the logo. Please try again."));
     } finally {
       setUploading(null);
     }
@@ -1830,7 +1831,7 @@ function BrandingCard() {
       toast.success("Slogans saved : new members see them on the splash");
       setSloganDirty(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save slogans");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't save the slogans. Please try again."));
     } finally {
       setSaving(false);
     }

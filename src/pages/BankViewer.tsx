@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { BadgeChip } from "@/components/BadgeChip";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -156,7 +157,7 @@ export default function BankViewer() {
         });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update your shelf");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't update your shelf. Please try again."));
     }
   };
 
