@@ -163,6 +163,7 @@ export default function DocumentViewer() {
   const didRecord = useRef<string | null>(null);
   const conversionRequested = useRef<string | null>(null);
   const reportedPresentationIssue = useRef<string | null>(null);
+  const autoCacheStarted = useRef<string | null>(null);
   const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
 
   const reportReaderIssue = useCallback((detail: string) => {
@@ -426,7 +427,6 @@ export default function DocumentViewer() {
   const autoCacheKey = doc?.savedByMe && docUrls.length > 0
     ? `${doc._id}:${urlsKey}`
     : "";
-  const autoCacheStarted = useRef<string | null>(null);
   useEffect(() => {
     if (!online || !autoCacheKey || autoCacheStarted.current === autoCacheKey) return;
     autoCacheStarted.current = autoCacheKey;
