@@ -24,6 +24,7 @@ import {
   cacheRecentDocPage,
   dropDocUrls,
   getRecentDocPageBlob,
+  isRecentDocPageCached,
   getDataSnapshot,
   isCachedOffline,
 } from "@/lib/offline";
@@ -363,14 +364,19 @@ export default function DocumentViewer() {
     let alive = true;
     (async () => {
       if (!docUrls.length) return;
-      const flags = await Promise.all(docUrls.map((u) => isCachedOffline(u)));
+      const flags = await Promise.all(
+        docUrls.map(async (url) =>
+          (await isCachedOffline(url)) ||
+          (!!user?._id && (await isRecentDocPageCached(user._id, url))),
+        ),
+      );
       if (alive && flags.some(Boolean)) setIsOffline(true);
     })();
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlsKey]);
+  }, [urlsKey, user?._id]);
 
   const handleSaveOffline = async () => {
     if (!docUrls.length) return;
