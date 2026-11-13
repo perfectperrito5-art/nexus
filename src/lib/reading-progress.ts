@@ -158,6 +158,7 @@ export async function markReadingPositionSynced(
   userId: string,
   documentId: string,
   syncedAt = Date.now(),
+  expectedPage?: number,
 ): Promise<void> {
   const db = await openDatabase();
   if (db) {
@@ -168,7 +169,12 @@ export async function markReadingPositionSynced(
         const key = storageKey(userId, documentId);
         const request = store.get(key);
         request.onsuccess = () => {
-          if (request.result) store.put({ ...request.result, syncedAt });
+          if (
+            request.result &&
+            (expectedPage === undefined || request.result.page === expectedPage)
+          ) {
+            store.put({ ...request.result, syncedAt });
+          }
         };
         tx.oncomplete = () => {
           db.close();
@@ -190,7 +196,9 @@ export async function markReadingPositionSynced(
     const raw = localStorage.getItem(key);
     if (raw) {
       const row = JSON.parse(raw) as ReadingPosition;
-      localStorage.setItem(key, JSON.stringify({ ...row, syncedAt }));
+      if (expectedPage === undefined || row.page === expectedPage) {
+        localStorage.setItem(key, JSON.stringify({ ...row, syncedAt }));
+      }
     }
   } catch {
     // Local progress remains available even if sync metadata cannot be written.
