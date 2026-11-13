@@ -324,7 +324,7 @@ export default function DocumentViewer() {
           console.error(err);
           if (doc && POWERPOINT_TYPES.has(doc.fileType)) {
             setPresentationRenderFailed(true);
-            reportReaderIssue(err instanceof Error ? `Could not load generated presentation PDF: ${err.message}` : "Could not load generated presentation PDF");
+            reportReaderIssue("The generated presentation PDF could not be loaded by the Nexus reader.");
           }
           if (isImageDocument) {
             setFailedImageUrl(requestedUrl);
@@ -417,7 +417,7 @@ export default function DocumentViewer() {
         }
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update your library");
+      toast.error("Nexus couldn't update your Library. Check your connection and try again.");
     }
   };
 
@@ -463,7 +463,7 @@ export default function DocumentViewer() {
         description: "They can inspect the incident and decide whether to enable access to the original file.",
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not send the report");
+      toast.error("Nexus couldn't send your report. Please try again.");
     }
   };
 
@@ -476,7 +476,7 @@ export default function DocumentViewer() {
       const httpUrl = convexUrl.replace(".convex.cloud", ".convex.site");
       window.location.assign(`${httpUrl}/presentation-download?token=${encodeURIComponent(token)}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not download the original presentation");
+      toast.error("Nexus couldn't prepare the original presentation download. Please try again.");
     }
   };
 
