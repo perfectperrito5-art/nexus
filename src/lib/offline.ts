@@ -1,7 +1,7 @@
 /**
- * Offline study cache. "Save for offline" downloads the document blob once
- * (while online) into the browser's Cache API. When the member opens it
- * later — with zero data — the viewer serves it straight from this cache.
+ * Offline study cache. Saving a document to the Library automatically
+ * downloads its complete content (while online) into the browser's Cache API.
+ * When the member opens it later — with zero data — the viewer serves it here.
  */
 const DOC_CACHE = "nexus-docs-v1";
 const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
@@ -307,8 +307,8 @@ export function getBankOffline<T>(bankId: string): T | null {
  * results to localStorage as they arrive. When the device is offline the
  * pages read those snapshots instead of waiting on the (unreachable)
  * server. Documents themselves are never snapshotted — only metadata —
- * and are only readable offline when the member explicitly saved them
- * with "Save for offline" (Cache API above).
+ * and are only readable offline when the member saved them to their Library
+ * (Cache API above).
  * ===================================================================== */
 
 const SNAP_PREFIX = "nexus:snap:v1:";
