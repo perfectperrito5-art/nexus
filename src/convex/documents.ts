@@ -21,6 +21,15 @@ const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
 const isPowerPointType = (fileType: string) =>
   fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
   fileType === "application/vnd.ms-powerpoint";
+
+/** Internal converter diagnostics must never leave public document queries. */
+function withoutPresentationConversionError<T extends { presentationConversionError?: string }>(
+  document: T,
+): Omit<T, "presentationConversionError"> {
+  const safeDocument = { ...document };
+  delete safeDocument.presentationConversionError;
+  return safeDocument;
+}
 const ALLOWED_TYPES = [
   "application/pdf",
   "application/msword",
@@ -364,7 +373,7 @@ export const getDocument = query({
       : false;
 
     return {
-      ...doc,
+      ...withoutPresentationConversionError(doc),
       // Never expose the original PowerPoint storage URL unless an admin explicitly enabled
       // original-file download for this exact document. PPTs are read through the generated PDF.
       storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
@@ -465,7 +474,7 @@ export const listDocuments = query({
         // Skip documents whose bytes are gone (deleted via the dashboard).
         if (!storageUrl) return null;
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
@@ -548,7 +557,7 @@ export const listNewForMember = query({
         const storageUrl = await ctx.storage.getUrl(d.storageId);
         if (!storageUrl) return null;
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
@@ -633,7 +642,7 @@ export const listTrending = query({
         // Skip documents whose bytes are gone (deleted via the dashboard).
         if (!storageUrl) return null;
         return {
-          ...doc,
+          ...withoutPresentationConversionError(doc),
           storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
@@ -714,7 +723,7 @@ export const listForYou = query({
         // Skip documents whose bytes are gone (deleted via the dashboard).
         if (!storageUrl) return null;
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount,
           uploader: uploader
@@ -747,7 +756,7 @@ export const myUploads = query({
       docs.map(async (d) => {
         const storageUrl = await ctx.storage.getUrl(d.storageId);
         return {
-          ...d,
+          ...withoutPresentationConversionError(d),
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           fileMissing: !storageUrl,
         };

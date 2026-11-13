@@ -36,10 +36,8 @@ export const emailOtp = Email({
   },
 });
 
-// Sign-in codes are sent by the Freebuff integrations gateway, which knows
-// this project by its own key: VLY_INTEGRATION_KEY, a Convex environment
-// variable set when the project was created. The email's wording is fixed by
-// the gateway.
+// Sign-in codes are sent through the configured integrations gateway.
+// Configuration details remain server-side and are never returned to members.
 function freebuffEmailOtpUrl(): string {
   const base =
     process.env.VLY_INTEGRATION_BASE_URL || "https://integrations.vly.ai";
@@ -49,25 +47,23 @@ function freebuffEmailOtpUrl(): string {
 function freebuffEmailOtpHeaders(): Record<string, string> {
   const key = process.env.VLY_INTEGRATION_KEY;
   if (!key) {
-    throw new Error(
-      "VLY_INTEGRATION_KEY is not set on this Convex deployment, so email sign-in cannot send codes.",
-    );
+    console.error("[auth] Email OTP integration key is not configured.");
+    throw new Error("Sign-in is temporarily unavailable. Please try again later.");
   }
   return { Authorization: `Bearer ${key}` };
 }
 
-// Never stringify the whole request error: it carries the request headers.
+// Never return gateway response bodies, request details, or Axios messages to clients.
 function freebuffEmailOtpError(error: unknown): Error {
   const response = (
-    error as { response?: { status?: number; data?: { error?: unknown } } }
+    error as { response?: { status?: number } }
   )?.response;
   if (response) {
-    const detail =
-      typeof response.data?.error === "string" ? `: ${response.data.error}` : "";
-    return new Error(
-      `Could not send the sign-in code (HTTP ${response.status})${detail}`,
-    );
+    console.error("[auth] Email OTP delivery failed.", {
+      status: response.status ?? "unknown",
+    });
+  } else {
+    console.error("[auth] Email OTP delivery failed before receiving a response.");
   }
-  const message = error instanceof Error ? error.message : String(error);
-  return new Error(`Could not send the sign-in code: ${message}`);
+  return new Error("We couldn't send a sign-in code right now. Please try again shortly.");
 }

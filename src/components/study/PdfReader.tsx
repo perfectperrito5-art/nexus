@@ -46,6 +46,21 @@ const PEN_COLORS = [
 ];
 const HOST_PADDING = 32; // p-4 on both sides of the scroll host
 
+/** Translate PDF.js/network failures into useful messages without exposing internals. */
+function getPdfLoadErrorMessage(error: unknown): string {
+  const detail = error instanceof Error ? error.message.toLowerCase() : "";
+  if (detail.includes("password")) {
+    return "This PDF is password-protected and can't be opened in Nexus.";
+  }
+  if (detail.includes("invalid pdf") || detail.includes("missing pdf")) {
+    return "This file doesn't appear to be a valid PDF. Ask the uploader to check the original file.";
+  }
+  if (detail.includes("fetch") || detail.includes("network")) {
+    return "Nexus couldn't retrieve this PDF. Check your connection and try opening it again.";
+  }
+  return "This PDF couldn't be opened. Refresh the document and try again. If it keeps failing, report the problem to the Nexus team.";
+}
+
 function loadStrokes(documentId: string): PageStrokes {
   try {
     const raw = localStorage.getItem(DRAW_STORE_PREFIX + documentId);
@@ -184,7 +199,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         }
       } catch (err) {
         if (alive) {
-          setError(err instanceof Error ? err.message : "Could not open this PDF");
+          setError(getPdfLoadErrorMessage(err));
         }
       }
     })();
@@ -400,7 +415,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         setRendering(false);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not render this page");
+          setError("Nexus couldn't render this page. Try again, or reopen the document if the problem continues.");
           setRendering(false);
         }
       }

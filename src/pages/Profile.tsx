@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { FlipHorizontal } from "@phosphor-icons/react/dist/csr/FlipHorizontal";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
@@ -183,7 +184,7 @@ export default function ProfilePage() {
       navigate("/");
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Could not delete your account",
+        getSafeErrorMessage(err, "Nexus couldn't delete your account. Please try again or contact the Nexus team."),
       );
     }
   };

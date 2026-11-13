@@ -6,6 +6,15 @@ const isPowerPointType = (fileType: string) =>
   fileType === "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
   fileType === "application/vnd.ms-powerpoint";
 
+/** Internal converter diagnostics are not part of member-facing library data. */
+function withoutPresentationConversionError<T extends { presentationConversionError?: string }>(
+  document: T,
+): Omit<T, "presentationConversionError"> {
+  const safeDocument = { ...document };
+  delete safeDocument.presentationConversionError;
+  return safeDocument;
+}
+
 /** Save a document into the member's personal library. */
 export const saveDocument = mutation({
   args: { documentId: v.id("documents") },
@@ -87,7 +96,7 @@ export const myLibrary = query({
               .first())
           : false;
         return {
-          ...doc,
+          ...withoutPresentationConversionError(doc),
           storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
           canDownloadOriginalPresentation:
             isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload && presentationHasIssue,

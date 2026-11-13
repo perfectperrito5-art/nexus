@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -296,8 +297,8 @@ export default function BankEditor() {
       toast.success(editing ? "Question bank updated" : "Question bank created");
       navigate(`/bank/${bankId}`);
     } catch (err) {
-      console.error(err);
-      toast.error(err instanceof Error ? err.message : "Could not save question bank");
+      console.error("[Nexus] Question bank save failed.");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't save this question bank. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -310,7 +311,7 @@ export default function BankEditor() {
       toast.success("Question bank deleted");
       navigate("/banks");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't delete this question bank. Please try again."));
     }
   };
 
