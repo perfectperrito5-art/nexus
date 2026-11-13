@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
@@ -148,7 +149,7 @@ function SheetBody({ day, onClose }: { day: Date; onClose: () => void }) {
       await remove({ id });
       toast.success("Activity deleted");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't delete that activity. Please try again."));
     }
   };
 
@@ -340,7 +341,7 @@ function ActivityForm({
       }
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't save that activity. Please try again."));
     } finally {
       setSaving(false);
     }
