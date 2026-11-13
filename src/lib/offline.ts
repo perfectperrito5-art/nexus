@@ -131,30 +131,50 @@ export async function cacheDocOffline(url: string): Promise<boolean> {
   }
 }
 
+// Coalesce concurrent requests to cache the same complete document. This
+// prevents repeated opens and save transitions from downloading duplicate blobs.
+const pendingDocCacheJobs = new Map<string, Promise<boolean>>();
+
 /** Cache every page of a document (photo documents have several blobs). */
-export async function cacheDocUrls(urls: string[]): Promise<boolean> {
-  if (!cacheAvailable() || urls.length === 0) return false;
-  try {
-    const cache = await caches.open(DOC_CACHE);
-    // Explicit offline saves still cache the whole document, but bounded
-    // concurrency avoids opening dozens of simultaneous requests for scans.
-    const concurrency = 3;
-    let complete = true;
-    for (let i = 0; i < urls.length; i += concurrency) {
-      const batch = urls.slice(i, i + concurrency);
-      await Promise.all(
-        batch.map(async (url) => {
-          if (await cache.match(url)) return;
-          const res = await fetch(url);
-          if (res.ok) await cache.put(url, res);
-          else complete = false;
-        }),
-      );
+export function cacheDocUrls(urls: string[]): Promise<boolean> {
+  const uniqueUrls = Array.from(new Set(urls.filter(Boolean)));
+  if (!cacheAvailable() || uniqueUrls.length === 0) return Promise.resolve(false);
+
+  const jobKey = [...uniqueUrls].sort().join("\n");
+  const pending = pendingDocCacheJobs.get(jobKey);
+  if (pending) return pending;
+
+  const job = (async () => {
+    try {
+      const cache = await caches.open(DOC_CACHE);
+      // Bounded concurrency avoids opening dozens of simultaneous requests
+      // for scanned documents and keeps the reader responsive.
+      const concurrency = 3;
+      let complete = true;
+      for (let i = 0; i < uniqueUrls.length; i += concurrency) {
+        const batch = uniqueUrls.slice(i, i + concurrency);
+        await Promise.all(
+          batch.map(async (url) => {
+            if (await cache.match(url)) return;
+            const response = await fetch(url);
+            if (response.ok) await cache.put(url, response);
+            else complete = false;
+          }),
+        );
+      }
+      return complete;
+    } catch {
+      return false;
     }
-    return complete;
-  } catch {
-    return false;
-  }
+  })();
+
+  pendingDocCacheJobs.set(jobKey, job);
+  void job.finally(() => {
+    if (pendingDocCacheJobs.get(jobKey) === job) pendingDocCacheJobs.delete(jobKey);
+  }).catch(() => {
+    // The caller receives the original promise result.
+  });
+  return job;
 }
 
 /** Check that every required page is present before marking a document offline-ready. */
