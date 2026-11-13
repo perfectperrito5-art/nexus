@@ -88,7 +88,12 @@ export default function HomePage() {
   // The Home shelf is backed by a Convex snapshot, but this device may have
   // a newer unsynchronized page. Prefer that local position when it is newer.
   useEffect(() => {
-    if (!user?._id || !myRecent) {
+    if (!user?._id) {
+      setLocalReadingPages({});
+      setLocalReadingLoaded(true);
+      return;
+    }
+    if (!myRecent) {
       setLocalReadingLoaded(false);
       return;
     }
