@@ -79,7 +79,7 @@ class RootErrorBoundary extends React.Component<
           <div className="max-w-lg text-center">
             <p className="text-sm font-semibold">Nexus couldn't load this screen</p>
             <p className="mt-2 text-sm text-muted-foreground">
-              An unexpected problem interrupted the app. Your account and saved study materials are not affected. Reload Nexus to try again.
+              An unexpected problem interrupted the app. Your account and saved study materials remain saved, but unsaved changes on this screen may need to be entered again. Reload Nexus to try again.
             </p>
             <button
               onClick={() => window.location.reload()}
