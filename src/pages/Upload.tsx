@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -296,7 +297,7 @@ export default function Upload() {
         }
       }
       console.error(err);
-      toast.error("Upload failed", { description: err instanceof Error ? err.message : "Something went wrong. Try again." });
+      toast.error("Upload failed", { description: getSafeErrorMessage(err, "Something went wrong. Please try the upload again.") });
       setDraft((current) => (current ? { ...current, uploading: false } : current));
       setUploadProgress(null);
     }
@@ -638,7 +639,7 @@ export default function Upload() {
                               toast.success("File removed");
                             } catch (err) {
                               toast.error(
-                                err instanceof Error ? err.message : "Could not remove file",
+                                getSafeErrorMessage(err, "Nexus couldn't remove this file. Please try again."),
                               );
                             }
                           }}
