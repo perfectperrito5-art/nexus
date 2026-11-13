@@ -769,31 +769,35 @@ function ReaderArea({
     }).finally(() => setProgressReady(true));
   }, [user?._id, documentId, restoreLocalProgress, isPdf, isImage, urls.length, onImagePageRequest]);
 
-  // Local persistence happens first, so closing the browser or losing the
-  // connection cannot discard the latest page. Convex sync is best-effort.
+  // Persist locally immediately after a page change. This is a tiny record,
+  // not document bytes, so it does not block rendering or trigger large writes.
   useEffect(() => {
     if (!user?._id || !progressReady) return;
+    const page = isPdf ? pdfPage : isImage ? imgPage : 0;
+    void saveLocalReadingPosition({
+      userId: user._id,
+      documentId,
+      page,
+      updatedAt: Date.now(),
+    });
+  }, [pdfPage, imgPage, documentId, isPdf, isImage, user?._id, progressReady]);
+
+  // Debounce only the network mutation. If it fails or the device is offline,
+  // the local record remains pending for the reconnect sync below.
+  useEffect(() => {
+    if (!user?._id || !progressReady || !online) return;
     window.clearTimeout(progressTimer.current);
     progressTimer.current = window.setTimeout(() => {
       const page = isPdf ? pdfPage : isImage ? imgPage : 0;
       void (async () => {
-        const position = {
-          userId: user._id,
-          documentId,
-          page,
-          updatedAt: Date.now(),
-        };
-        await saveLocalReadingPosition(position);
-        if (online) {
-          try {
-            await saveProgress({ documentId: documentId as never, page });
-            await markReadingPositionSynced(user._id, documentId);
-          } catch {
-            // The locally persisted position remains queued for a later sync.
-          }
+        try {
+          await saveProgress({ documentId: documentId as never, page });
+          await markReadingPositionSynced(user._id, documentId);
+        } catch {
+          // The locally persisted position remains queued for a later sync.
         }
       })();
-    }, 450);
+    }, 850);
     return () => window.clearTimeout(progressTimer.current);
   }, [pdfPage, imgPage, documentId, saveProgress, isPdf, isImage, user?._id, online, progressReady]);
 
