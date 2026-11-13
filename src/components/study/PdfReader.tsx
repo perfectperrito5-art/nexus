@@ -178,8 +178,9 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         const data = await blob.arrayBuffer();
         const doc = await pdfjsLib.getDocument({ data }).promise;
         if (alive) {
+          const restoredPage = Math.min(Math.max(1, pageRef.current), doc.numPages);
           setPdf(doc);
-          onPageChange(1);
+          if (restoredPage !== pageRef.current) onPageChange(restoredPage);
         }
       } catch (err) {
         if (alive) {
