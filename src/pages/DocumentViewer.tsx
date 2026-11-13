@@ -166,14 +166,15 @@ export default function DocumentViewer() {
   const autoCacheStarted = useRef<string | null>(null);
   const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
 
-  const reportReaderIssue = useCallback((detail: string) => {
+  const reportReaderIssue = useCallback(() => {
     if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || reportedPresentationIssue.current === doc._id) return;
     reportedPresentationIssue.current = doc._id;
     void reportPresentationIssue({
       documentId: doc._id as never,
       source: "reader",
-      errorDetail: detail,
-    }).catch((error) => console.error("Could not alert admins about presentation failure", error));
+    }).catch(() => {
+      reportedPresentationIssue.current = null;
+    });
   }, [doc?._id, doc?.fileType, online, reportPresentationIssue]);
 
   useEffect(() => {
@@ -183,7 +184,7 @@ export default function DocumentViewer() {
 
   useEffect(() => {
     if (online && presentationRenderFailed) {
-      reportReaderIssue("The generated presentation PDF could not be rendered by the Nexus reader.");
+      reportReaderIssue();
     }
   }, [online, presentationRenderFailed, reportReaderIssue]);
 
@@ -224,9 +225,7 @@ export default function DocumentViewer() {
     if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl) return;
     if (doc.presentationConversionStatus !== "queued" && doc.presentationConversionStatus !== "processing") return;
     const timer = window.setTimeout(() => {
-      reportReaderIssue(
-        `Presentation remained ${doc.presentationConversionStatus} for over two minutes. Conversion timestamp: ${doc.presentationConversionUpdatedAt ?? "not recorded"}.`,
-      );
+      reportReaderIssue();
     }, 120_000);
     return () => window.clearTimeout(timer);
   }, [
@@ -324,7 +323,6 @@ export default function DocumentViewer() {
           console.error(err);
           if (doc && POWERPOINT_TYPES.has(doc.fileType)) {
             setPresentationRenderFailed(true);
-            reportReaderIssue("The generated presentation PDF could not be loaded by the Nexus reader.");
           }
           if (isImageDocument) {
             setFailedImageUrl(requestedUrl);
@@ -457,7 +455,6 @@ export default function DocumentViewer() {
       await reportPresentationIssue({
         documentId: doc._id as never,
         source: "manual",
-        errorDetail: "A student reports that this PowerPoint presentation does not open.",
       });
       toast.success("Report sent to Nexus administrators", {
         description: "They can inspect the incident and decide whether to enable access to the original file.",
@@ -643,9 +640,8 @@ export default function DocumentViewer() {
           onImagePageRequest={setRequestedImagePage}
           failedImageUrl={failedImageUrl}
           online={online}
-          onPresentationRenderError={(detail) => {
+          onPresentationRenderError={() => {
             setPresentationRenderFailed(true);
-            reportReaderIssue(detail);
           }}
           initialPage={
             doc.fileType === "application/pdf" || doc.fileType.startsWith("image/") || (POWERPOINT_TYPES.has(doc.fileType) && !!doc.presentationPdfUrl)
