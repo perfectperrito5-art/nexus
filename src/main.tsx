@@ -69,7 +69,7 @@ class RootErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error) {
     // Keep diagnostics in the browser console for debugging, never in the UI.
-    console.error("[Nexus] Unhandled application render error:", error);
+    console.error("[Nexus] An unhandled application render error occurred.");
   }
 
   render() {
