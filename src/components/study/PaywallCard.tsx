@@ -1,3 +1,4 @@
+import { getSafeErrorMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { formatMonth, formatTsh } from "@/lib/constants";
 import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
@@ -33,7 +34,7 @@ export function PaywallCard({
         description: "An admin will verify your payment : usually within a few minutes.",
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send confirmation");
+      toast.error(getSafeErrorMessage(err, "Nexus couldn't send the payment confirmation. Please try again."));
     } finally {
       setBusy(false);
     }
