@@ -2,8 +2,7 @@
  * - App shell: precache + stale-while-revalidate for same-origin assets
  * - Offline documents: serves blobs saved automatically when a member adds
  *   a document to their Library (stored in the "nexus-docs" cache)
- * - Navigations: network-first with cache fallback so the app still opens
- *   without data.
+ * - Navigations: cache-first with bounded background shell revalidation.
  */
 const APP_CACHE = "nexus-app-v2";
 const DOC_CACHE = "nexus-docs-v1";
