@@ -172,7 +172,7 @@ createRoot(document.getElementById("root")!).render(
         </ToolbarErrorBoundary>
         <ThemeProvider>
           <ConvexAuthProvider client={convex}>
-              <BrowserRouter>
+            <BrowserRouter>
                 <RouteSyncer />
                 <Suspense fallback={<RouteLoading />}>
                   <Routes>
@@ -195,8 +195,8 @@ createRoot(document.getElementById("root")!).render(
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
-              </BrowserRouter>
-              <Toaster />
+            </BrowserRouter>
+            <Toaster />
           </ConvexAuthProvider>
         </ThemeProvider>
       </InstrumentationProvider>
