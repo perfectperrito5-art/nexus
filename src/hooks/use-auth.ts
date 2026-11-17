@@ -29,13 +29,13 @@ export function useAuth() {
     }
   }, [user]);
 
-  // Safety net: if auth says we're signed in but the user query never
+  // Fast fallback: if auth says we're signed in but the user query never
   // resolves (reconnect storm, session hiccup), fall back to the last
   // locally cached session instead of spinning forever.
   const [stalled, setStalled] = useState(false);
   useEffect(() => {
     if (!online || !isAuthenticated || user !== undefined) return;
-    const t = window.setTimeout(() => setStalled(true), 4500);
+    const t = window.setTimeout(() => setStalled(true), 1500);
     return () => window.clearTimeout(t);
   }, [online, isAuthenticated, user]);
 
