@@ -74,7 +74,11 @@ const pendingDocBlobRequests = new Map<string, Promise<Blob>>();
 /** Fetch one page cache-first. The viewer deliberately calls this per-page
  * so a multi-photo document does not download every image before opening.
  * Concurrent current-page/prefetch requests for the same URL are coalesced. */
-function fetchDocBlob(url: string, userId?: string): Promise<Blob> {
+function fetchDocBlob(
+  url: string,
+  userId?: string,
+  allowNetwork = true,
+): Promise<Blob> {
   const requestKey = userId ? `${userId}:${url}` : url;
   const pending = pendingDocBlobRequests.get(requestKey);
   if (pending) return pending;
@@ -95,11 +99,23 @@ function fetchDocBlob(url: string, userId?: string): Promise<Blob> {
       if (recent) return recent;
     }
 
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Could not load the document");
-    const blob = await res.blob();
-    if (userId) void cacheRecentDocPage(userId, url, blob);
-    return blob;
+    // Never wait on a network request when the shared connectivity monitor
+    // has already established that the backend is unreachable.
+    if (!allowNetwork) {
+      throw new Error("This document is not saved for offline reading on this device.");
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 6_000);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error("Could not load the document");
+      const blob = await res.blob();
+      if (userId) void cacheRecentDocPage(userId, url, blob);
+      return blob;
+    } finally {
+      window.clearTimeout(timeout);
+    }
   })();
 
   pendingDocBlobRequests.set(requestKey, request);
@@ -291,7 +307,7 @@ export default function DocumentViewer() {
         if (!isImageDocument) return;
         const nextUrl = docUrls[requestedIndex + 1];
         if (nextUrl && !blobMap[nextUrl]) {
-          void fetchDocBlob(nextUrl, user?._id).then((nextBlob) => {
+          void fetchDocBlob(nextUrl, user?._id, online).then((nextBlob) => {
             if (alive) cacheBlobInMemory(nextUrl, nextBlob, requestedIndex);
           }).catch(() => {
             // Prefetch is best-effort; the page will retry when selected.
@@ -310,7 +326,7 @@ export default function DocumentViewer() {
       // Once the image reader is mounted, it can display its own per-page loader.
       if (!isImageDocument || Object.keys(blobMap).length === 0) setBlobLoading(true);
       try {
-        const blob = await fetchDocBlob(requestedUrl, user?._id);
+        const blob = await fetchDocBlob(requestedUrl, user?._id, online);
         if (!alive) return;
         cacheBlobInMemory(requestedUrl, blob, requestedIndex);
         setBlobLoading(false);
