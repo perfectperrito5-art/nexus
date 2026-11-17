@@ -51,11 +51,18 @@ self.addEventListener("fetch", (event) => {
     const refreshShell = caches.open(APP_CACHE).then(async (cache) => {
       const cachedShell = await cache.match("/index.html");
       if (!cachedShell) return;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2_500);
       try {
-        const response = await fetch("/index.html", { cache: "no-store" });
+        const response = await fetch("/index.html", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (response.ok) await cache.put("/index.html", response);
       } catch {
         // Keep the last known good shell when the network is unavailable.
+      } finally {
+        clearTimeout(timeout);
       }
     });
     event.waitUntil(refreshShell);
