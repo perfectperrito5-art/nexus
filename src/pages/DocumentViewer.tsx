@@ -79,7 +79,7 @@ function fetchDocBlob(
   userId?: string,
   allowNetwork = true,
 ): Promise<Blob> {
-  const requestKey = userId ? `${userId}:${url}` : url;
+  const requestKey = `${userId ?? "anonymous"}:${url}:${allowNetwork ? "network" : "cache-only"}`;
   const pending = pendingDocBlobRequests.get(requestKey);
   if (pending) return pending;
 
@@ -106,7 +106,7 @@ function fetchDocBlob(
     }
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 6_000);
+    const timeout = window.setTimeout(() => controller.abort(), 5_000);
     try {
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error("Could not load the document");
