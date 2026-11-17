@@ -40,14 +40,21 @@ export default function LibraryPage() {
 
   useEffect(() => {
     let alive = true;
-    setChecking(true);
+    if (!library) {
+      setChecking(false);
+      return;
+    }
+
+    setChecking(library.length > 0);
+    setOffline(new Set());
+
     (async () => {
-      if (!library) return;
-      const cached: string[] = [];
-      // Check a few documents at a time so a large My Books shelf does not
-      // create a burst of Cache API work during page load.
-      for (let i = 0; i < library.length; i += 3) {
-        const batch = library.slice(i, i + 3);
+      // Check visible shelf entries first, then continue in small background
+      // batches. The list itself is already rendered from its local snapshot;
+      // cache discovery must never hold the whole shelf behind a spinner.
+      const batchSize = 8;
+      for (let i = 0; i < library.length; i += batchSize) {
+        const batch = library.slice(i, i + batchSize);
         const results = await Promise.all(
           batch.map(async (doc) => {
             const urls = doc.presentationPdfUrl
@@ -60,14 +67,23 @@ export default function LibraryPage() {
             return urls.length > 0 && (await areDocUrlsCached(urls)) ? doc._id : null;
           }),
         );
-        for (const id of results) if (id !== null) cached.push(id);
         if (!alive) return;
+
+        const cachedIds = results.filter((id): id is string => id !== null);
+        if (cachedIds.length > 0) {
+          setOffline((current) => new Set([...current, ...cachedIds]));
+        }
+
+        // Stop showing the checking indicator after the first visible batch;
+        // the remaining entries are verified without blocking interaction.
+        if (i === 0) setChecking(false);
+        if (i + batchSize < library.length) {
+          await new Promise((resolve) => window.setTimeout(resolve, 40));
+        }
       }
-      if (alive) {
-        setOffline(new Set(cached));
-        setChecking(false);
-      }
+      if (alive) setChecking(false);
     })();
+
     return () => {
       alive = false;
     };
