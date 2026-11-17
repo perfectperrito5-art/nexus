@@ -57,7 +57,7 @@ self.addEventListener("fetch", (event) => {
         const response = await fetch("/index.html", {
           cache: "no-store",
           signal: controller.signal,
-        });
+        }).catch(() => undefined);
         if (response.ok) await cache.put("/index.html", response);
       } catch {
         // Keep the last known good shell when the network is unavailable.
