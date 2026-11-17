@@ -1,7 +1,6 @@
 import '@vly-ai/integrations';
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
-import { SplashGate } from "@/components/SplashGate";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
@@ -173,7 +172,6 @@ createRoot(document.getElementById("root")!).render(
         </ToolbarErrorBoundary>
         <ThemeProvider>
           <ConvexAuthProvider client={convex}>
-            <SplashGate>
               <BrowserRouter>
                 <RouteSyncer />
                 <Suspense fallback={<RouteLoading />}>
@@ -199,7 +197,6 @@ createRoot(document.getElementById("root")!).render(
                 </Suspense>
               </BrowserRouter>
               <Toaster />
-            </SplashGate>
           </ConvexAuthProvider>
         </ThemeProvider>
       </InstrumentationProvider>
