@@ -46,29 +46,30 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   // App navigation is cache-first: a slow or captive connection must
-  // never hold the student in front of a blank page. Refresh the shell in
-  // the background so the current visit remains immediate.
+  // never hold the student in front of a blank page. Revalidate only when
+  // a cached shell exists, and register the background work synchronously.
   if (request.mode === "navigate") {
+    const refreshShell = caches.open(APP_CACHE).then(async (cache) => {
+      const cachedShell = await cache.match("/index.html");
+      if (!cachedShell) return;
+      try {
+        const response = await fetch("/index.html", { cache: "no-store" });
+        if (response.ok) await cache.put("/index.html", response);
+      } catch {
+        // Keep the last known good shell when the network is unavailable.
+      }
+    });
+    event.waitUntil(refreshShell);
+
     event.respondWith(
       caches.open(APP_CACHE).then(async (cache) => {
         const cachedShell = await cache.match("/index.html");
-        if (cachedShell) {
-          event.waitUntil(
-            fetch("/index.html", { cache: "no-store" })
-              .then((response) => {
-                if (response.ok) return cache.put("/index.html", response);
-              })
-              .catch(() => undefined),
-          );
-          return cachedShell;
-        }
+        if (cachedShell) return cachedShell;
 
         // First-ever visit has no offline shell yet; use the network once
         // and seed the cache for subsequent offline launches.
         const response = await fetch(request);
-        if (response.ok) {
-          await cache.put("/index.html", response.clone());
-        }
+        if (response.ok) await cache.put("/index.html", response.clone());
         return response;
       }).catch(async () => {
         const fallback = await caches.match("/index.html");
