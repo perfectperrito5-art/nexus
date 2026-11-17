@@ -69,7 +69,7 @@ export default function LibraryPage() {
         );
         if (!alive) return;
 
-        const cachedIds = results.filter((id): id is string => id !== null);
+        const cachedIds = results.filter((id) => id !== null);
         if (cachedIds.length > 0) {
           setOffline((current) => new Set([...current, ...cachedIds]));
         }
