@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nexus icon anatomy — stroke & duotone explainer</title>
+<style>
+  :root {
+    --paper: #f6f1e3;
+    --ink: #2b2416;
+    --viridian: #175247;
+    --brass: #b08a3e;
+    --line: #e2d7bb;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 48px 24px 96px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 34px; margin-bottom: 6px; }
+  h2 { font-size: 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .lead { color: #6d6249; max-width: 640px; margin-bottom: 8px; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 24px; }
+  .cell {
+    background: #fdfaf0;
+    border: 1px solid var(--line);
+    border-radius: 14px 14px 7px 7px;
+    padding: 20px;
+    width: 200px;
+    text-align: center;
+  }
+  .cell p { font-size: 12px; color: #6d6249; margin-top: 12px; line-height: 1.45; }
+  .cell strong { display: block; font-size: 14px; color: var(--ink); }
+  svg { display: block; margin: 0 auto; }
+
+  /* hover demo */
+  .hoverable { transition: transform .25s ease; cursor: pointer; }
+  .hoverable:hover { transform: translateY(-4px); }
+  .hoverable:hover .arrow-up { transform: translateY(-4px); transition: transform .25s ease; }
+  .arrow-up { transition: transform .25s ease; }
+
+  .compare-note {
+    background: color-mix(in srgb, var(--brass) 10%, var(--paper));
+    border-left: 3px solid var(--brass);
+    padding: 14px 18px;
+    margin-top: 20px;
+    font-size: 14px;
+    max-width: 640px;
+  }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Icon anatomy for Nexus</h1>
+  <p class="lead">What "stroke" means, why it changes everything, and what duotone actually is — drawn with the Nexus palette so you can judge it in context.</p>
+
+  <!-- ===================== STROKE ===================== -->
+  <h2>1 · What a stroke is</h2>
+  <p class="lead">Every icon is a drawing made of <em>strokes</em> — the ink lines of the shape. The <strong>stroke width</strong> is how thick that ink is. Same book, four thicknesses:</p>
+  <div class="row">
+    <div class="cell">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c5.5-1.5 8 0 8 0V5.5Z"/>
+      </svg>
+      <strong>1px — thin</strong>
+      <p>Delicate, editorial. Gets fuzzy at 16px on phones. Feels like a fine-print engraving.</p>
+    </div>
+    <div class="cell">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/>
+      </svg>
+      <strong>1.5px — light</strong>
+      <p>Elegant but can look fragile next to bold headings.</p>
+    </div>
+    <div class="cell">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/>
+      </svg>
+      <strong>2px — the Nexus weight</strong>
+      <p>Confident, crisp at every size, survives both dark and light themes. <em>This is what a custom set would use.</em></p>
+    </div>
+    <div class="cell">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/>
+      </svg>
+      <strong>2.75px — heavy</strong>
+      <p>Chunky, childish next to an academic serif. Too much.</p>
+    </div>
+  </div>
+
+  <div class="compare-note">
+    <strong>Why 2px:</strong> at 20–24px render size, a 2px stroke is ~8–10% of the icon — the same proportion as university-press book engravings and most serious design systems. Below that it whispers; above that it shouts. And crucially, <em>every icon in the set must use the same width</em> — one icon at 1.5px next to others at 2px reads as broken, not varied.
+  </div>
+
+  <!-- ===================== CORNERS ===================== -->
+  <h2>2 · Stroke ends &amp; corners — the personality dial</h2>
+  <p class="lead">Same book, same 2px width — only how the ink <em>ends</em> and <em>turns</em> changes. This is where "unique but consistent" actually lives:</p>
+  <div class="row">
+    <div class="cell">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/>
+      </svg>
+      <strong>Square ends, sharp turns</strong>
+      <p>Technical, cold, blueprint-like. This is the "default AI" look.</p>
+    </div>
+    <div class="cell">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/>
+      </svg>
+      <strong>Rounded ends, rounded turns</strong>
+      <p>Warm, human, hand-inked. Matches the arch radius and Fraunces serif. <em>Nexus direction.</em></p>
+    </div>
+  </div>
+
+  <!-- ===================== DUOTONE ===================== -->
+  <h2>3 · Single-stroke vs duotone</h2>
+  <p class="lead">"Duotone" means two inks: the main shape in full ink, plus a <em>second, softer ink</em> filling part of the shape. It is not two colours clashing — it's one colour at full strength and the same-family colour diluted, like a highlight wash on a book engraving.</p>
+  <div class="row">
+    <div class="cell">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/><path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z"/>
+      </svg>
+      <strong>Single-stroke</strong>
+      <p>Outline only. Quiet, linear, uniform. Perfect for plumbing icons (close ×, arrows, settings).</p>
+    </div>
+    <div class="cell">
+      <svg width="72" height="72" viewBox="0 0 24 24">
+        <path d="M12 5.5C7.5 4.2 5 5.5 4 5.5V19c1-0.2 3.5-1.3 8-0.2V5.5Z" fill="#175247" opacity="0.18"/>
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c5.5-1.5 8 0 8 0V5.5Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong>Duotone — soft wash</strong>
+      <p>Left page gets an 18% viridian wash under the same stroke. The icon gains body and depth without a container box.</p>
+    </div>
+    <div class="cell">
+      <svg width="72" height="72" viewBox="0 0 24 24">
+        <path d="M12 5.5C7.5 4.2 5 5.5 4 5.5V19c1-0.2 3.5-1.3 8-0.2V5.5Z" fill="#b08a3e" opacity="0.30"/>
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c5.5-1.5 8 0 8 0V5.5Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong>Duotone — brass wash</strong>
+      <p>The Forest &amp; Champagne pairing: viridian ink + brass wash. Only Nexus will look like this.</p>
+    </div>
+    <div class="cell">
+      <svg width="72" height="72" viewBox="0 0 24 24">
+        <path d="M12 5.5C7.5 4.2 5 5.5 4 5.5V19c1-0.2 3.5-1.3 8-0.2V5.5Z" fill="#175247"/>
+        <path d="M4 5.5C4 5.5 6.5 4 12 5.5V19c-5.5-1.5-8 0-8 0V5.5Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M20 5.5C20 5.5 17.5 4 12 5.5V19c5.5-1.5 8 0 8 0V5.5Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong>Duotone — solid fill</strong>
+      <p>Full fill = the "active" state. E.g. the current page in the sidebar. Same geometry, just more ink.</p>
+    </div>
+  </div>
+
+  <div class="compare-note">
+    <strong>Where each belongs:</strong> single-stroke for utility (close, arrows, toggles) · soft wash as the resting state of identity icons (nav, categories, empty states) · solid fill only for "you are here" active states. One system, three ink levels — that's the consistency.
+  </div>
+
+  <!-- ===================== CUSTOM SHAPE ===================== -->
+  <h2>4 · What "custom" buys you — the same book, Nexus-drawn</h2>
+  <p class="lead">Stock libraries draw a generic book. A Nexus book can carry identity details: the arch-shaped cover curve, a brass bookmark ribbon, the ruled-paper hint. Same 24×24 grid, same 2px stroke — but no other app has it.</p>
+  <div class="row">
+    <div class="cell" style="width: 260px;">
+      <svg width="80" height="80" viewBox="0 0 24 24">
+        <!-- arch top curve, brass bookmark, round strokes -->
+        <path d="M12 6.2C8.2 4.8 5.4 5.6 4 5.9V18.6c1.4-.3 4.2-1.1 8 .3V6.2Z" fill="#175247" opacity="0.14"/>
+        <path d="M4 18.6V5.9C5.4 5.6 8.2 4.8 12 6.2c3.8-1.4 6.6-.6 8-.3v12.7c-1.4-.3-4.2-1.1-8 .3-3.8-1.4-6.6-.6-8-.3Z" fill="none" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 6.2v12.3" stroke="#175247" stroke-width="2" stroke-linecap="round"/>
+        <path d="M9.2 6v4l1.4-1 1.4 1V6.4" fill="#b08a3e" stroke="#b08a3e" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <strong>Nexus "book" concept</strong>
+      <p>Viridian wash on the left page, brass bookmark ribbon, rounded 2px ink. Custom geometry + the two-ink system = unmistakably ours.</p>
+    </div>
+    <div class="cell hoverable" style="width: 260px;">
+      <svg width="80" height="80" viewBox="0 0 24 24" fill="none">
+        <rect x="4" y="10" width="16" height="8" rx="2" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 4v9" stroke="#175247" stroke-width="2" stroke-linecap="round"/>
+        <path class="arrow-up" d="M8.5 9.5 12 6l3.5 3.5" stroke="#175247" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong>Micro-animation demo — hover me</strong>
+      <p>The upload tray with the arrow nudging upward on hover. Small, physical, once-per-interaction. No loops.</p>
+    </div>
+  </div>
+
+  <h2>5 · The guardrails (so it never becomes noise)</h2>
+  <p class="lead">
+    · Every icon on a 24×24 grid, drawn with 2px rounded ink.<br>
+    · Three ink levels only: outline, wash, fill.<br>
+    · Brass wash is reserved for the identity set — utility icons never wear it.<br>
+    · Animation only on hover / active / tap — never ambient, never looping.<br>
+    · Respects <code>prefers-reduced-motion</code>: animations become instant state changes.
+  </p>
+</div>
+</body>
+</html>
