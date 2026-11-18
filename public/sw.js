@@ -2,8 +2,7 @@
  * - App shell: precache + stale-while-revalidate for same-origin assets
  * - Offline documents: serves blobs saved automatically when a member adds
  *   a document to their Library (stored in the "nexus-docs" cache)
- * - Navigations: network-first with cache fallback so the app still opens
- *   without data.
+ * - Navigations: cache-first with bounded background shell revalidation.
  */
 const APP_CACHE = "nexus-app-v2";
 const DOC_CACHE = "nexus-docs-v1";
@@ -45,16 +44,43 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Page navigations: try the network, fall back to the cached shell.
+  // App navigation is cache-first: a slow or captive connection must
+  // never hold the student in front of a blank page. Revalidate only when
+  // a cached shell exists, and register the background work synchronously.
   if (request.mode === "navigate") {
+    const refreshShell = caches.open(APP_CACHE).then(async (cache) => {
+      const cachedShell = await cache.match("/index.html");
+      if (!cachedShell) return;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2_500);
+      try {
+        const response = await fetch("/index.html", {
+          cache: "no-store",
+          signal: controller.signal,
+        }).catch(() => undefined);
+        if (response.ok) await cache.put("/index.html", response);
+      } catch {
+        // Keep the last known good shell when the network is unavailable.
+      } finally {
+        clearTimeout(timeout);
+      }
+    });
+    event.waitUntil(refreshShell);
+
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(APP_CACHE).then((cache) => cache.put("/index.html", copy));
-          return response;
-        })
-        .catch(() => caches.match("/index.html")),
+      caches.open(APP_CACHE).then(async (cache) => {
+        const cachedShell = await cache.match("/index.html");
+        if (cachedShell) return cachedShell;
+
+        // First-ever visit has no offline shell yet; use the network once
+        // and seed the cache for subsequent offline launches.
+        const response = await fetch(request);
+        if (response.ok) await cache.put("/index.html", response.clone());
+        return response;
+      }).catch(async () => {
+        const fallback = await caches.match("/index.html");
+        return fallback || Response.error();
+      }),
     );
     return;
   }

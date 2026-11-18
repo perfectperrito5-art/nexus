@@ -1,86 +1,112 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/**
- * True while the device is genuinely able to reach the backend.
- *
- * `navigator.onLine` alone is not enough — it stays true on flaky
- * connections (weak Wi-Fi, expired tokens, a backend that's briefly
- * unreachable), which used to leave every query spinning forever and
- * produced teardown "cannot read properties" crashes. So this hook also
- * probes the Convex endpoint now and then: on failure it reports offline
- * (the app then serves local snapshots), and flips back the moment a
- * probe succeeds.
- */
-const ONLINE_POLL_MS = 8000;
-const OFFLINE_POLL_MS = 4000;
-const PROBE_TIMEOUT_MS = 3500;
+const ONLINE_POLL_MS = 15_000;
+const OFFLINE_POLL_MS = 5_000;
+const PROBE_TIMEOUT_MS = 1_200;
 
-function convexReachable(): Promise<boolean> {
-  if (typeof navigator === "undefined") return Promise.resolve(true);
-  // The browser already knows the network is down — no probe needed.
-  if (!navigator.onLine) return Promise.resolve(false);
-  const url = import.meta.env.VITE_CONVEX_URL as string | undefined;
-  if (!url) return Promise.resolve(true);
-  const ctrl = new AbortController();
-  const timer = window.setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
-  return fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl.signal })
-    .then(() => true)
-    .catch(() => false)
-    .finally(() => window.clearTimeout(timer));
+let onlineState = typeof navigator === "undefined" ? true : navigator.onLine;
+let started = false;
+let timer: number | undefined;
+let probeVersion = 0;
+const listeners = new Set<() => void>();
+
+function publishOnline(value: boolean) {
+  if (onlineState === value) return;
+  onlineState = value;
+  listeners.forEach((listener) => listener());
 }
 
+async function convexReachable(): Promise<boolean> {
+  if (typeof navigator === "undefined") return true;
+  if (!navigator.onLine) return false;
+
+  const url = import.meta.env.VITE_CONVEX_URL as string | undefined;
+  if (!url) return true;
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  try {
+    await fetch(url, {
+      mode: "no-cors",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+function scheduleProbe(delay: number) {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => void probe(), delay);
+}
+
+async function probe() {
+  const version = ++probeVersion;
+  const reachable = await convexReachable();
+  if (!started || version !== probeVersion) return;
+
+  publishOnline(reachable);
+  scheduleProbe(reachable ? ONLINE_POLL_MS : OFFLINE_POLL_MS);
+}
+
+function handleOffline() {
+  probeVersion += 1;
+  publishOnline(false);
+  scheduleProbe(OFFLINE_POLL_MS);
+}
+
+function handleOnline() {
+  window.clearTimeout(timer);
+  void probe();
+}
+
+function startMonitor() {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  window.addEventListener("offline", handleOffline);
+  window.addEventListener("online", handleOnline);
+
+  if (!navigator.onLine) publishOnline(false);
+  void probe();
+}
+
+function stopMonitor() {
+  if (!started || listeners.size > 0) return;
+  started = false;
+  probeVersion += 1;
+  window.clearTimeout(timer);
+  window.removeEventListener("offline", handleOffline);
+  window.removeEventListener("online", handleOnline);
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  startMonitor();
+
+  return () => {
+    listeners.delete(listener);
+    stopMonitor();
+  };
+}
+
+function getSnapshot() {
+  return onlineState;
+}
+
+function getServerSnapshot() {
+  return true;
+}
+
+/**
+ * One shared connectivity monitor for the whole app. This avoids each page
+ * and nested component creating its own polling loop and backend probe.
+ * Browser online/offline events are immediate; backend reachability is
+ * confirmed with one short, bounded probe.
+ */
 export function useOnline(): boolean {
-  const [online, setOnline] = useState(
-    () => (typeof navigator === "undefined" ? true : navigator.onLine),
-  );
-
-  useEffect(() => {
-    let alive = true;
-    let timer: number | undefined;
-    let failures = 0;
-
-    const schedule = (ms: number) => {
-      timer = window.setTimeout(() => void probe(), ms);
-    };
-
-    const probe = async () => {
-      const ok = await convexReachable();
-      if (!alive) return;
-      if (ok) {
-        failures = 0;
-        setOnline(true);
-        schedule(ONLINE_POLL_MS);
-      } else {
-        // Only report offline after two failed probes in a row, so a
-        // single slow probe never flickers the app between modes.
-        failures += 1;
-        if (failures >= 2) setOnline(false);
-        schedule(OFFLINE_POLL_MS);
-      }
-    };
-
-    const goOffline = () => {
-      failures = 2;
-      setOnline(false);
-      schedule(OFFLINE_POLL_MS);
-    };
-    const goOnline = () => {
-      failures = 0;
-      window.clearTimeout(timer);
-      void probe();
-    };
-
-    window.addEventListener("offline", goOffline);
-    window.addEventListener("online", goOnline);
-    void probe();
-
-    return () => {
-      alive = false;
-      window.removeEventListener("offline", goOffline);
-      window.removeEventListener("online", goOnline);
-      window.clearTimeout(timer);
-    };
-  }, []);
-
-  return online;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
