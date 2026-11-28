@@ -235,9 +235,10 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
           break;
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [page, numPages, goTo, toggleFullscreen]);
+    const root = rootRef.current;
+    root?.addEventListener("keydown", onKey);
+    return () => root?.removeEventListener("keydown", onKey);
+  }, [page, numPages, goTo, toggleFullscreen, zoom]);
 
   const commitPage = (raw: string) => {
     const n = parseInt(raw, 10);
