@@ -1,5 +1,3 @@
-import { useReaderGestures } from "./use-reader-gestures";
-import { clampZoom, useZoomState } from "./use-zoom";
 import { Button } from "@/components/ui/button";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
@@ -7,9 +5,6 @@ import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { CornersOut } from "@phosphor-icons/react/dist/csr/CornersOut";
 import { CornersIn } from "@phosphor-icons/react/dist/csr/CornersIn";
-import { ArrowsHorizontal } from "@phosphor-icons/react/dist/csr/ArrowsHorizontal";
-import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
-import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 import { ArrowClockwise } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -33,16 +28,12 @@ interface ImageReaderProps {
 
 /**
  * Reader for photo documents (past papers photographed with a phone).
- * Renders one image per page with the same direct-manipulation feel as the
- * PDF reader: swipe in any direction flips pages, pinch zooms around the
- * fingers, dragging pans when zoomed in, double-tap toggles zoom, and the
- * page number always stays in sync with the gesture.
+ * Renders one image per page at fit-to-column size with page navigation.
  */
 export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFailed = false }: ImageReaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
-  const { zoom, setZoom, setZoomRaw, isEased } = useZoomState();
   // The current page's object URL, keyed by page so a flipped page can never
   // briefly show the previous page's photo while its blob is still arriving.
   const [blobUrl, setBlobUrl] = useState<{ key: string; url: string } | null>(null);
@@ -143,7 +134,7 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
     const fitWidth = rotation % 180 ? w * (nat.w / Math.max(nat.h, 1)) : w;
     return Math.min(nat.w || fitWidth, fitWidth);
   }, [hostW, nat, rotation]);
-  const displayW = Math.max(60, Math.round(baseWidth * zoom));
+  const displayW = Math.max(60, Math.round(baseWidth));
 
   const toggleFullscreen = useCallback(() => {
     const el = rootRef.current;
@@ -165,30 +156,9 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  // Direct manipulation: swipe in any direction flips pages, pinch zooms
-  // around the fingers, drags pan when zoomed in, double-tap toggles zoom.
-  useReaderGestures({
-    hostRef,
-    page,
-    pageCount: numPages,
-    onFlip: (dir) => goTo(page + dir),
-    zoom,
-    onZoom: setZoomRaw,
-    // Preview through the same channel the commit uses (the image's width), so
-    // releasing the pinch clears to the zoom we are about to commit instead of
-    // snapping back to the pre-pinch size.
-    onZoomPreview: (z) => {
-      const img = imgRef.current;
-      if (!img) return;
-      img.style.width = z === null ? "" : `${Math.max(60, Math.round(baseWidth * z))}px`;
-    },
-    clampZoom,
-    isDrawMode: () => false,
-    onDoubleTap: () => setZoom(Math.abs(zoom - 1) < 0.02 ? 2 : 1),
-  });
+  // Page navigation remains available; pinch, double-tap and drag-to-zoom are disabled.
 
-  // Keyboard navigation: arrows flip, House/End jump, +/- zoom, 0 resets, F
-  // toggles fullscreen.
+  // Keyboard navigation: arrows flip, House/End jump, F toggles fullscreen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -214,20 +184,6 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
           e.preventDefault();
           goTo(numPages);
           break;
-        case "+":
-        case "=":
-          e.preventDefault();
-          setZoom(zoom + 0.1);
-          break;
-        case "-":
-        case "_":
-          e.preventDefault();
-          setZoom(zoom - 0.1);
-          break;
-        case "0":
-          e.preventDefault();
-          setZoom(1);
-          break;
         case "f":
         case "F":
           e.preventDefault();
@@ -238,7 +194,7 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
     const root = rootRef.current;
     root?.addEventListener("keydown", onKey);
     return () => root?.removeEventListener("keydown", onKey);
-  }, [page, numPages, goTo, toggleFullscreen, zoom]);
+  }, [page, numPages, goTo, toggleFullscreen]);
 
   const commitPage = (raw: string) => {
     const n = parseInt(raw, 10);
@@ -355,47 +311,6 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
         </div>
       </div>
 
-      {/* Tools row: zoom */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-4 py-2">
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setZoom(zoom - 0.1)}
-            aria-label="Zoom out"
-          >
-            <MagnifyingGlassMinus className="size-4" />
-          </Button>
-          <span className="w-11 text-center text-xs font-semibold text-muted-foreground">
-            {Math.round(zoom * 100)}%
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setZoom(zoom + 0.1)}
-            aria-label="Zoom in"
-          >
-            <MagnifyingGlassPlus className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={zoom === 1}
-            onClick={() => setZoom(1)}
-            title="Fit page width (double-tap the page toggles zoom)"
-            aria-label="Fit page width"
-          >
-            <ArrowsHorizontal className="size-4" />
-          </Button>
-        </div>
-        <span className="ml-auto hidden text-[11px] text-muted-foreground md:block">
-          Swipe & scroll flip pages · pinch to zoom · drag to pan when zoomed · double-tap toggles
-        </span>
-      </div>
-
       {/* Page */}
       <div
         ref={hostRef}
@@ -408,7 +323,6 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
             style={{
               width: `${rotation % 180 ? displayW * (nat?.h ?? 1) / Math.max(nat?.w ?? 1, 1) : displayW}px`,
               height: `${rotation % 180 ? displayW : displayW * (nat?.h ?? 1) / Math.max(nat?.w ?? 1, 1)}px`,
-              transition: isEased ? "width .18s ease-out, height .18s ease-out" : "none",
             }}
           >
           <img
@@ -434,9 +348,6 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
               top: "50%",
               transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
               transformOrigin: "center center",
-              // Direct pinch must track the fingers with no lag, so the
-              // transition only arms for control/keyboard-driven changes.
-              transition: isEased ? "width .18s ease-out" : "none",
             }}
             alt={`Page ${page} of ${numPages}`}
           />
