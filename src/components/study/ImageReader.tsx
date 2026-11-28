@@ -126,7 +126,7 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
     }
   }, [page]);
 
-  // Display width: fit the column at zoom 1, never upscale past the photo's
+  // Display width: fit the column, never upscale past the photo's
   // own pixels, scale from there.
   const baseWidth = useMemo(() => {
     const w = Math.max(hostW > 0 ? hostW - 32 : 320, 120);
@@ -335,10 +335,7 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
               })
             }
             draggable={false}
-            // max-w-none: Tailwind's preflight caps every img at its container's
-            // width, which would silently clamp the page back to the fit size the
-            // moment zoom passed ~100% (the counter kept climbing, the page
-            // didn't) — zoom here must own the width instead.
+            // max-w-none: keep the image width controlled by the fit-to-column calculation.
             className="nexus-img-page block max-w-none"
             style={{
               width: `${displayW}px`,
