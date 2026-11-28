@@ -285,7 +285,9 @@ export function ImageReader({ documentId, pages, page, onPageChange, pageLoadFai
   return (
     <div
       ref={rootRef}
-      className="paper-card nexus-reader-root relative flex flex-col overflow-hidden"
+      tabIndex={0}
+      aria-label="Document reading area. Focus here to use keyboard reading controls."
+      className="paper-card nexus-reader-root relative flex flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
     >
       {/* Viewer toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
