@@ -23,8 +23,7 @@ interface TextItemLike {
   height: number;
 }
 
-/** A pen stroke. Points are stored in PDF-viewport units (before zoom), so
- *  they stay aligned no matter how much the reader is zoomed in/out. */
+/** A pen stroke. Points are stored in PDF-viewport units so they stay aligned with the rendered page. */
 interface PenStroke {
   color: string;
   points: { x: number; y: number }[];
@@ -388,7 +387,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         if (cancelled || buildSeq.current !== seq) return;
 
         // Remember scroll context so we can keep the reader position when a
-        // zoom change re-renders the same page, and land at the top when the
+        // same-page re-renders, and land at the top when the
         // page itself changes.
         const oldScrollTop = host.scrollTop;
         const oldRange = Math.max(host.scrollHeight - host.clientHeight, 1);
@@ -477,7 +476,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   }, []);
 
   // Keyboard navigation: arrows / PageUp / PageDown flip pages, House/End
-  // jump to the first/last page, +/- zoom, 0 resets, F toggles fullscreen,
+  // jump to the first/last page, F toggles fullscreen,
   // Esc leaves draw mode (and exits fullscreen via the browser).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -712,8 +711,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         </span>
       </div>
 
-      {/* Page : touch-action pan-y + overscroll none keep horizontal swipes
-          (and pinch) ours instead of the browser's back/zoom gestures. */}
+      {/* Page surface: vertical scrolling is retained; reader zoom gestures are disabled. */}
       <div
         ref={containerRef}
         className="nexus-pdf-host max-h-[75vh] min-h-0 overflow-auto bg-[#525659] p-4"
