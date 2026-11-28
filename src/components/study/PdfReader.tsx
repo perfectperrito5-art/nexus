@@ -552,9 +552,10 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           break;
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pdf, page, goTo, toggleFullscreen]);
+    const root = rootRef.current;
+    root?.addEventListener("keydown", onKey);
+    return () => root?.removeEventListener("keydown", onKey);
+  }, [pdf, page, goTo, toggleFullscreen, zoom]);
 
   const commitPage = (raw: string) => {
     const n = parseInt(raw, 10);
