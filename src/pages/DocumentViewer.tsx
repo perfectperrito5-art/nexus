@@ -498,7 +498,7 @@ export default function DocumentViewer() {
     if (!doc || !docUrls.length || downloading || paywall) return;
     setDownloading(true);
     try {
-      const safeTitle = doc.title.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\\s+/g, " ").slice(0, 90) || "Nexus document";
+      const safeTitle = doc.title.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").slice(0, 90) || "Nexus document";
       const extensionByType: Record<string, string> = {
         "application/pdf": "pdf",
         "text/plain": "txt",
@@ -526,7 +526,7 @@ export default function DocumentViewer() {
         const link = document.createElement("a");
         link.href = objectUrl;
         link.download = docUrls.length > 1
-          ? `${safeTitle}-page-${String(index + 1).padStart(3, "0")}. ${extension}`.replace(". ", ".")
+          ? `${safeTitle}-page-${String(index + 1).padStart(3, "0")}.${extension}`
           : `${safeTitle}.${extension}`;
         link.style.display = "none";
         document.body.appendChild(link);
