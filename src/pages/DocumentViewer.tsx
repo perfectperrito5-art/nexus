@@ -40,6 +40,7 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { ShareNetwork } from "@phosphor-icons/react/dist/csr/ShareNetwork";
+import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { WifiSlash } from "@phosphor-icons/react/dist/csr/WifiSlash";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -181,6 +182,7 @@ export default function DocumentViewer() {
   const reportedPresentationIssue = useRef<string | null>(null);
   const autoCacheStarted = useRef<string | null>(null);
   const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const reportReaderIssue = useCallback(() => {
     if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || reportedPresentationIssue.current === doc._id) return;
@@ -492,6 +494,59 @@ export default function DocumentViewer() {
     }
   };
 
+  const handleDownloadDocument = async () => {
+    if (!doc || !docUrls.length || downloading || paywall) return;
+    setDownloading(true);
+    try {
+      const safeTitle = doc.title.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\\s+/g, " ").slice(0, 90) || "Nexus document";
+      const extensionByType: Record<string, string> = {
+        "application/pdf": "pdf",
+        "text/plain": "txt",
+        "text/markdown": "md",
+        "text/html": "html",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif",
+        "image/bmp": "bmp",
+        "image/heic": "heic",
+        "image/heif": "heif",
+      };
+      const extension = POWERPOINT_TYPES.has(doc.fileType)
+        ? "pdf"
+        : extensionByType[doc.fileType] ?? "file";
+
+      // Multi-photo uploads are stored as separate page images. Download each
+      // page as its own file rather than silently omitting pages or changing
+      // the uploaded originals through an in-browser conversion.
+      for (let index = 0; index < docUrls.length; index += 1) {
+        const blob = await fetchDocBlob(docUrls[index], user?._id, online);
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = docUrls.length > 1
+          ? `${safeTitle}-page-${String(index + 1).padStart(3, "0")}. ${extension}`.replace(". ", ".")
+          : `${safeTitle}.${extension}`;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        if (docUrls.length > 1) await new Promise((resolve) => window.setTimeout(resolve, 350));
+      }
+      toast.success(docUrls.length > 1 ? "Document pages downloaded" : "Document downloaded", {
+        description: docUrls.length > 1
+          ? "Each page was saved as a separate image file."
+          : "The original available document file was saved to your device.",
+      });
+    } catch {
+      toast.error("Nexus couldn't download this document. Check your connection and try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const handleShare = async () => {
     if (!doc) return;
     const res = await shareNexus(doc.title, `/doc/${doc._id}`);
@@ -604,6 +659,12 @@ export default function DocumentViewer() {
             <BookmarkSimple className="mr-2 size-4" />
             {doc.savedByMe ? "Saved to Library" : "Save to Library"}
           </Button>
+          {!POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl ? (
+            <Button variant="outline" onClick={() => void handleDownloadDocument()} disabled={downloading || !docUrls.length || !!paywall}>
+              <DownloadSimple className="mr-2 size-4" />
+              {downloading ? "Preparing…" : "Download"}
+            </Button>
+          ) : null}
           <Button variant="outline" onClick={handleShare}>
             <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
