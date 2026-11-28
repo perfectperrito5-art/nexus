@@ -1,7 +1,5 @@
 import { SelectionToolbar } from "./SelectionToolbar";
 import { useAnnotations } from "./use-annotations";
-import { useReaderGestures } from "./use-reader-gestures";
-import { clampZoom, useZoomState } from "./use-zoom";
 import { Button } from "@/components/ui/button";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -12,10 +10,7 @@ import { Eraser } from "@phosphor-icons/react/dist/csr/Eraser";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { CornersOut } from "@phosphor-icons/react/dist/csr/CornersOut";
 import { CornersIn } from "@phosphor-icons/react/dist/csr/CornersIn";
-import { ArrowsHorizontal } from "@phosphor-icons/react/dist/csr/ArrowsHorizontal";
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
-import { MagnifyingGlassPlus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassPlus";
-import { MagnifyingGlassMinus } from "@phosphor-icons/react/dist/csr/MagnifyingGlassMinus";
 import { ArrowClockwise } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -93,7 +88,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(true);
-  const { zoom, setZoom, setZoomRaw } = useZoomState();
   const [pageInput, setPageInput] = useState(String(page));
   const [drawMode, setDrawMode] = useState(false);
   const [penColor, setPenColor] = useState(PEN_COLORS[0].value);
@@ -250,7 +244,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     let cancelled = false;
     // The page currently on screen (read before the async build and before
     // pageRef syncs to the new page) — used to reset scroll on page changes
-    // while preserving position for zoom-only re-renders.
+    // while preserving position for same-page re-renders.
     const wasPage = pageRef.current;
 
     let renderTask: { promise: Promise<void>; cancel: () => void } | null = null;
@@ -262,7 +256,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         const baseViewport = pdfPage.getViewport({ scale: 1, rotation });
         const width = Math.min(Math.max(host.clientWidth - HOST_PADDING, 200), 900);
         const fitScale = width / baseViewport.width;
-        const scale = fitScale * zoom;
+        const scale = fitScale;
         scaleRef.current = scale;
         const viewport = pdfPage.getViewport({ scale, rotation });
 
@@ -423,7 +417,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
 
     return () => {
       cancelled = true;
-      // Cancel obsolete PDF.js work when users rapidly change page/zoom.
+      // Cancel obsolete PDF.js work when users rapidly change page.
       // This prevents abandoned renders from continuing to consume CPU.
       try {
         renderTask?.cancel();
@@ -432,30 +426,13 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, page, zoom, rotation, documentId, redrawOverlay, onPageChange]);
+  }, [pdf, page, rotation, documentId, redrawOverlay, onPageChange]);
 
   useEffect(() => {
     pageRef.current = page;
   }, [page]);
 
-  // Direct manipulation: swipe in any direction flips pages, pinch zooms
-  // around the fingers, drags pan when zoomed in, double-tap toggles zoom,
-  // and Android gets a haptic tick per flip. Shared with the image reader.
-  useReaderGestures({
-    hostRef: containerRef,
-    page,
-    pageCount: numPages,
-    onFlip: (dir) => goTo(page + dir),
-    zoom,
-    onZoom: setZoomRaw,
-    clampZoom,
-    isDrawMode: () => drawModeRef.current,
-    onDoubleTap: () => {
-      if (!drawModeRef.current) {
-        setZoom(Math.abs(zoom - 1) < 0.02 ? 2 : 1);
-      }
-    },
-  });
+  // Page navigation is controlled by the reader toolbar and keyboard. Zoom gestures are disabled.
 
   const handleMouseUp = useCallback(() => {
     if (!onlineRef.current) {
@@ -528,20 +505,6 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
           e.preventDefault();
           goTo(pdf.numPages);
           break;
-        case "+":
-        case "=":
-          e.preventDefault();
-          setZoom(zoom + 0.1);
-          break;
-        case "-":
-        case "_":
-          e.preventDefault();
-          setZoom(zoom - 0.1);
-          break;
-        case "0":
-          e.preventDefault();
-          setZoom(1);
-          break;
         case "f":
         case "F":
           e.preventDefault();
@@ -555,7 +518,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
     const root = rootRef.current;
     root?.addEventListener("keydown", onKey);
     return () => root?.removeEventListener("keydown", onKey);
-  }, [pdf, page, goTo, toggleFullscreen, zoom]);
+  }, [pdf, page, goTo, toggleFullscreen]);
 
   const commitPage = (raw: string) => {
     const n = parseInt(raw, 10);
@@ -682,45 +645,8 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         </div>
       </div>
 
-      {/* Tools row: zoom, fit, pen */}
+      {/* Reader tools: rotate and pen */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-4 py-2">
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={!pdf}
-            onClick={() => setZoom(zoom - 0.1)}
-            aria-label="Zoom out"
-          >
-            <MagnifyingGlassMinus className="size-4" />
-          </Button>
-          <span className="w-11 text-center text-xs font-semibold text-muted-foreground">
-            {Math.round(zoom * 100)}%
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={!pdf}
-            onClick={() => setZoom(zoom + 0.1)}
-            aria-label="Zoom in"
-          >
-            <MagnifyingGlassPlus className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={!pdf || zoom === 1}
-            onClick={() => setZoom(1)}
-            title="Fit page width (double-tap the page toggles zoom)"
-            aria-label="Fit page width"
-          >
-            <ArrowsHorizontal className="size-4" />
-          </Button>
-        </div>
-
         <Button
           type="button"
           variant="ghost"
@@ -782,7 +708,7 @@ export function PdfReader({ documentId, blob, page, onPageChange, jumpSignal }: 
         <span className="ml-auto hidden text-[11px] text-muted-foreground md:block">
           {drawMode
             ? "Draw with your finger or mouse · Esc to stop"
-            : "Swipe & scroll flip pages · pinch to zoom · drag to pan when zoomed · double-tap toggles"}
+            : "Swipe or scroll to flip pages"}
         </span>
       </div>
 
