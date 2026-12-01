@@ -83,7 +83,7 @@ The same private service also exposes `POST /v1/optimize`. It is called only by 
 - Returns HTTP 204 when no safe smaller candidate is available. Nexus then keeps the untouched source only if it already meets the final size limit.
 - PDF files are optimized with Ghostscript using a print-quality profile.
 - DOCX/PPTX packages are rebuilt with safe ZIP compression and embedded raster images are optimized without changing document XML or media extensions.
-- Legacy DOC/PPT files are round-tripped through LibreOffice and accepted only when the output retains the OLE file signature and is smaller.
+- Legacy DOC/PPT files are validated and passed through unchanged. They are already internally compressed, and round-tripping them can alter layout.
 - JPEG, PNG, WebP, GIF, BMP and HEIC/HEIF use format-specific image optimizers. GIF optimization uses gifsicle; HEIC/HEIF support is provided by pillow-heif.
 - Plain TXT, Markdown and HTML are passed through unchanged because rewriting their contents to save bytes can change semantics or formatting.
 
