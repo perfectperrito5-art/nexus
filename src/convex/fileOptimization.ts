@@ -67,7 +67,6 @@ export const getStagedSource = internalQuery({
       fileType,
       size: metadata.size,
       userId: user._id,
-      fileName: "",
     };
   },
 });
