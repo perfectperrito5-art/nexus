@@ -91,13 +91,19 @@ export const replaceStagedUpload = internalMutation({
       await ctx.storage.delete(args.optimizedStorageId).catch(() => undefined);
       throw new Error("Optimized file could not be stored");
     }
-    await ctx.db.insert("stagedUploads", {
+    const replacement = await ctx.db.insert("stagedUploads", {
       storageId: args.optimizedStorageId,
       userId: args.userId,
       createdAt: Date.now(),
     });
+    try {
+      await ctx.storage.delete(args.originalStorageId);
+    } catch {
+      await ctx.db.delete(replacement);
+      await ctx.storage.delete(args.optimizedStorageId).catch(() => undefined);
+      throw new Error("Could not safely replace the temporary original");
+    }
     await ctx.db.delete(original._id);
-    await ctx.storage.delete(args.originalStorageId).catch(() => undefined);
   },
 });
 
@@ -109,8 +115,13 @@ export const discardStagedUpload = internalMutation({
       .withIndex("by_storage", (q) => q.eq("storageId", storageId))
       .first();
     if (!staged || staged.userId !== userId) return;
+    try {
+      await ctx.storage.delete(storageId);
+    } catch {
+      // Keep the staging row so the normal expiry sweep can retry deletion.
+      return;
+    }
     await ctx.db.delete(staged._id);
-    await ctx.storage.delete(storageId).catch(() => undefined);
   },
 });
 
