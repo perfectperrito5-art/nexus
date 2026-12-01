@@ -226,7 +226,11 @@ export const processUpload = action({
         optimized: true,
       };
     } catch (error) {
-      if (error instanceof Error && error.message === "File size is too large") {
+      if (
+        error instanceof Error &&
+        (error.message === "File size is too large" ||
+          error.message === "File optimization failed. Please try again.")
+      ) {
         throw error;
       }
       console.error(
