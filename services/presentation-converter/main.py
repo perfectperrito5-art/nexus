@@ -166,26 +166,6 @@ def _optimize_office_package(source: Path, output: Path, suffix: str) -> bool:
         return False
 
 
-def _optimize_legacy_office(source: Path, output_dir: Path, suffix: str, profile_dir: Path, home: str) -> Path | None:
-    soffice = shutil.which("soffice")
-    if not soffice:
-        return None
-    output_dir.mkdir(parents=True, exist_ok=True)
-    # LibreOffice exports back to the same legacy format. It is accepted only
-    # after checking the OLE signature and confirming that it is smaller.
-    command = [
-        soffice, "--headless", "--nologo", "--nodefault", "--nolockcheck",
-        f"-env:UserInstallation={profile_dir.as_uri()}",
-        "--convert-to", suffix.lstrip("."), "--outdir", str(output_dir), str(source),
-    ]
-    if not _run(command, OPTIMIZE_TIMEOUT_SECONDS, home):
-        return None
-    candidate = output_dir / source.name
-    if not candidate.is_file() or not candidate.read_bytes().startswith(bytes.fromhex("D0CF11E0A1B11AE1")):
-        return None
-    return candidate
-
-
 def _valid_candidate(path: Path, suffix: str) -> bool:
     try:
         if not path.is_file() or path.stat().st_size <= 0:
@@ -228,8 +208,6 @@ def _optimize_file(payload: bytes, filename: str) -> bytes | None:
         root = Path(temp)
         source = root / f"source{suffix}"
         output = root / f"optimized{suffix}"
-        output_dir = root / "office-output"
-        profile = root / "profile"
         source.write_bytes(payload)
         optimized = False
         if suffix in IMAGE_EXTENSIONS:
