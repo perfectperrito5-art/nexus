@@ -56,7 +56,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: TypeScript and production build
         run: npm run build
       - name: Lint
