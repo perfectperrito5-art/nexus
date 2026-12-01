@@ -29,8 +29,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
 import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, YEARS_OF_STUDY, type DocCategory } from "@/lib/constants";
-import { prepareImage } from "@/lib/image";
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CloudArrowUp } from "@phosphor-icons/react/dist/csr/CloudArrowUp";
@@ -42,10 +41,10 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 20;
 const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
+const MAX_RAW_UPLOAD_SIZE = 100 * 1024 * 1024;
+const MAX_RAW_IMAGE_BATCH_SIZE = 200 * 1024 * 1024;
 const ALLOWED = new Set([
   "application/pdf",
   "application/msword",
@@ -138,6 +137,7 @@ function uploadBlob(
 export default function Upload() {
   const { user } = useAuth();
   const generateUploadUrl = useMutation(api.documents.generateUploadUrl);
+  const processUpload = useAction(api.fileOptimization.processUpload);
   const createDocument = useMutation(api.documents.createDocument);
   const registerStagedUpload = useMutation(api.documents.registerStagedUpload);
   const cleanupStagedUploads = useMutation(api.documents.cleanupStagedUploads);
@@ -191,10 +191,11 @@ export default function Upload() {
         });
         return;
       }
-      const limit = type.startsWith("image/") ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
-      if (f.size > limit) {
-        toast.error("File too large", {
-          description: type.startsWith("image/") ? "Each image must be 10 MB or smaller." : "Documents must be 40 MB or smaller.",
+      // The source may exceed the final library limit: Nexus optimizes it
+      // before deciding whether the final file is eligible for permanent storage.
+      if (f.size > MAX_RAW_UPLOAD_SIZE) {
+        toast.error("File size is too large", {
+          description: "This file exceeds the temporary processing limit of 100 MB.",
         });
         return;
       }
@@ -205,8 +206,8 @@ export default function Upload() {
         toast.error("Too many pages", { description: "A past paper can contain up to 20 images." });
         return;
       }
-      if (total > MAX_IMAGE_BATCH_SIZE) {
-        toast.error("Image batch too large", { description: "The combined image selection must be 100 MB or smaller." });
+      if (total > MAX_RAW_IMAGE_BATCH_SIZE) {
+        toast.error("File size is too large", { description: "This image selection exceeds the temporary processing limit." });
         return;
       }
     }
@@ -234,8 +235,8 @@ export default function Upload() {
     }
 
     const isImageBatch = draft.files.every((file) => effectiveType(file).startsWith("image/"));
-    if (isImageBatch && (draft.files.length > MAX_IMAGE_COUNT || draft.files.reduce((sum, file) => sum + file.size, 0) > MAX_IMAGE_BATCH_SIZE)) {
-      toast.error("Image selection exceeds the batch limit");
+    if (isImageBatch && (draft.files.length > MAX_IMAGE_COUNT || draft.files.reduce((sum, file) => sum + file.size, 0) > MAX_RAW_IMAGE_BATCH_SIZE)) {
+      toast.error("File size is too large", { description: "This image selection exceeds the temporary processing limit." });
       return;
     }
 
@@ -249,24 +250,32 @@ export default function Upload() {
         const file = draft.files[index];
         const originalType = effectiveType(file);
         originalBytes += file.size;
-        setUploadProgress({ completed: index, total: draft.files.length, currentName: file.name, currentPercent: 0, stage: originalType.startsWith("image/") ? "optimizing" : "uploading" });
+        setUploadProgress({ completed: index, total: draft.files.length, currentName: file.name, currentPercent: 0, stage: "uploading" });
 
-        let payload: { blob: Blob; type: string } = { blob: file, type: originalType };
-        if (originalType.startsWith("image/")) payload = await prepareImage(file, originalType);
-        if (!payload.type || !ALLOWED.has(payload.type)) throw new Error("The selected file format could not be safely prepared.");
-        if (payload.blob.size <= 0) throw new Error("One of the selected files is empty.");
-        if (payload.type.startsWith("image/") && payload.blob.size > MAX_IMAGE_SIZE) throw new Error(file.name + " is still larger than 10 MB after optimization.");
-        if (!payload.type.startsWith("image/") && payload.blob.size > MAX_DOCUMENT_SIZE) throw new Error("Documents must be 40 MB or smaller.");
+        if (!originalType || !ALLOWED.has(originalType)) {
+          throw new Error("The selected file format could not be safely prepared.");
+        }
+        if (file.size <= 0) throw new Error("One of the selected files is empty.");
+        if (file.size > MAX_RAW_UPLOAD_SIZE) throw new Error("File size is too large");
 
-        if (!fileType) fileType = payload.type;
+        if (!fileType) fileType = originalType;
         const uploadUrl = await generateUploadUrl();
-        setUploadProgress((current) => current ? { ...current, stage: "uploading" } : current);
-        const storageId = await uploadBlob(uploadUrl, payload.blob, payload.type, (loaded, total) => {
+        const storageId = await uploadBlob(uploadUrl, file, originalType, (loaded, total) => {
           setUploadProgress((current) => current ? { ...current, currentPercent: total > 0 ? Math.round((loaded / total) * 100) : 0 } : current);
         });
         storageIds.push(storageId);
-        totalBytes += payload.blob.size;
         await registerStagedUpload({ storageId: storageId as never });
+
+        setUploadProgress((current) => current ? { ...current, stage: "optimizing", currentPercent: 0 } : current);
+        const processed = await processUpload({
+          storageId: storageId as never,
+          fileName: file.name,
+        });
+        storageIds[storageIds.length - 1] = processed.storageId;
+        totalBytes += processed.fileSize;
+        if (isImageBatch && totalBytes > MAX_IMAGE_BATCH_SIZE) {
+          throw new Error("File size is too large");
+        }
         setUploadProgress({ completed: index + 1, total: draft.files.length, currentName: index + 1 < draft.files.length ? draft.files[index + 1].name : file.name, currentPercent: 0, stage: "optimizing" });
       }
 
@@ -297,7 +306,12 @@ export default function Upload() {
         }
       }
       console.error("[Nexus] Upload failed. See server diagnostics for details.");
-      toast.error("Upload failed", { description: getSafeErrorMessage(err, "Something went wrong. Please try the upload again.") });
+      const safeMessage = getSafeErrorMessage(err, "Something went wrong. Please try the upload again.");
+      toast.error(safeMessage === "File size is too large" ? safeMessage : "Upload failed", {
+        description: safeMessage === "File size is too large"
+          ? "The optimized file still exceeds the allowed size."
+          : safeMessage,
+      });
       setDraft((current) => (current ? { ...current, uploading: false } : current));
       setUploadProgress(null);
     }
@@ -353,7 +367,7 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          PDF, Word and PowerPoint up to 40 MB. Images up to 10 MB each (20 pages / 100 MB per batch).
+          Files are checked for safe optimization before final size checks. Source limit: 100 MB. Final limits: 40 MB per document, 10 MB per image (20 pages / 100 MB per batch).
         </p>
       </div>
 

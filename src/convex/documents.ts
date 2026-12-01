@@ -15,6 +15,7 @@ import {
 } from "./helpers";
 
 const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
+const MAX_RAW_UPLOAD_SIZE = 100 * 1024 * 1024;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 20;
 const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
@@ -125,9 +126,11 @@ export const registerStagedUpload = mutation({
     if (Date.now() - metadata._creationTime > 10 * 60 * 1000) {
       throw new Error("This upload has expired. Please select the file again.");
     }
-    if (metadata.size > MAX_DOCUMENT_SIZE) throw new Error("Uploaded file exceeds 40 MB");
+    // Temporary originals may exceed the final library limit. They are only
+    // eligible for the authenticated optimization action and are deleted or
+    // replaced before a document row can be created.
+    if (metadata.size > MAX_RAW_UPLOAD_SIZE) throw new Error("File size is too large to process");
     if (metadata.contentType && !ALLOWED_TYPES.includes(metadata.contentType)) throw new Error("Unsupported uploaded file type");
-    if (metadata.contentType?.startsWith("image/") && metadata.size > MAX_IMAGE_SIZE) throw new Error("Each image must be 10 MB or smaller");
     const existing = await ctx.db.query("stagedUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
     if (existing) {
       if (existing.userId !== user._id) throw new Error("This upload belongs to another user");

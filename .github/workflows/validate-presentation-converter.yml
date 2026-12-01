@@ -1,4 +1,4 @@
-name: Validate Nexus presentation conversion
+name: Validate Nexus upload optimization and presentation conversion
 
 on:
   pull_request:
@@ -32,11 +32,52 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install converter dependencies
+        run: pip install -r services/presentation-converter/requirements.txt
       - name: Check converter Python syntax
         run: python -m py_compile services/presentation-converter/main.py
+      - name: Run optimizer regression tests
+        working-directory: services/presentation-converter
+        run: python -m unittest discover -s . -p 'test_*.py'
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - name: Build converter container
+        uses: docker/build-push-action@v6
         with:
           context: services/presentation-converter
           push: false
-          tags: nexus-presentation-converter:ci
+          tags: nexus-file-processor:ci
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check Convex CI deployment configuration
+        id: convex-config
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -n "$CONVEX_DEPLOY_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generate Convex API types
+        if: steps.convex-config.outputs.configured == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: npx convex codegen
+      - name: TypeScript and production build
+        if: steps.convex-config.outputs.configured == 'true'
+        run: npm run build
+      - name: Lint
+        if: steps.convex-config.outputs.configured == 'true'
+        run: npm run lint
+      - name: Note skipped frontend checks
+        if: steps.convex-config.outputs.configured != 'true'
+        run: echo "Frontend build and lint skipped because CONVEX_DEPLOY_KEY is not configured for CI."

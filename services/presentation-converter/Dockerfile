@@ -8,6 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libreoffice-impress \
+       ghostscript \
+       gifsicle \
        fonts-dejavu-core \
        fonts-liberation \
        fontconfig \
