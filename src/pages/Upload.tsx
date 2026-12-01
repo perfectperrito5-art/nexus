@@ -306,7 +306,12 @@ export default function Upload() {
         }
       }
       console.error("[Nexus] Upload failed. See server diagnostics for details.");
-      toast.error("Upload failed", { description: getSafeErrorMessage(err, "Something went wrong. Please try the upload again.") });
+      const safeMessage = getSafeErrorMessage(err, "Something went wrong. Please try the upload again.");
+      toast.error(safeMessage === "File size is too large" ? safeMessage : "Upload failed", {
+        description: safeMessage === "File size is too large"
+          ? "The optimized file still exceeds the allowed size."
+          : safeMessage,
+      });
       setDraft((current) => (current ? { ...current, uploading: false } : current));
       setUploadProgress(null);
     }
