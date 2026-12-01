@@ -57,11 +57,27 @@ jobs:
           cache: npm
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
-      - name: Generate Convex API types
+      - name: Check Convex CI deployment configuration
+        id: convex-config
         env:
-          CONVEX_DEPLOYMENT: dev:ci-placeholder
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -n "$CONVEX_DEPLOY_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generate Convex API types
+        if: steps.convex-config.outputs.configured == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: npx convex codegen
       - name: TypeScript and production build
+        if: steps.convex-config.outputs.configured == 'true'
         run: npm run build
       - name: Lint
+        if: steps.convex-config.outputs.configured == 'true'
         run: npm run lint
+      - name: Note skipped frontend checks
+        if: steps.convex-config.outputs.configured != 'true'
+        run: echo "Frontend build and lint skipped because CONVEX_DEPLOY_KEY is not configured for CI."
