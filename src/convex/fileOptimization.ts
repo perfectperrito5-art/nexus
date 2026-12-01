@@ -1,7 +1,7 @@
 "use node";
 
-import { readFileAsIgnoredFromAlgorithm } from "convex/algo";
-import { action, internalMutation, internalQuery } from "convex/server";
+import { actionGeneric, internalMutationGeneric, internalQueryGeneric, internalActionGeneric } from "convex/server";
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { getCurrentUser } from "./helpers";
@@ -46,7 +46,7 @@ const extensionForType: Record<string, string> = {
   "image/heif": ".heif",
 };
 
-export const getStagedSource = internalQuery({
+export const getStagedSource = internalQueryGeneric({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
     const user = await getCurrentUser(ctx);
@@ -71,7 +71,7 @@ export const getStagedSource = internalQuery({
   },
 });
 
-export const discardStagedUpload = internalMutation({
+export const discardStagedUpload = internalActionGeneric({
   args: { storageId: v.id("_storage"), userId: v.id("users") },
   handler: async (ctx, { storageId, userId }) => {
     const staged = await ctx.db
@@ -89,7 +89,7 @@ export const discardStagedUpload = internalMutation({
   },
 });
 
-export const processUpload = action({
+export const processUpload = actionGeneric({
   args: {
     storageId: v.id("_storage"),
     fileName: v.string(),
@@ -100,7 +100,7 @@ export const processUpload = action({
     const token = process.env.PRESENTATION_CONVERTER_TOKEN;
 
     const rejectOversized = async (): Promise<never> => {
-      await ctx.runMutation(internal.fileOptimization.discardStagedUpload, {
+      await ctx.runAction(internal.fileOptimization.discardStagedUpload, {
         storageId,
         userId: source.userId,
       });
@@ -183,7 +183,7 @@ export const processUpload = action({
   },
 });
 
-export const replaceStagedUpload = internalMutation({
+export const replaceStagedUpload = internalActionGeneric({
   args: {
     originalStorageId: v.id("_storage"),
     optimizedStorageId: v.id("_storage"),
@@ -199,7 +199,7 @@ export const replaceStagedUpload = internalMutation({
     await ctx.db.delete(original._id);
     try {
       await ctx.runMutation(internal.fileOptimization.replaceStagedUpload, {
-        originalStorageId: originalStorageId,
+        originalStorageId,
         optimizedStorageId,
         userId,
       });
@@ -211,4 +211,3 @@ export const replaceStagedUpload = internalMutation({
     await ctx.db.delete(original._id);
   },
 });
-
