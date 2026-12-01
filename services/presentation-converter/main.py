@@ -190,7 +190,7 @@ def _valid_candidate(path: Path, suffix: str) -> bool:
     try:
         if not path.is_file() or path.stat().st_size <= 0:
             return False
-        head = path.read_bytes()[:16]
+        with path.open("rb") as stream:\n            head = stream.read(16)
         if suffix == ".pdf":
             return head.startswith(b"%PDF-")
         if suffix in {".docx", ".pptx"}:
@@ -206,6 +206,8 @@ def _valid_candidate(path: Path, suffix: str) -> bool:
             return head.startswith((b"GIF87a", b"GIF89a"))
         if suffix == ".webp":
             return head.startswith(b"RIFF") and head[8:12] == b"WEBP"
+        if suffix == ".bmp":
+            return head.startswith(b"BM")
         if suffix in {".heic", ".heif"}:
             return b"ftyp" in head
         return True
