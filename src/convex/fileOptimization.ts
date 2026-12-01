@@ -96,7 +96,7 @@ export const processUpload = action({
   },
   handler: async (ctx, { storageId, fileName }) => {
     const source = await ctx.runQuery(internal.fileOptimization.getStagedSource, { storageId });
-    const endpoint = process.env.PRESENTATION_CONVERTER_URL?.replace(/\\/$/, "");
+    const endpoint = process.env.PRESENTATION_CONVERTER_URL?.replace(/\/$/, "");
     const token = process.env.PRESENTATION_CONVERTER_TOKEN;
 
     const rejectOversized = async (): Promise<never> => {
