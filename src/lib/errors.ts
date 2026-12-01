@@ -11,6 +11,7 @@ const SAFE_ERROR_MESSAGES = new Set([
   "Document not available",
   "Title must be at least 3 characters",
   "File looks empty",
+  "File size is too large",
   "Pick at least one course for this file",
   "A past paper can contain at most 20 images",
   "Each image must be 10 MB or smaller",
