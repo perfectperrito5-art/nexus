@@ -367,7 +367,7 @@ export default function Upload() {
           </p>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          PDF, Word, PowerPoint, text and images are optimized before size checks. Final limits: 40 MB per document, 10 MB per image (20 pages / 100 MB per batch).
+          Files are checked for safe optimization before final size checks. Source limit: 100 MB. Final limits: 40 MB per document, 10 MB per image (20 pages / 100 MB per batch).
         </p>
       </div>
 
