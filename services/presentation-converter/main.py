@@ -80,11 +80,13 @@ def _optimize_image(source: Path, output: Path, suffix: str, home: str) -> bool:
         with Image.open(source) as image:
             image.load()
             fmt = image.format
+            if getattr(image, "is_animated", False):
+                return False
             if suffix in {".heic", ".heif"} and fmt not in {"HEIF", "HEIC"}:
                 return False
             if suffix in {".jpg", ".jpeg"}:
                 if image.mode not in {"RGB", "L"}:
-                    image = image.convert("RGB")
+                    return False
                 image.save(output, format="JPEG", quality=86, optimize=True, progressive=True)
             elif suffix == ".png":
                 image.save(output, format="PNG", optimize=True, compress_level=9)
@@ -94,7 +96,7 @@ def _optimize_image(source: Path, output: Path, suffix: str, home: str) -> bool:
                 image.save(output, format="HEIF", quality=84)
             elif suffix == ".bmp":
                 if image.mode not in {"RGB", "L"}:
-                    image = image.convert("RGB")
+                    return False
                 image.save(output, format="BMP")
             else:
                 return False
@@ -104,6 +106,11 @@ def _optimize_image(source: Path, output: Path, suffix: str, home: str) -> bool:
 
 
 def _optimize_pdf(source: Path, output: Path, home: str) -> bool:
+    # Do not rewrite signed, form-based, or attachment-bearing PDFs: a
+    # rewrite could invalidate signatures or alter interactive content.
+    source_bytes = source.read_bytes()
+    if any(marker in source_bytes for marker in (b"/ByteRange", b"/AcroForm", b"/EmbeddedFiles")):
+        return False
     gs = shutil.which("gs")
     if not gs:
         return False
@@ -125,7 +132,8 @@ def _optimize_office_package(source: Path, output: Path, suffix: str) -> bool:
 
         with zipfile.ZipFile(source, "r") as zin, zipfile.ZipFile(output, "w") as zout:
             required = "[Content_Types].xml"
-            if required not in zin.namelist():
+            names = zin.namelist()
+            if required not in names or any(name.startswith("_xmlsignatures/") for name in names):
                 return False
             document_entry = "word/document.xml" if suffix == ".docx" else "ppt/presentation.xml"
             if document_entry not in zin.namelist():
@@ -138,6 +146,9 @@ def _optimize_office_package(source: Path, output: Path, suffix: str) -> bool:
                     try:
                         with Image.open(_io.BytesIO(data)) as image:
                             image.load()
+                            if getattr(image, "is_animated", False):
+                                zout.writestr(item, data)
+                                continue
                             buffer = _io.BytesIO()
                             if lower.endswith((".jpg", ".jpeg")):
                                 if image.mode not in {"RGB", "L"}:
