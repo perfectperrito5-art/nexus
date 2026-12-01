@@ -67,12 +67,7 @@ jobs:
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Generate Convex API types
-        if: steps.convex-config.outputs.configured == 'true'
-        env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-        run: npx convex codegen
-      - name: TypeScript and production build
+      - name: Generate Convex API types, TypeScript and production build
         if: steps.convex-config.outputs.configured == 'true'
         run: npm run build
       - name: Lint
