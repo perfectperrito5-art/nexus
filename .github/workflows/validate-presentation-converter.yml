@@ -1,4 +1,4 @@
-name: Validate Nexus presentation conversion
+name: Validate Nexus upload optimization and presentation conversion
 
 on:
   pull_request:
@@ -32,11 +32,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install converter dependencies
+        run: pip install -r services/presentation-converter/requirements.txt
       - name: Check converter Python syntax
         run: python -m py_compile services/presentation-converter/main.py
+      - name: Run optimizer regression tests
+        working-directory: services/presentation-converter
+        run: python -m unittest discover -s . -p 'test_*.py'
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - name: Build converter container
+        uses: docker/build-push-action@v6
         with:
           context: services/presentation-converter
           push: false
-          tags: nexus-presentation-converter:ci
+          tags: nexus-file-processor:ci
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: TypeScript and production build
+        run: npm run build
+      - name: Lint
+        run: npm run lint
