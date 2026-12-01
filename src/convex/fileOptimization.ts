@@ -152,9 +152,16 @@ export const processUpload = action({
       throw new Error("File size is too large");
     };
 
+    const failProcessing = async (): Promise<never> => {
+      await ctx.runMutation(internal.fileOptimization.discardStagedUpload, {
+        storageId,
+        userId: source.userId,
+      });
+      throw new Error("File optimization failed. Please try again.");
+    };
+
     if (!endpoint || !token) {
-      if (source.size > finalLimit) return await rejectOversized();
-      return { storageId, fileSize: source.size, optimized: false };
+      return await failProcessing();
     }
 
     try {
@@ -183,26 +190,26 @@ export const processUpload = action({
         signal: AbortSignal.timeout(150_000),
       });
 
-      if (response.status === 413) return await rejectOversized();
+      if (response.status === 413) {
+        if (source.size > finalLimit) return await rejectOversized();
+        return await failProcessing();
+      }
       if (response.status === 204) {
         if (source.size > finalLimit) return await rejectOversized();
         return { storageId, fileSize: source.size, optimized: false };
       }
       if (!response.ok) {
-        // A failed optimizer may fall back to the untouched source only when
-        // that source already satisfies the final storage limit.
-        if (source.size > finalLimit) return await rejectOversized();
         console.error("File optimizer rejected a candidate", response.status);
-        return { storageId, fileSize: source.size, optimized: false };
+        return await failProcessing();
       }
 
       const optimizedBytes = await response.arrayBuffer();
-      if (
-        optimizedBytes.byteLength <= 0 ||
-        optimizedBytes.byteLength >= source.size ||
-        optimizedBytes.byteLength > finalLimit
-      ) {
-        return await rejectOversized();
+      if (optimizedBytes.byteLength <= 0 || optimizedBytes.byteLength >= source.size) {
+        return await failProcessing();
+      }
+      if (optimizedBytes.byteLength > finalLimit) {
+        if (source.size > finalLimit) return await rejectOversized();
+        return await failProcessing();
       }
 
       const optimizedStorageId = await ctx.storage.store(
@@ -219,12 +226,14 @@ export const processUpload = action({
         optimized: true,
       };
     } catch (error) {
-      if (source.size > finalLimit) return await rejectOversized();
+      if (error instanceof Error && error.message === "File size is too large") {
+        throw error;
+      }
       console.error(
         "Upload optimization failed",
         error instanceof Error ? error.message : "Unknown processing error",
       );
-      return { storageId, fileSize: source.size, optimized: false };
+      return await failProcessing();
     }
   },
 });
