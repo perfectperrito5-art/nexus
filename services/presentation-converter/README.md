@@ -81,10 +81,10 @@ The same private service also exposes `POST /v1/optimize`. It is called only by 
 - Accepts every file extension currently accepted by Nexus: PDF, DOC/DOCX, PPT/PPTX, TXT, Markdown, HTML, JPEG, PNG, WebP, GIF, BMP, HEIC and HEIF.
 - Returns a smaller, validated candidate in the original format when a safe optimization is possible.
 - Returns HTTP 204 when no safe smaller candidate is available. Nexus then keeps the untouched source only if it already meets the final size limit.
-- PDF files are optimized with Ghostscript using a print-quality profile.
+- PDF files are optimized with Ghostscript using a print-quality profile. Signed PDFs, form-based PDFs and PDFs with embedded attachments are left unchanged to avoid invalidating signatures or changing interactive content.
 - DOCX/PPTX packages are rebuilt with safe ZIP compression and embedded raster images are optimized without changing document XML or media extensions.
 - Legacy DOC/PPT files are validated and passed through unchanged. They are already internally compressed, and round-tripping them can alter layout.
-- JPEG, PNG, WebP, GIF, BMP and HEIC/HEIF use format-specific image optimizers. GIF optimization uses gifsicle; HEIC/HEIF support is provided by pillow-heif.
+- JPEG, PNG, WebP, GIF, BMP and HEIC/HEIF use format-specific image optimizers. Animated media and unsupported color modes are left unchanged. GIF optimization uses gifsicle; HEIC/HEIF support is provided by pillow-heif.
 - Plain TXT, Markdown and HTML are passed through unchanged because rewriting their contents to save bytes can change semantics or formatting.
 
 The worker's temporary input ceiling is 100 MB per file. This is a processing-safety ceiling, not the final Nexus library limit. Nexus checks the optimized result before creating a document:
@@ -98,7 +98,7 @@ A source larger than a final limit is allowed through temporary staging and opti
 
 The browser first uploads to temporary Convex storage and registers a user-owned staging record. The Convex action retrieves that staged object, calls this private service, checks the result size, and then either keeps the original or stores the smaller candidate. When a candidate is accepted, the original temporary blob is deleted. If the final size check fails, the temporary blob is deleted and no document row is created. Staging cleanup remains a second safety net for interrupted uploads.
 
-The worker does not store user files or retain temporary files after a request. Keep the existing Render deployment and Convex environment variables:
+The worker does not store user files or retain temporary files after a request. Run the regression tests with `python -m unittest discover -s services/presentation-converter -p 'test_*.py'`. Keep the existing Render deployment and Convex environment variables:
 - `PRESENTATION_CONVERTER_URL`: the HTTPS base URL of this service, without a trailing slash.
 - `PRESENTATION_CONVERTER_TOKEN`: the same strong secret configured as `CONVERTER_API_TOKEN` on Render.
 
