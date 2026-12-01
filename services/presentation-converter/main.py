@@ -70,7 +70,7 @@ def _optimize_image(source: Path, output: Path, suffix: str, home: str) -> bool:
         return _run([gifsicle, "--optimize=2", "--careful", str(source), "-o", str(output)], 45, home)
 
     try:
-        from PIL import Image, ImageSequence
+        from PIL import Image
         try:
             from pillow_heif import register_heif_opener
             register_heif_opener()
@@ -218,10 +218,9 @@ def _optimize_file(payload: bytes, filename: str) -> bytes | None:
         elif suffix in OFFICE_ZIP_EXTENSIONS:
             optimized = _optimize_office_package(source, output, suffix)
         elif suffix in OFFICE_LEGACY_EXTENSIONS:
-            legacy = _optimize_legacy_office(source, output_dir, suffix, profile, temp)
-            if legacy:
-                output = legacy
-                optimized = True
+            # Legacy binary Office formats are already internally compressed.
+            # Avoid round-tripping them because that can alter document layout.
+            return None
 
         if not optimized or not _valid_candidate(output, suffix):
             return None
