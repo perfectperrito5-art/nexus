@@ -92,9 +92,11 @@ def _optimize_image(source: Path, output: Path, suffix: str, home: str) -> bool:
                 image.save(output, format="WEBP", quality=86, method=6)
             elif suffix in {".heic", ".heif"}:
                 image.save(output, format="HEIF", quality=84)
+            elif suffix == ".bmp":
+                if image.mode not in {"RGB", "L"}:
+                    image = image.convert("RGB")
+                image.save(output, format="BMP")
             else:
-                # BMP is lossless but usually cannot be reduced while retaining
-                # the exact BMP encoding. Keep the original when no safe encoder exists.
                 return False
         return output.is_file()
     except Exception:
@@ -217,7 +219,7 @@ def _optimize_file(payload: bytes, filename: str) -> bytes | None:
         raise HTTPException(status_code=415, detail="Unsupported file type")
     # Plain text formats have no safe, generally beneficial byte-level
     # compression while preserving their exact source content.
-    if suffix in {".txt", ".md", ".html", ".htm", ".bmp"}:
+    if suffix in {".txt", ".md", ".html", ".htm"}:
         return None
 
     with tempfile.TemporaryDirectory(prefix="nexus-optimize-") as temp:
