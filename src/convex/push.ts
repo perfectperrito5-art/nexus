@@ -29,7 +29,7 @@ export const deliverToUser = action({
 
     const payload = JSON.stringify({ title, body, link });
     await Promise.all(
-      subs.map(async (sub) => {
+      subs.map(async (sub: { endpoint: string; p256dh: string; auth: string }) => {
         try {
           await webpush.sendNotification(
             {
