@@ -47,6 +47,17 @@ class OptimizerTests(unittest.TestCase):
                 archive.writestr("word/document.xml", "<document/>")
             self.assertIsNone(_optimize_file(source.read_bytes(), "notes.docx"))
 
+    def test_office_zip_bomb_is_rejected_before_expansion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "oversized.docx"
+            with zipfile.ZipFile(source, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("[Content_Types].xml", "<Types/>")
+                archive.writestr("word/document.xml", "<document/>")
+                archive.writestr("word/media/packed.png", b"0" * (2 * 1024 * 1024))
+            output = Path(directory) / "optimized.docx"
+            from main import _optimize_office_package
+            self.assertFalse(_optimize_office_package(source, output, ".docx"))
+
 
 if __name__ == "__main__":
     unittest.main()
