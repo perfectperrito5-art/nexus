@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -24,6 +25,11 @@ ALLOWED_EXTENSIONS = {".ppt", ".pptx"}
 # are checked by the authenticated Convex action after optimization.
 MAX_OPTIMIZE_UPLOAD_BYTES = 100 * 1024 * 1024
 OPTIMIZE_TIMEOUT_SECONDS = 120
+MAX_IMAGE_PIXELS = 30_000_000
+MAX_OFFICE_ENTRIES = 5_000
+MAX_OFFICE_ENTRY_BYTES = 64 * 1024 * 1024
+MAX_OFFICE_EXPANDED_BYTES = 300 * 1024 * 1024
+MAX_OFFICE_COMPRESSION_RATIO = 200
 OPTIMIZABLE_EXTENSIONS = {
     ".pdf", ".doc", ".docx", ".ppt", ".pptx",
     ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".heif",
@@ -70,6 +76,8 @@ def _optimize_image(source: Path, output: Path, suffix: str, home: str) -> bool:
 
     try:
         from PIL import Image
+        Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
         try:
             from pillow_heif import register_heif_opener
             register_heif_opener()
@@ -129,16 +137,35 @@ def _optimize_office_package(source: Path, output: Path, suffix: str) -> bool:
         from PIL import Image
         import io as _io
 
+        Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+
         with zipfile.ZipFile(source, "r") as zin, zipfile.ZipFile(output, "w") as zout:
             required = "[Content_Types].xml"
-            names = zin.namelist()
+            infos = zin.infolist()
+            if len(infos) > MAX_OFFICE_ENTRIES:
+                return False
+            expanded_total = 0
+            for entry in infos:
+                expanded_total += entry.file_size
+                if (
+                    entry.file_size > MAX_OFFICE_ENTRY_BYTES
+                    or expanded_total > MAX_OFFICE_EXPANDED_BYTES
+                    or (
+                        entry.file_size > 0
+                        and entry.compress_size > 0
+                        and entry.file_size / entry.compress_size > MAX_OFFICE_COMPRESSION_RATIO
+                    )
+                ):
+                    return False
+            names = [entry.filename for entry in infos]
             if required not in names or any(name.startswith("_xmlsignatures/") for name in names):
                 return False
             document_entry = "word/document.xml" if suffix == ".docx" else "ppt/presentation.xml"
             if document_entry not in zin.namelist():
                 return False
             changed = False
-            for item in zin.infolist():
+            for item in infos:
                 data = zin.read(item.filename)
                 lower = item.filename.lower()
                 if lower.startswith(("word/media/", "ppt/media/")) and lower.endswith((".jpg", ".jpeg", ".png", ".webp")):
