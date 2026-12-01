@@ -90,6 +90,28 @@ export const discardStagedUpload = internalActionGeneric({
   },
 });
 
+export const removeStorageDoc = internalActionGeneric({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, { storageId }) => {
+    const row = (await ctx.runQuery(internal.fileOptimization.getStagedUploadRow, { storageId })) as { _id: string } | null;
+    if (!row) return;
+    await ctx.runAction(internal.fileOptimization.removeStagedUploadDoc, { storageId: row._id });
+  },
+});
+
+export const removeStagedUploadDoc = internalActionGeneric({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, { storageId }) => {
+    await ctx.runMutation(internal.fileOptimization.deleteStorageDoc, { storageId });
+  },
+});
+
+export const deleteStorageDoc = internalMutationGeneric({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, { storageId }) => {
+    await ctx.db.delete(storageId);
+});
+
 export const processUpload = actionGeneric({
   args: {
     storageId: v.id("_storage"),
@@ -210,31 +232,15 @@ export const replaceStagedUpload = internalActionGeneric({
 export const lookupStagedUpload = internalActionGeneric({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
-    const row = (await ctx.runQuery(internal.fileOptimization.removeStorageDoc, { storageId })) as { _id: string } | null;
-    return row ? { _id: row._id, userId: "" } : null;
+    const row = (await ctx.runQuery(internal.fileOptimization.getStagedUploadRow, { storageId })) as { _id: string; userId: string } | null;
+    return row ? { _id: row._id, userId: row.userId } : null;
   },
 });
 
 export const getStagedUploadRow = internalActionGeneric({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
-    const row = (await ctx.runQuery(internal.fileOptimization.removeStorageDoc, { storageId })) as { _id: string } | null;
-    return row ? { _id: row._id, userId: "" } : null;
-  },
-});
-
-export const getStagedUploadRow2 = internalActionGeneric({
-  args: { storageId: v.id("_storage") },
-  handler: async (ctx, { storageId }) => {
-    const row = (await ctx.runQuery(internal.fileOptimization.removeStorageDoc, { storageId })) as { _id: string } | null;
-    return row ? { _id: row._id, userId: "" } : null;
-  },
-});
-
-export const storageDocInternal3 = internalActionGeneric({
-  args: { storageId: v.id("_storage") },
-  handler: async (ctx, { storageId }) => {
-    const doc = ctx.db.system.get(storageId);
-    return doc ? { _id: doc._id } : null;
+    const row = (await ctx.runQuery(internal.fileOptimization.getStagedUploadRow, { storageId })) as { _id: string; userId: string } | null;
+    return row ? { _id: row._id, userId: row.userId } : null;
   },
 });
