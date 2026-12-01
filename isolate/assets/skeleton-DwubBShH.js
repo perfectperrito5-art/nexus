@@ -1,1 +1,0 @@
-import{j as s}from"./framer-motion-Df7hhLfN.js";import{c as t}from"./index-L8o2CBvR.js";function a({className:e,...o}){return s.jsx("div",{"data-slot":"skeleton",className:t("nexus-skeleton rounded-md",e),...o})}export{a as S};
