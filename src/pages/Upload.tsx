@@ -41,8 +41,6 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 20;
 const MAX_IMAGE_BATCH_SIZE = 100 * 1024 * 1024;
 const MAX_RAW_UPLOAD_SIZE = 100 * 1024 * 1024;
