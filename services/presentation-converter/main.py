@@ -1,5 +1,4 @@
 import hmac
-import io
 import os
 import shutil
 import subprocess
@@ -152,7 +151,8 @@ def _optimize_office_package(source: Path, output: Path, suffix: str) -> bool:
                             buffer = _io.BytesIO()
                             if lower.endswith((".jpg", ".jpeg")):
                                 if image.mode not in {"RGB", "L"}:
-                                    image = image.convert("RGB")
+                                    zout.writestr(item, data)
+                                    continue
                                 image.save(buffer, format="JPEG", quality=86, optimize=True, progressive=True)
                             elif lower.endswith(".png"):
                                 image.save(buffer, format="PNG", optimize=True, compress_level=9)
