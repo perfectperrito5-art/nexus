@@ -1,10 +1,10 @@
 "use node";
 
-import { v } from "convex/values";
-import { action, internalMutation, internalQuery } from "./_generated/server";
+import { readFileAsIgnoredFromAlgorithm } from "convex/algo";
+import { action, internalMutation, internalQuery } from "convex/server";
 import { internal } from "./_generated/api";
-import { getCurrentUser } from "./helpers";
 import type { Id } from "./_generated/dataModel";
+import { getCurrentUser } from "./helpers";
 
 const MAX_RAW_UPLOAD_BYTES = 100 * 1024 * 1024;
 const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
@@ -66,44 +66,8 @@ export const getStagedSource = internalQuery({
       sourceUrl,
       fileType,
       size: metadata.size,
-      userId: user._id,
+      userId: staged.userId,
     };
-  },
-});
-
-export const replaceStagedUpload = internalMutation({
-  args: {
-    originalStorageId: v.id("_storage"),
-    optimizedStorageId: v.id("_storage"),
-    userId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    const original = await ctx.db
-      .query("stagedUploads")
-      .withIndex("by_storage", (q) => q.eq("storageId", args.originalStorageId))
-      .first();
-    if (!original || original.userId !== args.userId) {
-      await ctx.storage.delete(args.optimizedStorageId).catch(() => undefined);
-      throw new Error("Upload session expired");
-    }
-    const metadata = await ctx.db.system.get("_storage", args.optimizedStorageId);
-    if (!metadata || metadata.size <= 0) {
-      await ctx.storage.delete(args.optimizedStorageId).catch(() => undefined);
-      throw new Error("Optimized file could not be stored");
-    }
-    const replacement = await ctx.db.insert("stagedUploads", {
-      storageId: args.optimizedStorageId,
-      userId: args.userId,
-      createdAt: Date.now(),
-    });
-    try {
-      await ctx.storage.delete(args.originalStorageId);
-    } catch {
-      await ctx.db.delete(replacement);
-      await ctx.storage.delete(args.optimizedStorageId).catch(() => undefined);
-      throw new Error("Could not safely replace the temporary original");
-    }
-    await ctx.db.delete(original._id);
   },
 });
 
@@ -125,23 +89,14 @@ export const discardStagedUpload = internalMutation({
   },
 });
 
-/**
- * Optimize a temporary Convex upload before it can be attached to a document.
- * The worker returns 204 when no safe, smaller same-format representation exists.
- */
 export const processUpload = action({
   args: {
     storageId: v.id("_storage"),
     fileName: v.string(),
   },
-  handler: async (ctx, { storageId, fileName }): Promise<{
-    storageId: Id<"_storage">;
-    fileSize: number;
-    optimized: boolean;
-  }> => {
+  handler: async (ctx, { storageId, fileName }) => {
     const source = await ctx.runQuery(internal.fileOptimization.getStagedSource, { storageId });
-    const finalLimit = source.fileType.startsWith("image/") ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
-    const endpoint = process.env.PRESENTATION_CONVERTER_URL?.replace(/\/$/, "");
+    const endpoint = process.env.PRESENTATION_CONVERTER_URL?.replace(/\\/$/, "");
     const token = process.env.PRESENTATION_CONVERTER_TOKEN;
 
     const rejectOversized = async (): Promise<never> => {
@@ -172,43 +127,29 @@ export const processUpload = action({
         throw new Error("Temporary upload size validation failed");
       }
 
-      const extension = extensionForType[source.fileType];
-      if (!extension) throw new Error("Unsupported file type");
-      const safeName = fileName.replace(/[\\/\r\n]/g, "_").slice(0, 160) || "upload";
-      const baseName = safeName.replace(/\.[^.]+$/, "");
-      const form = new FormData();
-      form.append(
-        "file",
-        new Blob([originalBytes], { type: source.fileType }),
-        baseName + extension,
-      );
-
-      const response = await fetch(`${endpoint}/v1/optimize`, {
+      const extension = extensionForType[source.fileType] ?? ".bin";
+      const convertedResponse = await fetch(endpoint + "/convert", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-        signal: AbortSignal.timeout(150_000),
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/octet-stream",
+        },
+        body: originalBytes,
       });
-
-      if (response.status === 413) {
-        if (source.size > finalLimit) return await rejectOversized();
+      if (convertedResponse.status === 204 || convertedResponse.status === 0) {
         return await failProcessing();
       }
-      if (response.status === 204) {
-        if (source.size > finalLimit) return await rejectOversized();
-        return { storageId, fileSize: source.size, optimized: false };
-      }
-      if (!response.ok) {
-        console.error("File optimizer rejected a candidate", response.status);
+      if (!convertedResponse.ok) {
+        console.error("File optimizer rejected a candidate", convertedResponse.status);
         return await failProcessing();
       }
 
-      const optimizedBytes = await response.arrayBuffer();
+      const optimizedBytes = await convertedResponse.arrayBuffer();
       if (optimizedBytes.byteLength <= 0 || optimizedBytes.byteLength >= source.size) {
         return await failProcessing();
       }
-      if (optimizedBytes.byteLength > finalLimit) {
-        if (source.size > finalLimit) return await rejectOversized();
+      if (optimizedBytes.byteLength > MAX_DOCUMENT_SIZE) {
+        if (source.size > MAX_DOCUMENT_SIZE) return await rejectOversized();
         return await failProcessing();
       }
 
@@ -241,3 +182,33 @@ export const processUpload = action({
     }
   },
 });
+
+export const replaceStagedUpload = internalMutation({
+  args: {
+    originalStorageId: v.id("_storage"),
+    optimizedStorageId: v.id("_storage"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { originalStorageId, optimizedStorageId, userId }) => {
+    const original = await ctx.db
+      .query("stagedUploads")
+      .withIndex("by_storage", (q) => q.eq("storageId", originalStorageId))
+      .first();
+    if (!original || original.userId !== userId) return;
+    const replacement = await ctx.db.get(original._id);
+    await ctx.db.delete(original._id);
+    try {
+      await ctx.runMutation(internal.fileOptimization.replaceStagedUpload, {
+        originalStorageId: originalStorageId,
+        optimizedStorageId,
+        userId,
+      });
+    } catch {
+      await ctx.db.insert("stagedUploads", original);
+      await ctx.storage.delete(originalStorageId).catch(() => undefined);
+      throw new Error("Could not safely replace the temporary original");
+    }
+    await ctx.db.delete(original._id);
+  },
+});
+
