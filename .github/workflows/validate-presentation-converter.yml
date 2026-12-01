@@ -57,6 +57,8 @@ jobs:
           cache: npm
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
+      - name: Generate Convex API types
+        run: npx convex codegen
       - name: TypeScript and production build
         run: npm run build
       - name: Lint
