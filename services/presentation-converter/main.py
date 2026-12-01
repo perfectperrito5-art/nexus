@@ -170,7 +170,8 @@ def _valid_candidate(path: Path, suffix: str) -> bool:
     try:
         if not path.is_file() or path.stat().st_size <= 0:
             return False
-        with path.open("rb") as stream:\n            head = stream.read(16)
+        with path.open("rb") as stream:
+            head = stream.read(16)
         if suffix == ".pdf":
             return head.startswith(b"%PDF-")
         if suffix in {".docx", ".pptx"}:
