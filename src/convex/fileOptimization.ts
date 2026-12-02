@@ -106,13 +106,6 @@ export const removeStagedUploadDoc = internalActionGeneric({
   },
 });
 
-export const deleteStorageDoc = internalMutationGeneric({
-  args: { storageId: v.id("_storage") },
-  handler: async (ctx, { storageId }) => {
-    await ctx.db.delete(storageId);
-  },
-});
-
 export const processUpload = actionGeneric({
   args: {
     storageId: v.id("_storage"),
