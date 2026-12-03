@@ -1,5 +1,13 @@
 import { internalQueryGeneric } from "convex/server";
 import { v } from "convex/values";
+import { getCurrentUser } from "./helpers";
+
+export const getCurrentUserRecord = internalQueryGeneric({
+  args: {},
+  handler: async (ctx) => {
+    return await getCurrentUser(ctx);
+  },
+});
 
 export const getStagedUploadRow = internalQueryGeneric({
   args: { storageId: v.id("_storage") },

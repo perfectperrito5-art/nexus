@@ -3,7 +3,6 @@
 import { actionGeneric, internalActionGeneric } from "convex/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { getCurrentUser } from "./helpers";
 
 const MAX_RAW_UPLOAD_BYTES = 100 * 1024 * 1024;
 const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
@@ -57,7 +56,7 @@ export const getStagedSource = internalActionGeneric({
     size: number;
     userId: string;
   }> => {
-    const user = await getCurrentUser(ctx as any);
+    const user = (await ctx.runQuery(internal.fileOptimizationQueries.getCurrentUserRecord, {})) as { _id: string; isApproved?: boolean } | null;
     if (!user || user.isApproved === false) throw new Error("Approved account required");
     const staged = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId })) as StagedUploadRow | null;
     if (!staged || staged.userId !== user._id) throw new Error("This upload is not owned by your session");
