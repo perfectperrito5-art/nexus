@@ -1,6 +1,6 @@
 "use node";
 
-import { actionGeneric, internalActionGeneric, internalQueryGeneric } from "convex/server";
+import { actionGeneric, internalActionGeneric } from "convex/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { getCurrentUser } from "./helpers";
@@ -49,7 +49,7 @@ const extensionForType: Record<string, string> = {
   "image/heif": ".heif",
 };
 
-export const getStagedSource = internalQueryGeneric({
+export const getStagedSource = internalActionGeneric({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }): Promise<{
     sourceUrl: string;
@@ -59,10 +59,10 @@ export const getStagedSource = internalQueryGeneric({
   }> => {
     const user = await getCurrentUser(ctx as any);
     if (!user || user.isApproved === false) throw new Error("Approved account required");
-    const staged = (await ctx.runQuery(internal.fileOptimization.lookupStagedUpload, { storageId })) as StagedUploadRow | null;
+    const staged = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId })) as StagedUploadRow | null;
     if (!staged || staged.userId !== user._id) throw new Error("This upload is not owned by your session");
-    const metadata = (await ctx.runQuery(internal.fileOptimization.readStorageMetadata, { storageId })) as { size: number; contentType: string | null } | null;
-    const sourceUrl = (await ctx.runQuery(internal.fileOptimization.readStorageUrl, { storageId })) as string | null;
+    const metadata = (await ctx.runQuery(internal.fileOptimizationQueries.readStorageMetadata, { storageId })) as { size: number; contentType: string | null } | null;
+    const sourceUrl = (await ctx.runQuery(internal.fileOptimizationQueries.readStorageUrl, { storageId })) as string | null;
     if (!metadata || !sourceUrl || metadata.size <= 0) throw new Error("The uploaded file is missing");
     if (metadata.size > MAX_RAW_UPLOAD_BYTES) throw new Error("File size is too large");
     const fileType = metadata.contentType ?? "";
@@ -79,7 +79,7 @@ export const getStagedSource = internalQueryGeneric({
 export const discardStagedUpload = internalActionGeneric({
   args: { storageId: v.id("_storage"), userId: v.id("users") },
   handler: async (ctx, { storageId, userId }) => {
-    const staged = (await ctx.runQuery(internal.fileOptimization.lookupStagedUpload, { storageId })) as StagedUploadRow | null;
+    const staged = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId })) as StagedUploadRow | null;
     if (!staged || staged.userId !== userId) return;
     try {
       await ctx.runAction(internal.fileOptimization.removeStorageDoc, { storageId });
@@ -93,7 +93,7 @@ export const discardStagedUpload = internalActionGeneric({
 export const removeStorageDoc = internalActionGeneric({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
-    const row = (await ctx.runQuery(internal.fileOptimization.getStagedUploadRow, { storageId })) as { _id: string } | null;
+    const row = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId })) as { _id: string } | null;
     if (!row) return;
     await ctx.runAction(internal.fileOptimization.removeStagedUploadDoc, { storageId });
   },
@@ -116,7 +116,7 @@ export const processUpload = actionGeneric({
     fileSize: number;
     optimized: boolean;
   } | { storageId: string; fileSize: number; optimized: boolean }> => {
-    const source = (await ctx.runQuery(internal.fileOptimization.getStagedSource, { storageId })) as {
+    const source = (await ctx.runAction(internal.fileOptimization.getStagedSource, { storageId })) as {
       sourceUrl: string;
       fileType: string;
       size: number;
@@ -216,39 +216,17 @@ export const replaceStagedUpload = internalActionGeneric({
     userId: v.id("users"),
   },
   handler: async (ctx, { originalStorageId, optimizedStorageId, userId }) => {
-    const original = (await ctx.runQuery(internal.fileOptimization.lookupStagedUpload, { storageId: originalStorageId })) as StagedUploadRow | null;
+    const original = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId: originalStorageId })) as StagedUploadRow | null;
     if (!original || original.userId !== userId) return;
     await ctx.runAction(internal.fileOptimization.removeStagedUploadDoc, { storageId: originalStorageId });
     await ctx.runAction(internal.fileOptimization.removeStorageDoc, { storageId: optimizedStorageId });
   },
 });
 
-export const lookupStagedUpload = internalQueryGeneric({
+export const lookupStagedUpload = internalActionGeneric({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
-    const row = (await ctx.runQuery(internal.fileOptimization.getStagedUploadRow, { storageId })) as { _id: string; userId: string } | null;
+    const row = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId })) as StagedUploadRow | null;
     return row ? { _id: row._id, userId: row.userId } : null;
-  },
-});
-
-export const getStagedUploadRow = internalQueryGeneric({
-  args: { storageId: v.id("_storage") },
-  handler: async (ctx, { storageId }) => {
-    const row = await ctx.db.query("stagedUploads").withIndex("by_storage", (q: any) => q.eq("storageId", storageId)).first();
-    return row ? { _id: row._id, userId: row.userId } : null;
-  },
-});
-
-export const readStorageMetadata = internalQueryGeneric({
-  args: { storageId: v.id("_storage") },
-  handler: async (ctx, { storageId }) => {
-    return await ctx.storage.getMetadata(storageId);
-  },
-});
-
-export const readStorageUrl = internalQueryGeneric({
-  args: { storageId: v.id("_storage") },
-  handler: async (ctx, { storageId }) => {
-    return await ctx.storage.getUrl(storageId);
   },
 });
