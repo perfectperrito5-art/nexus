@@ -1,142 +1,44 @@
-# VLY Integrations
+# Integrations
 
-First-order integrations for AI, email, and payments with automatic usage billing through VLY integration keys.
+Third-party services Nexus calls at runtime, and how each one is configured.
 
-## Environment Variables
+## Email delivery (sign-in codes)
 
-The following environment variables are automatically set during project creation:
+Sign-in codes are emailed from `src/convex/auth/emailOtp.ts` through the
+[Resend](https://resend.com) REST API (`POST https://api.resend.com/emails`).
+There is no SDK: the action uses plain `fetch`.
 
-- `VLY_INTEGRATION_KEY`: Your unique integration key (format: `sk_*`)
-- `VLY_INTEGRATION_BASE_URL`: The base URL for the integration gateway (default: `https://integrations.freebuff.com/`)
+### Required variables (Convex deployment environment)
 
-## Installation
+These are read by the Convex backend, not by the client bundle, so they belong on
+the deployment rather than in `.env`:
 
-The `@vly-ai/integrations` package is already included in package.json.
-
-## Usage in Convex Actions
-
-```typescript
-"use node";
-
-import { vly } from '../lib/vly-integrations';
-import { action } from "./_generated/server";
-
-export const generateAIResponse = action({
-  handler: async (ctx, args) => {
-    // AI Completions
-    const completion = await freebuff.com.completion({
-      model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: 'You are a helpful assistant.' },
-        { role: 'user', content: 'Hello!' }
-      ],
-      temperature: 0.7,
-      maxTokens: 150
-    });
-    
-    return completion;
-  }
-});
+```bash
+npx convex env set RESEND_API_KEY 're_...' --deployment <deployment-name>
 ```
 
-## Available Features
+- `RESEND_API_KEY` — API key with *Sending* permission. Without it the action
+  fails before any request is made and the UI shows a generic send error.
+- `EMAIL_FROM` — optional sender, in `Name <address@domain>` form. Defaults to
+  `${APP_NAME} <onboarding@resend.dev>`.
 
-### AI Integration
-```typescript
-// Create completion
-const completion = await freebuff.com.completion({
-  model: 'gpt-4o-mini', // or 'gpt-4o', 'claude-3-haiku', etc.
-  messages: [...],
-  temperature: 0.7,
-  maxTokens: 150
-});
+Changing either variable only requires `npx convex env set`; no redeploy of the
+functions is needed.
 
-// Stream completion
-await freebuff.com.streamCompletion(
-  request,
-  (chunk: string) => console.log(chunk)
-);
+### Sender domain
 
-// Generate embeddings
-const embeddings = await freebuff.com.embeddings("Your text here");
-```
+`onboarding@resend.dev` is Resend's shared sandbox sender and only delivers to
+the address that owns the Resend account. To email other users, verify a domain
+in Resend and set `EMAIL_FROM` to an address on that domain.
 
-### Email Integration
-```typescript
-// Send email
-const emailResult = await vly.email.send({
-  to: 'user@example.com',
-  subject: 'Welcome!',
-  html: '<h1>Welcome to our service!</h1>',
-  text: 'Welcome to our service!'
-});
+### Diagnostics
 
-// Send batch emails
-const batchResult = await vly.email.sendBatch([...emails]);
-```
+The action logs only the HTTP status on failure — never the key, the recipient
+address, or the code. A `401` is a bad or revoked key; `403` is a domain or
+account restriction.
 
-### Payments Integration
-```typescript
-// Create payment intent
-const paymentIntent = await vly.payments.createPaymentIntent({
-  amount: 2000, // $20.00 in cents
-  currency: 'usd',
-  description: 'Premium subscription',
-  customer: {
-    email: 'customer@example.com'
-  }
-});
+## Error telemetry
 
-// Create subscription
-const subscription = await vly.payments.createSubscription({...});
-
-// Create checkout session
-const session = await vly.payments.createCheckoutSession({...});
-```
-
-## Error Handling
-
-All methods return an ApiResponse object:
-
-```typescript
-interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  usage?: {
-    credits: number;
-    operation: string;
-  };
-}
-```
-
-Example error handling:
-
-```typescript
-const result = await freebuff.com.completion({ ... });
-
-if (result.success) {
-  console.log('Response:', result.data);
-  console.log('Credits used:', result.usage?.credits);
-} else {
-  console.error('Error:', result.error);
-}
-```
-
-## Important Notes
-
-1. The integration key (`VLY_INTEGRATION_KEY`) is automatically injected during project creation
-2. All API calls are automatically billed to your deployment based on usage
-3. Must be used in Convex actions with `"use node"` directive
-4. The integration key should never be exposed to the client
-
-## Checking Integration Status
-
-To verify the integration is properly configured:
-
-```typescript
-const hasIntegration = !!process.env.VLY_INTEGRATION_KEY;
-if (!hasIntegration) {
-  console.error("VLY integration key not found");
-}
-```
+Optional client-side error reporting is configured with `VITE_VLY_APP_ID` and
+`VITE_VLY_MONITORING_URL` (see `.env.example`). Telemetry stays off unless both
+are set.
