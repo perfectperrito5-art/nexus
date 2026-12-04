@@ -95,9 +95,16 @@ export const myLibrary = query({
               .withIndex("by_document", (q) => q.eq("documentId", doc._id))
               .first())
           : false;
+        // The same save count the search and shelf cards show, so a document
+        // does not silently lose that fact when it is shelved in a library.
+        const saves = await ctx.db
+          .query("savedDocs")
+          .withIndex("by_document", (q) => q.eq("documentId", doc._id))
+          .collect();
         return {
           ...withoutPresentationConversionError(doc),
           storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
+          saveCount: saves.length,
           canDownloadOriginalPresentation:
             isPowerPointType(doc.fileType) && doc.allowOriginalPresentationDownload && presentationHasIssue,
           presentationPdfUrl: doc.presentationPdfStorageId ? await ctx.storage.getUrl(doc.presentationPdfStorageId) : null,
@@ -105,7 +112,11 @@ export const myLibrary = query({
           pageUrls,
           savedAt: s.savedAt,
           uploader: uploader
-            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            ? {
+                name: uploader.name ?? "Member",
+                badge: uploader.badge,
+                customBadge: uploader.customBadge,
+              }
             : null,
         };
       }),

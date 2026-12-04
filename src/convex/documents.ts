@@ -564,7 +564,11 @@ export const listNewForMember = query({
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
-            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            ? {
+                name: uploader.name ?? "Member",
+                badge: uploader.badge,
+                customBadge: uploader.customBadge,
+              }
             : null,
         };
       }),
@@ -649,7 +653,11 @@ export const listTrending = query({
           storageUrl: isPowerPointType(doc.fileType) ? null : storageUrl,
           saveCount: saves.length,
           uploader: uploader
-            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            ? {
+                name: uploader.name ?? "Member",
+                badge: uploader.badge,
+                customBadge: uploader.customBadge,
+              }
             : null,
         };
       }),
@@ -730,7 +738,11 @@ export const listForYou = query({
           storageUrl: isPowerPointType(d.fileType) ? null : storageUrl,
           saveCount,
           uploader: uploader
-            ? { name: uploader.name ?? "Member", badge: uploader.badge }
+            ? {
+                name: uploader.name ?? "Member",
+                badge: uploader.badge,
+                customBadge: uploader.customBadge,
+              }
             : null,
         };
       }),

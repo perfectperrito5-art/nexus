@@ -25,17 +25,36 @@ export function DocGridSkeleton({ cards = 6 }: { cards?: number }) {
   );
 }
 
-/** One document-card-shaped placeholder (arch silhouette). */
+/** One document-card-shaped placeholder: the grid card's own silhouette (the
+    category tab, title, description, catalogue line and meta), so a loading
+    grid does not reflow into a different shape when the results arrive. */
 export function DocCardSkeleton() {
   return (
-    <div className="paper-card p-4">
-      <div className="flex items-center gap-2">
-        <Skeleton className="size-8 rounded-[10px]" />
-        <Skeleton className="h-5 w-24" />
+    <div className="paper-card h-full overflow-hidden p-0">
+      <div className="card-tab opacity-40" />
+      <div className="flex flex-col px-4 pb-4 pt-4">
+        <Skeleton className="h-5 w-4/5" />
+        <Skeleton className="mt-1.5 h-4 w-full" />
+        <Skeleton className="mt-1.5 h-4 w-2/3" />
+        <Skeleton className="mt-3 h-3 w-1/2" />
+        <Skeleton className="mt-3 h-3 w-2/3" />
       </div>
-      <Skeleton className="mt-3 h-4 w-full" />
-      <Skeleton className="mt-2 h-4 w-3/4" />
-      <Skeleton className="mt-4 h-3 w-1/2" />
+    </div>
+  );
+}
+
+/** One row-card placeholder: the same silhouette as DocumentCard's `row`
+    arrangement (Library and My uploads). */
+export function DocRowSkeleton() {
+  return (
+    <div className="paper-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 lg:px-6">
+      <Skeleton className="size-7 shrink-0 rounded-[10px]" />
+      <div className="min-w-0 flex-1">
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="mt-1.5 h-3.5 w-1/2" />
+        <Skeleton className="mt-2 h-3 w-1/3" />
+      </div>
+      <Skeleton className="h-8 w-28 rounded-[10px]" />
     </div>
   );
 }

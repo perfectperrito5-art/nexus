@@ -10,7 +10,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { NexusIcon } from "@/components/icons/NexusIcon";
+import { DocumentCard } from "@/components/DocumentCard";
+import { DocRowSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,8 +28,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
-import { useCourseCodes } from "@/hooks/use-course-codes";
-import { CATEGORIES, categoryMeta, COURSES, formatBytes, timeAgo, YEARS_OF_STUDY, type DocCategory } from "@/lib/constants";
+import { CATEGORIES, COURSES, formatBytes, YEARS_OF_STUDY, type DocCategory } from "@/lib/constants";
+import type { DocumentRow } from "@/lib/types";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
@@ -170,8 +171,6 @@ export default function Upload() {
     for (const c of COURSES) if (!merged.includes(c)) merged.push(c);
     return merged;
   }, [adminCourses]);
-  const { labels: courseLabels } = useCourseCodes();
-
   const acceptFiles = useCallback((list: FileList | null | undefined) => {
     if (!list || list.length === 0) return;
     const files = Array.from(list);
@@ -591,47 +590,40 @@ export default function Upload() {
       <section>
         <h2 className="mb-4 font-serif text-2xl font-bold tracking-tight">My uploads</h2>
         {!myUploads ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <DocRowSkeleton key={i} />
+            ))}
+          </div>
         ) : myUploads.length === 0 ? (
           <div className="paper-card paper-card-dashed px-6 py-10 text-center text-sm text-muted-foreground">
             You haven&apos;t uploaded anything yet. Your contribution starts here. 📚
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {myUploads.map((doc) => {
-              const meta = categoryMeta(doc.category);
-              return (
-                <div key={doc._id} className="paper-card flex items-center gap-4 p-4">
-                  <span
-                    className="nexus-ico-host inline-block shrink-0"
-                    style={{ color: meta.color }}
-                  >
-                    <NexusIcon name={meta.nexusIcon} size={26} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif font-semibold">{doc.title}</p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {courseLabels(
-                        (doc as { courseIds?: string[] }).courseIds?.length
-                          ? (doc as { courseIds: string[] }).courseIds
-                          : [doc.course],
-                      ).join(" · ")}{" "}
-                      · {formatBytes(doc.fileSize)} · {timeAgo(doc.createdAt)}
-                    </p>
-                  </div>
-                  {doc.fileMissing ? (
-                    <Badge className="flex items-center gap-1 bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">
-                      <FileX className="size-3" /> File data missing
-                    </Badge>
-                  ) : (
-                    <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
-                  )}
+            {myUploads.map((doc) => (
+              <DocumentCard
+                key={doc._id}
+                // `myUploads` never carries an `uploader` (it is always you),
+                // so it is a document row minus that one optional fact.
+                doc={doc as unknown as DocumentRow}
+                variant="row"
+                actions={
+                  <>
+                    {doc.fileMissing ? (
+                      <Badge className="flex items-center gap-1 bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300">
+                        <FileX className="size-3" /> File data missing
+                      </Badge>
+                    ) : (
+                      <StatusChip status={doc.status} rejectReason={doc.rejectReason} />
+                    )}
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="text-muted-foreground hover:text-destructive"
+                        aria-label={`Delete ${doc.title}`}
                       >
                         <Trash className="size-4" />
                       </Button>
@@ -663,9 +655,10 @@ export default function Upload() {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                </div>
-              );
-            })}
+                  </>
+                }
+              />
+            ))}
           </div>
         )}
       </section>

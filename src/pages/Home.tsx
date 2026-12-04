@@ -311,7 +311,7 @@ export default function HomePage() {
                     `/doc/${row.doc._id}${row.page > 1 ? `?page=${row.page}` : ""}`,
                   )
                 }
-                className="paper-card group flex w-[248px] flex-col gap-2 p-4 text-left transition-transform hover:-translate-y-0.5 sm:w-[272px]"
+                className="paper-card group flex w-[19rem] flex-col gap-2 p-4 text-left transition-transform hover:-translate-y-0.5 sm:w-[22rem]"
               >
                 <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
                   {row.page > 0 ? `Page ${row.page}` : "Reading"}

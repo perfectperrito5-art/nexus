@@ -47,17 +47,34 @@ function StatusBadge({ status }: { status: string }) {
  * request a second copy for the shelf — the shelf's `<img>` uses the same URL
  * the detail view uses. The blurred-sharp transitions and the placeholder exist
  * only so the card holds its shape and identity while that single image settles.
+ *
+ * `row` — Library and My uploads: the same card laid on its side, because those
+ * two shelves answer "what do I already have" rather than "which paper do I
+ * want", and a single column reads a long list faster. It is still the same
+ * card: same category colour, same catalogue line, same meta, same badge chip.
+ * The whole row opens the document, and any control passed in `actions` sits
+ * outside that click target.
  */
 export function DocumentCard({
   doc,
   showStatus = false,
   trailing,
+  actions,
+  aside,
+  metaSuffix,
   variant = "grid",
 }: {
   doc: DocumentRow;
   showStatus?: boolean;
   trailing?: React.ReactNode;
-  variant?: "grid" | "rail" | "cover";
+  /** Trailing controls (Library's open/remove, Uploads' status + delete). They
+      sit outside the click target, so a button press never opens the document. */
+  actions?: React.ReactNode;
+  /** A quiet identity chip next to the uploader line (e.g. "Available offline"). */
+  aside?: React.ReactNode;
+  /** One extra catalogue fact after the shared meta (e.g. "saved 2d ago"). */
+  metaSuffix?: React.ReactNode;
+  variant?: "grid" | "rail" | "cover" | "row";
 }) {
   const navigate = useNavigate();
   const meta = categoryMeta(doc.category);
@@ -84,8 +101,10 @@ export function DocumentCard({
       // its own padding, and the category tab sits flush against the top edge
       // rather than 24px below it.
       className={
-        variant === "rail"
-          ? "paper-card group h-full w-[248px] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[272px]"
+        variant === "row"
+          ? "paper-card arch-hover group cursor-pointer gap-0 overflow-hidden py-0"
+          : variant === "rail"
+            ? "paper-card group h-full w-[19rem] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[22rem]"
           : variant === "cover"
             ? "paper-card group h-[22rem] w-[19rem] cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5 sm:w-[22rem] md:h-[13rem]"
             : "paper-card group h-full cursor-pointer gap-0 overflow-hidden py-0 transition-transform duration-200 hover:-translate-y-0.5"
@@ -107,6 +126,17 @@ export function DocumentCard({
             handleShare={handleShare}
             fileMissing={fileMissing}
             trailing={trailing}
+          />
+        ) : variant === "row" ? (
+          <RowCardBody
+            doc={doc}
+            showStatus={showStatus}
+            meta={meta}
+            courseCodes={courseCodes}
+            fileMissing={fileMissing}
+            actions={actions}
+            aside={aside}
+            metaSuffix={metaSuffix}
           />
         ) : (
           <NonCoverBody
@@ -309,7 +339,10 @@ function NonCoverBody({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
+              // Hover-capable pointers see the stamp only on hover; a coarse
+              // pointer (touch) has no hover, so there it stays visible instead
+              // of being unreachable.
+              className="size-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
               onClick={handleShare}
               aria-label={`Share ${doc.title}`}
             >
@@ -354,6 +387,101 @@ function NonCoverBody({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The row arrangement — Library ("My Books") and My uploads.
+ *
+ * It carries exactly the facts the grid card carries: the category's own colour
+ * and label, the programme codes, size, upload age and saves. Nothing is
+ * dropped because the row is narrower; the details simply move onto one line.
+ */
+function RowCardBody({
+  doc,
+  showStatus,
+  meta,
+  courseCodes,
+  fileMissing,
+  actions,
+  aside,
+  metaSuffix,
+}: {
+  doc: DocumentRow;
+  showStatus: boolean;
+  meta: ReturnType<typeof categoryMeta>;
+  courseCodes: string[];
+  fileMissing: boolean;
+  actions?: React.ReactNode;
+  aside?: React.ReactNode;
+  metaSuffix?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 lg:px-6">
+      <span className="nexus-ico-host inline-block shrink-0" style={{ color: meta.color }}>
+        <NexusIcon name={meta.nexusIcon} size={28} />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <h3 className="line-clamp-1 min-w-0 font-serif text-base font-semibold group-hover:text-primary">
+            {doc.title}
+          </h3>
+          {showStatus && <StatusBadge status={doc.status} />}
+        </div>
+
+        {doc.uploader && (
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span>
+              by <span className="font-medium text-foreground">{doc.uploader.name}</span>
+            </span>
+            <BadgeChip badge={doc.uploader.badge} customBadge={doc.uploader.customBadge} />
+          </p>
+        )}
+
+        {aside && <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{aside}</div>}
+
+        {/* The catalogue line: the same italic, category-coloured index line the
+            grid card uses, so a document keeps its identity in a list too. */}
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span className="font-serif italic" style={{ color: meta.color }}>
+            {meta.label}
+          </span>
+          {courseCodes.length > 0 && (
+            <>
+              <span className="text-muted-foreground/40">·</span>
+              <span>{courseCodes.join(" · ")}</span>
+            </>
+          )}
+          <span className="text-muted-foreground/40">·</span>
+          <span>{fileMissing ? "no file" : formatBytes(doc.fileSize)}</span>
+          <span className="text-muted-foreground/40">·</span>
+          <span>{timeAgo(doc.createdAt)}</span>
+          {doc.saveCount !== undefined && (
+            <>
+              <span className="text-muted-foreground/40">·</span>
+              <span>{doc.saveCount} saves</span>
+            </>
+          )}
+          {metaSuffix && (
+            <>
+              <span className="text-muted-foreground/40">·</span>
+              <span>{metaSuffix}</span>
+            </>
+          )}
+        </p>
+      </div>
+
+      {actions && (
+        <div
+          className="flex shrink-0 flex-wrap items-center gap-2"
+          // Row controls act on the document; they must never also open it.
+          onClick={(e) => e.stopPropagation()}
+        >
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

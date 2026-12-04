@@ -1,19 +1,17 @@
-import { BadgeChip } from "@/components/BadgeChip";
-import { NexusIcon } from "@/components/icons/NexusIcon";
+import { DocumentCard } from "@/components/DocumentCard";
+import { DocRowSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useOnline } from "@/hooks/use-online";
-import { useCourseCodes } from "@/hooks/use-course-codes";
-import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
+import { timeAgo } from "@/lib/constants";
 import { areDocUrlsCached, dropDocUrls } from "@/lib/offline";
+import type { DocumentRow } from "@/lib/types";
 import { useMutation } from "convex/react";
 import { motion } from "framer-motion";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
-import { CloudArrowDown } from "@phosphor-icons/react/dist/csr/CloudArrowDown";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { Books } from "@phosphor-icons/react/dist/csr/Books";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
@@ -32,7 +30,6 @@ export default function LibraryPage() {
     `library:${user?._id ?? "none"}`,
   );
   const unsaveDocument = useMutation(api.saved.unsaveDocument);
-  const { labels: courseLabels } = useCourseCodes();
   const navigate = useNavigate();
 
   const [offline, setOffline] = useState<Set<string>>(new Set());
@@ -117,15 +114,7 @@ export default function LibraryPage() {
       {!library ? (
         <div className="flex flex-col gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="paper-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-              <Skeleton className="size-7 shrink-0 rounded-lg" />
-              <div className="min-w-0 flex-1">
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="mt-2 h-4 w-1/2" />
-                <Skeleton className="mt-2 h-4 w-1/3" />
-              </div>
-              <Skeleton className="h-8 w-40 rounded-lg" />
-            </div>
+            <DocRowSkeleton key={i} />
           ))}
         </div>
       ) : library.length === 0 ? (
@@ -146,7 +135,6 @@ export default function LibraryPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {library.map((doc, i) => {
-            const meta = categoryMeta(doc.category);
             const offlineUrls = doc.presentationPdfUrl
               ? [doc.presentationPdfUrl]
               : Array.isArray(doc.pageUrls) && doc.pageUrls.length > 0
@@ -161,58 +149,38 @@ export default function LibraryPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="paper-card arch-hover flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4 lg:px-6"
               >
-                <span
-                  className="nexus-ico-host inline-block shrink-0"
-                  style={{ color: meta.color }}
-                >
-                  <NexusIcon name={meta.nexusIcon} size={28} />
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-1 font-serif text-base font-semibold">{doc.title}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    {doc.uploader && (
-                      <span className="text-xs text-muted-foreground">
-                        by <span className="font-medium text-foreground">{doc.uploader.name}</span>
-                      </span>
-                    )}
-                    {doc.uploader && <BadgeChip badge={doc.uploader.badge} />}
-                    {isOffline ? (
+                <DocumentCard
+                  doc={doc as DocumentRow}
+                  variant="row"
+                  // Only the good news is a chip: a per-row "not cached" pill
+                  // read as an error on every shelf entry. The footnote below
+                  // covers discovery instead.
+                  aside={
+                    isOffline ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                         <WifiSlash className="size-3" /> Available offline
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                        <CloudArrowDown className="size-3" /> Not cached on this device · open to prepare
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                    {courseLabels(
-                      (doc as { courseIds?: string[] }).courseIds?.length
-                        ? (doc as { courseIds: string[] }).courseIds
-                        : [doc.course],
-                    ).join(" · ")}{" "}
-                    · {formatBytes(doc.fileSize)} · saved {timeAgo(doc.savedAt)}
-                  </p>
-                
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <Button size="sm" onClick={() => navigate(`/doc/${doc._id}`)}>
-                    <ArrowSquareOut className="mr-1.5 size-3.5" /> Open
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={() => handleUnsave(doc._id, offlineUrls)}
-                  >
-                    <Trash className="size-4" />
-                  </Button>
-                </div>
+                    ) : null
+                  }
+                  metaSuffix={<>saved {timeAgo(doc.savedAt)}</>}
+                  actions={
+                    <>
+                      <Button size="sm" onClick={() => navigate(`/doc/${doc._id}`)}>
+                        <ArrowSquareOut className="mr-1.5 size-3.5" /> Open
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                        aria-label={`Remove ${doc.title} from your library`}
+                        onClick={() => handleUnsave(doc._id, offlineUrls)}
+                      >
+                        <Trash className="size-4" />
+                      </Button>
+                    </>
+                  }
+                />
               </motion.div>
             );
           })}
