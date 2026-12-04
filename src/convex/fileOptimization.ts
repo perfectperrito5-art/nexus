@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 
 const MAX_RAW_UPLOAD_BYTES = 100 * 1024 * 1024;
 const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 type StagedUploadRow = {
   _id: string;
@@ -124,24 +125,32 @@ export const processUpload = actionGeneric({
     const endpoint = process.env.PRESENTATION_CONVERTER_URL?.replace(/\/$/, "");
     const token = process.env.PRESENTATION_CONVERTER_TOKEN;
 
-    const rejectOversized = async (): Promise<never> => {
-      await ctx.runAction(internal.fileOptimization.discardStagedUpload, {
-        storageId,
-        userId: source.userId as any,
-      });
-      throw new Error("File size is too large");
-    };
-
-    const failProcessing = async (): Promise<never> => {
-      await ctx.runAction(internal.fileOptimization.discardStagedUpload, {
-        storageId,
-        userId: source.userId as any,
-      });
-      throw new Error("File optimization failed. Please try again.");
+    /**
+     * Optimization is a bonus, never a gate: the file the member uploaded is
+     * already valid on its own. Keep it when the optimizer is not configured
+     * or cannot improve it, and only refuse files above the library limits.
+     */
+    const keepOriginal = async (reason: string): Promise<{
+      storageId: string;
+      fileSize: number;
+      optimized: boolean;
+    }> => {
+      const perFileLimit = source.fileType.startsWith("image/")
+        ? MAX_IMAGE_SIZE
+        : MAX_DOCUMENT_SIZE;
+      if (source.size > perFileLimit) {
+        await ctx.runAction(internal.fileOptimization.discardStagedUpload, {
+          storageId,
+          userId: source.userId as any,
+        });
+        throw new Error("File size is too large");
+      }
+      console.warn("[Nexus] Storing the original upload without optimization:", reason);
+      return { storageId, fileSize: source.size, optimized: false };
     };
 
     if (!endpoint || !token) {
-      return await failProcessing();
+      return await keepOriginal("presentation converter is not configured");
     }
 
     try {
@@ -162,48 +171,46 @@ export const processUpload = actionGeneric({
         body: originalBytes,
       })) as Response;
       if (convertedResponse.status === 204 || convertedResponse.status === 0) {
-        return await failProcessing();
+        return await keepOriginal("the optimizer returned no file");
       }
       if (!convertedResponse.ok) {
         console.error("File optimizer rejected a candidate", convertedResponse.status);
-        return await failProcessing();
+        return await keepOriginal("the optimizer rejected the file (" + convertedResponse.status + ")");
       }
 
       const optimizedBytes = await convertedResponse.arrayBuffer() as ArrayBuffer;
       if (optimizedBytes.byteLength <= 0 || optimizedBytes.byteLength >= source.size) {
-        return await failProcessing();
+        return await keepOriginal("the optimizer produced no smaller file");
       }
       if (optimizedBytes.byteLength > MAX_DOCUMENT_SIZE) {
-        if (source.size > MAX_DOCUMENT_SIZE) return await rejectOversized();
-        return await failProcessing();
+        return await keepOriginal("the optimized file is still over the library limit");
       }
 
       const optimizedStorageId = await ctx.storage.store(
         new Blob([optimizedBytes], { type: source.fileType }),
       );
-      await ctx.runAction(internal.fileOptimization.replaceStagedUpload, {
+      const attached = await ctx.runAction(internal.fileOptimization.replaceStagedUpload, {
         originalStorageId: storageId,
         optimizedStorageId,
         userId: source.userId as any,
       });
+      if (!attached) {
+        return await keepOriginal("the optimized file could not be attached to this upload");
+      }
       return {
         storageId: optimizedStorageId,
         fileSize: optimizedBytes.byteLength,
         optimized: true,
       };
     } catch (error) {
-      if (
-        error instanceof Error &&
-        (error.message === "File size is too large" ||
-          error.message === "File optimization failed. Please try again.")
-      ) {
+      if (error instanceof Error && error.message === "File size is too large") {
         throw error;
       }
       console.error(
         "Upload optimization failed",
         error instanceof Error ? error.message : "Unknown processing error",
       );
-      return await failProcessing();
+      return await keepOriginal("the optimizer failed");
     }
   },
 });
@@ -214,11 +221,12 @@ export const replaceStagedUpload = internalActionGeneric({
     optimizedStorageId: v.id("_storage"),
     userId: v.id("users"),
   },
-  handler: async (ctx, { originalStorageId, optimizedStorageId, userId }) => {
-    const original = (await ctx.runQuery(internal.fileOptimizationQueries.getStagedUploadRow, { storageId: originalStorageId })) as StagedUploadRow | null;
-    if (!original || original.userId !== userId) return;
-    await ctx.runAction(internal.fileOptimization.removeStagedUploadDoc, { storageId: originalStorageId });
-    await ctx.runAction(internal.fileOptimization.removeStorageDoc, { storageId: optimizedStorageId });
+  handler: async (ctx, { originalStorageId, optimizedStorageId, userId }): Promise<boolean> => {
+    return (await ctx.runMutation(internal.fileOptimizationMutations.transferStagedUpload, {
+      originalStorageId,
+      optimizedStorageId,
+      userId,
+    })) as boolean;
   },
 });
 
