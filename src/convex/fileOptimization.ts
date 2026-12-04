@@ -162,13 +162,18 @@ export const processUpload = actionGeneric({
       }
 
       const extension = extensionForType[source.fileType] ?? ".bin";
-      const convertedResponse = (await fetch(endpoint + "/convert", {
+      // The service expects a multipart `file` field on /v1/optimize and answers
+      // 204 when it has no smaller, still-valid candidate.
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([originalBytes], { type: source.fileType }),
+        `upload${extension}`,
+      );
+      const convertedResponse = (await fetch(endpoint + "/v1/optimize", {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + token,
-          "Content-Type": "application/octet-stream",
-        },
-        body: originalBytes,
+        headers: { "Authorization": "Bearer " + token },
+        body: form,
       })) as Response;
       if (convertedResponse.status === 204 || convertedResponse.status === 0) {
         return await keepOriginal("the optimizer returned no file");

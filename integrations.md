@@ -37,6 +37,44 @@ The action logs only the HTTP status on failure — never the key, the recipient
 address, or the code. A `401` is a bad or revoked key; `403` is a domain or
 account restriction.
 
+## File processing (PowerPoint previews and upload optimization)
+
+`src/convex/presentationConversion.ts` calls `POST /v1/convert` and
+`src/convex/fileOptimization.ts` calls `POST /v1/optimize` on the private
+service in `services/presentation-converter` (FastAPI + LibreOffice, deployed on
+Render at `https://nexus-jhsl.onrender.com`).
+
+### Where the two values come from
+
+- `PRESENTATION_CONVERTER_URL` — the base URL of that Render service, no
+  trailing slash: `https://nexus-jhsl.onrender.com`. The `/health` route returns
+  `{"status":"ok"}` and `/openapi.json` shows the available routes.
+- `PRESENTATION_CONVERTER_TOKEN` — the secret you generated yourself and set on
+  the Render service as `CONVERTER_API_TOKEN` (Render dashboard → the service →
+  Environment). It is not issued by a third party. If it was lost, generate a
+  new one and update it in both places:
+  `python -c 'import secrets; print(secrets.token_urlsafe(48))'`.
+
+Both are read by the Convex backend, so set them on the deployment:
+
+```bash
+cd ~/nexus
+npx convex env set PRESENTATION_CONVERTER_URL 'https://nexus-jhsl.onrender.com' --deployment <deployment-name>
+npx convex env set PRESENTATION_CONVERTER_TOKEN "$(grep -m1 '^PRESENTATION_CONVERTER_TOKEN' .env.local | cut -d= -f2- | tr -d \"'\"\")" --deployment <deployment-name>
+```
+
+Uploads never depend on the service: when it is missing or fails the original
+file is stored as-is. Only the PowerPoint PDF preview needs it. Documents that
+failed while it was unset can be re-queued by an administrator with
+`presentationConversion.requestPresentationConversion`.
+
+### Service version
+
+The deployed image is version 1.0.0, which only exposes `/v1/convert`. The
+optimizer route `/v1/optimize` lands in version 1.1.0; until Render rebuilds
+from `services/presentation-converter`, optimization requests return `404` and
+Nexus stores the original upload unchanged.
+
 ## Error telemetry
 
 Optional client-side error reporting is configured with `VITE_VLY_APP_ID` and
