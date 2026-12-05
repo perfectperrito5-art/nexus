@@ -6,7 +6,7 @@
  *   a document to their Library (stored in the "nexus-docs" cache)
  * - Navigations: cache-first with bounded background shell revalidation.
  */
-const APP_CACHE = "nexus-app-v3";
+const APP_CACHE = "nexus-app-v4";
 const DOC_CACHE = "nexus-docs-v1";
 const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
 

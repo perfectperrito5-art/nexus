@@ -4,8 +4,22 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { defineConfig } from "vite";
 
+// Production builds must talk to the Convex deployment that holds the Nexus
+// library and the backend secrets (RESEND_API_KEY, SITE_URL, JWKS). A build
+// pointed at the local development deployment compiles fine but fails at the
+// first sign-in attempt with "Sign-in is temporarily unavailable".
+//
+// .env.local is ignored by git and Vite gives it priority over
+// .env.production, so the value is pinned here for `vite build` instead of
+// depending on whichever env file a build host happens to have.
+const PRODUCTION_CONVEX_URL = "https://qualified-cricket-633.convex.cloud";
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  define:
+    mode === "production"
+      ? { "import.meta.env.VITE_CONVEX_URL": JSON.stringify(PRODUCTION_CONVEX_URL) }
+      : {},
   plugins: [react(), vlyPlugin(), tailwindcss()],
   resolve: {
     // Array form (not object form) so "lucide-react" matches EXACTLY — deep
@@ -108,4 +122,4 @@ export default defineConfig({
       overlay: false,
     },
   },
-});
+}));
