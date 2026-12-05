@@ -1,9 +1,7 @@
+"use node";
+
 import { v } from "convex/values";
-import {
-  internalAction,
-  internalMutation,
-  internalQuery,
-} from "./_generated/server";
+import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
@@ -17,6 +15,11 @@ import type { Id } from "./_generated/dataModel";
  * each file (and every extra photo page) from `/api/storage/<id>`, stores the
  * bytes here, and writes a document row owned by the member whose email is
  * given. Re-running is safe: anything already imported is skipped.
+ *
+ * This action runs in the Node runtime on purpose: Convex's default runtime
+ * caps a function at 64 MiB, which a 40 MB PDF blows past once it is buffered,
+ * while Node actions get 512 MiB. The database half of the import lives in
+ * `legacyImportDb.ts`.
  */
 
 const DOC_CATEGORIES = [
@@ -48,6 +51,7 @@ const ALLOWED_TYPES = [
 const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 20;
+const MAX_BATCH = 10;
 
 type ImportPreview = {
   dryRun: true;
@@ -86,6 +90,9 @@ type LegacyDocument = {
 
 const isCategory = (value: string): value is DocCategory =>
   (DOC_CATEGORIES as readonly string[]).includes(value);
+
+const documentKey = (fileName: string, courses: string[]) =>
+  `${fileName.trim().toLowerCase()}::${(courses[0] ?? "").trim().toLowerCase()}`;
 
 const normaliseBase = (raw: string): string => {
   const trimmed = raw.trim().replace(/\/+$/, "");
@@ -126,121 +133,6 @@ const legacyQuery = async (
   return payload.value;
 };
 
-/** Identity key used to avoid importing the same file twice. */
-const documentKey = (fileName: string, courses: string[]) =>
-  `${fileName.trim().toLowerCase()}::${(courses[0] ?? "").trim().toLowerCase()}`;
-
-/** Owner account plus the keys of everything already in this library. */
-export const legacyImportState = internalQuery({
-  args: { ownerEmail: v.string() },
-  handler: async (
-    ctx,
-    { ownerEmail },
-  ): Promise<{
-    ownerId: Id<"users"> | null;
-    ownerName: string | null;
-    existing: string[];
-  }> => {
-    const email = ownerEmail.trim().toLowerCase();
-    const user = await ctx.db
-      .query("users")
-      .withIndex("email", (q) => q.eq("email", email))
-      .first();
-    const rows = await ctx.db.query("documents").collect();
-    return {
-      ownerId: user?._id ?? null,
-      ownerName: user?.name ?? null,
-      existing: rows.map((doc) =>
-        documentKey(
-          doc.fileName,
-          Array.isArray(doc.courseIds) && doc.courseIds.length > 0
-            ? doc.courseIds
-            : [doc.course],
-        ),
-      ),
-    };
-  },
-});
-
-/** Store one rescued document, owned by the member who runs the import. */
-export const storeLegacyDocument = internalMutation({
-  args: {
-    ownerId: v.id("users"),
-    title: v.string(),
-    description: v.string(),
-    category: v.string(),
-    courses: v.array(v.string()),
-    yearOfStudy: v.optional(v.string()),
-    fileName: v.string(),
-    fileType: v.string(),
-    storageId: v.id("_storage"),
-    storageIds: v.array(v.id("_storage")),
-    views: v.number(),
-    createdAt: v.number(),
-  },
-  handler: async (ctx, args) => {
-    if (!isCategory(args.category)) throw new Error("Unsupported category");
-    if (!ALLOWED_TYPES.includes(args.fileType)) {
-      throw new Error("Unsupported file type");
-    }
-    const courses = [
-      ...new Set(args.courses.map((c) => c.trim()).filter(Boolean)),
-    ].slice(0, 6);
-    if (courses.length === 0) courses.push("General");
-
-    const key = documentKey(args.fileName, courses);
-    const existingRows = await ctx.db.query("documents").collect();
-    const duplicate = existingRows.some(
-      (doc) =>
-        documentKey(
-          doc.fileName,
-          Array.isArray(doc.courseIds) && doc.courseIds.length > 0
-            ? doc.courseIds
-            : [doc.course],
-        ) === key,
-    );
-    if (duplicate) return null;
-
-    const allIds = [args.storageId, ...args.storageIds];
-    let totalBytes = 0;
-    for (const storageId of allIds) {
-      const metadata = await ctx.db.system.get("_storage", storageId);
-      if (!metadata || metadata.size <= 0) {
-        throw new Error("A rescued file is missing from storage");
-      }
-      totalBytes += metadata.size;
-    }
-
-    const id = await ctx.db.insert("documents", {
-      title: args.title.trim().slice(0, 120) || args.fileName.slice(0, 120),
-      description: args.description.trim().slice(0, 500),
-      category: args.category,
-      course: courses[0],
-      courseIds: courses,
-      yearOfStudy: args.yearOfStudy?.trim() || undefined,
-      fileName: args.fileName.slice(0, 200),
-      fileType: args.fileType,
-      fileSize: totalBytes,
-      storageId: args.storageId,
-      storageIds: allIds.length > 1 ? allIds : undefined,
-      uploadedBy: args.ownerId,
-      status: "approved",
-      views: Math.max(0, Math.floor(args.views)),
-      section: "academix",
-      createdAt: args.createdAt,
-    });
-
-    await ctx.db.insert("activityLog", {
-      type: "upload",
-      userId: args.ownerId,
-      meta: `${args.title} (rescued)`,
-      createdAt: Date.now(),
-    });
-
-    return id;
-  },
-});
-
 /**
  * Run from the project on your own machine (it has the deployment's admin
  * auth), for example:
@@ -260,9 +152,12 @@ export const importPreviousLibrary = internalAction({
   },
   handler: async (ctx, args): Promise<ImportOutcome | ImportPreview> => {
     const base = normaliseBase(args.legacyDeploymentUrl);
-    const state = await ctx.runQuery(internal.migrations.legacyImportState, {
-      ownerEmail: args.ownerEmail,
-    });
+    const state = await ctx.runQuery(
+      internal.legacyImportDb.legacyImportState,
+      {
+        ownerEmail: args.ownerEmail,
+      },
+    );
     if (!state.ownerId) {
       throw new Error(
         `No Nexus account uses ${args.ownerEmail}. Sign in to Nexus once, then run the import again.`,
@@ -275,9 +170,7 @@ export const importPreviousLibrary = internalAction({
       { limit: 100 },
     )) as LegacyDocument[] | null;
     if (!Array.isArray(payloadDocs)) {
-      throw new Error(
-        "The previous deployment did not return its library.",
-      );
+      throw new Error("The previous deployment did not return its library.");
     }
 
     const seen = new Set(state.existing);
@@ -296,7 +189,7 @@ export const importPreviousLibrary = internalAction({
       return true;
     });
 
-    const batchSize = Math.min(Math.max(args.limit ?? 3, 1), 10);
+    const batchSize = Math.min(Math.max(args.limit ?? 3, 1), MAX_BATCH);
     const batch = candidates.slice(0, batchSize);
     const remaining = Math.max(0, candidates.length - batch.length);
 
@@ -375,7 +268,9 @@ export const importPreviousLibrary = internalAction({
           }
           stored.push(
             await ctx.storage.store(
-              new Blob([bytes], { type: fileType || "application/octet-stream" }),
+              new Blob([bytes], {
+                type: fileType || "application/octet-stream",
+              }),
             ),
           );
         }
@@ -385,7 +280,7 @@ export const importPreviousLibrary = internalAction({
           ...(doc.course ? [doc.course] : []),
         ];
         const inserted = await ctx.runMutation(
-          internal.migrations.storeLegacyDocument,
+          internal.legacyImportDb.storeLegacyDocument,
           {
             ownerId: state.ownerId,
             title: doc.title ?? fileName,
