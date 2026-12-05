@@ -23,6 +23,7 @@ import type * as fileOptimization from "../fileOptimization.js";
 import type * as fileOptimizationMutations from "../fileOptimizationMutations.js";
 import type * as fileOptimizationQueries from "../fileOptimizationQueries.js";
 import type * as helpers from "../helpers.js";
+import type * as migrations from "../migrations.js";
 import type * as http from "../http.js";
 import type * as notifications from "../notifications.js";
 import type * as payments from "../payments.js";
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   fileOptimizationMutations: typeof fileOptimizationMutations;
   fileOptimizationQueries: typeof fileOptimizationQueries;
   helpers: typeof helpers;
+  migrations: typeof migrations;
   http: typeof http;
   notifications: typeof notifications;
   payments: typeof payments;
