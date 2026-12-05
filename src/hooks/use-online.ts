@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 const ONLINE_POLL_MS = 15_000;
 const OFFLINE_POLL_MS = 5_000;
-const PROBE_TIMEOUT_MS = 1_200;
+const PROBE_TIMEOUT_MS = 3_000;
 
 let onlineState = typeof navigator === "undefined" ? true : navigator.onLine;
 let started = false;
@@ -33,7 +33,11 @@ async function convexReachable(): Promise<boolean> {
     });
     return true;
   } catch {
-    return false;
+    // A probe that runs out of time is not proof of being offline: on a weak
+    // connection the request is still in flight. Reporting offline there made
+    // the reader refuse to download anything at all. Only a real network
+    // failure (or the browser's offline event) marks the app offline.
+    return controller.signal.aborted;
   } finally {
     window.clearTimeout(timeout);
   }

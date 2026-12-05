@@ -70,6 +70,8 @@ const PREVIEWABLE = new Set([
 ]);
 
 const DOC_CACHE = "nexus-docs-v1";
+/** How long a download may deliver nothing before it is abandoned. */
+const DOC_STALL_TIMEOUT_MS = 30_000;
 const pendingDocBlobRequests = new Map<string, Promise<Blob>>();
 
 /** Fetch one page cache-first. The viewer deliberately calls this per-page
@@ -106,16 +108,47 @@ function fetchDocBlob(
       throw new Error("This document is not saved for offline reading on this device.");
     }
 
+    // A fixed deadline cannot work here: on a weak connection a few megabytes
+    // take far longer than any sensible timeout, and cutting the request off
+    // half-way is what produced the old "Could not load this document" error
+    // even though the download was still making progress. Instead the body is
+    // read chunk by chunk and the timer is re-armed on every chunk, so only a
+    // download that stops delivering bytes for DOC_STALL_TIMEOUT_MS is given up
+    // on. A slow link just takes as long as it needs.
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 5_000);
+    let stallTimer = window.setTimeout(() => controller.abort(), DOC_STALL_TIMEOUT_MS);
+    const noteProgress = () => {
+      window.clearTimeout(stallTimer);
+      stallTimer = window.setTimeout(() => controller.abort(), DOC_STALL_TIMEOUT_MS);
+    };
     try {
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error("Could not load the document");
-      const blob = await res.blob();
+      let blob: Blob;
+      const reader = res.body?.getReader();
+      if (reader) {
+        const parts: BlobPart[] = [];
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            parts.push(value as unknown as BlobPart);
+            noteProgress();
+          }
+        }
+        blob = new Blob(parts, { type: res.headers.get("content-type") ?? "" });
+      } else {
+        blob = await res.blob();
+      }
       if (userId) void cacheRecentDocPage(userId, url, blob);
       return blob;
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error("The download stalled. Check your connection and try again.");
+      }
+      throw error;
     } finally {
-      window.clearTimeout(timeout);
+      window.clearTimeout(stallTimer);
     }
   })();
 
@@ -183,6 +216,9 @@ export default function DocumentViewer() {
   const autoCacheStarted = useRef<string | null>(null);
   const [presentationRenderFailed, setPresentationRenderFailed] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  // Bumped by the reader's error card so a failed download can be retried in
+  // place, without reloading the whole page on a flaky connection.
+  const [retryNonce, setRetryNonce] = useState(0);
 
   const reportReaderIssue = useCallback(() => {
     if (!online || !doc || !POWERPOINT_TYPES.has(doc.fileType) || reportedPresentationIssue.current === doc._id) return;
@@ -372,7 +408,7 @@ export default function DocumentViewer() {
     // blobMap is intentionally not a dependency: the current URL is loaded
     // once per selection, and state updates must not restart the fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestedUrl, urlsKey, previewable, online, doc?._id, reportReaderIssue]);
+  }, [requestedUrl, urlsKey, previewable, online, doc?._id, reportReaderIssue, retryNonce]);
 
   // Show whether the page currently being read is available locally.
   // Checking one page avoids a large burst of Cache API requests for scanned
@@ -725,6 +761,7 @@ export default function DocumentViewer() {
               : 0
           }
           restoreLocalProgress={!searchParams.has("page")}
+          onRetry={() => setRetryNonce((n) => n + 1)}
         />
         {POWERPOINT_TYPES.has(doc.fileType) && presentationRenderFailed && (
           <div className="paper-card flex flex-wrap items-center justify-center gap-2 p-4">
@@ -773,6 +810,7 @@ function ReaderArea({
   onPresentationRenderError,
   initialPage = 1,
   restoreLocalProgress = false,
+  onRetry,
 }: {
   documentId: string;
   fileType: string;
@@ -786,6 +824,7 @@ function ReaderArea({
   onPresentationRenderError?: (detail: string) => void;
   initialPage?: number;
   restoreLocalProgress?: boolean;
+  onRetry?: () => void;
 }) {
   const { annotations, addComment, deleteAnnotation, setAnnotationSharing } = useAnnotations(documentId);
   const isPdf = fileType === "application/pdf";
@@ -948,8 +987,20 @@ function ReaderArea({
     reader = <ViewerSkeleton />;
   } else {
     reader = (
-      <div className="paper-card flex h-72 items-center justify-center text-sm text-muted-foreground">
-        <WarningCircle className="mr-2 size-4" /> Could not load the document
+      <div className="paper-card flex h-72 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-muted-foreground">
+        <span className="flex items-center font-semibold text-foreground">
+          <WarningCircle className="mr-2 size-4" /> Could not load the document
+        </span>
+        <p className="max-w-xs text-xs">
+          {online
+            ? "The download stopped before the file arrived. On a slow connection it can simply need another try."
+            : "This file is not saved for offline reading on this device."}
+        </p>
+        {online ? (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
       </div>
     );
   }
