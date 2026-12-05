@@ -23,12 +23,8 @@ import type * as fileOptimization from "../fileOptimization.js";
 import type * as fileOptimizationMutations from "../fileOptimizationMutations.js";
 import type * as fileOptimizationQueries from "../fileOptimizationQueries.js";
 import type * as helpers from "../helpers.js";
-<<<<<<< HEAD
-import type * as legacyImportDb from "../legacyImportDb.js";
-import type * as migrations from "../migrations.js";
-=======
->>>>>>> 351e052 (fixed the migration size restriction)
 import type * as http from "../http.js";
+import type * as legacyImportDb from "../legacyImportDb.js";
 import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
 import type * as payments from "../payments.js";
@@ -67,12 +63,8 @@ declare const fullApi: ApiFromModules<{
   fileOptimizationMutations: typeof fileOptimizationMutations;
   fileOptimizationQueries: typeof fileOptimizationQueries;
   helpers: typeof helpers;
-<<<<<<< HEAD
-  legacyImportDb: typeof legacyImportDb;
-  migrations: typeof migrations;
-=======
->>>>>>> 351e052 (fixed the migration size restriction)
   http: typeof http;
+  legacyImportDb: typeof legacyImportDb;
   migrations: typeof migrations;
   notifications: typeof notifications;
   payments: typeof payments;
