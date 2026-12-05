@@ -1,10 +1,12 @@
 /* Nexus service worker
  * - App shell: precache + stale-while-revalidate for same-origin assets
+ * (Bump APP_CACHE whenever a release must replace the shell already cached
+ * on members' devices; activate deletes the previous shell and assets.)
  * - Offline documents: serves blobs saved automatically when a member adds
  *   a document to their Library (stored in the "nexus-docs" cache)
  * - Navigations: cache-first with bounded background shell revalidation.
  */
-const APP_CACHE = "nexus-app-v2";
+const APP_CACHE = "nexus-app-v3";
 const DOC_CACHE = "nexus-docs-v1";
 const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
 
