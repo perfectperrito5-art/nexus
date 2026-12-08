@@ -22,6 +22,28 @@ npx convex env set RESEND_API_KEY 're_...' --deployment <deployment-name>
 - `EMAIL_FROM` — optional sender, in `Name <address@domain>` form. Defaults to
   `${APP_NAME} <onboarding@resend.dev>`.
 
+### Sending to every student: Brevo (no domain needed)
+
+The Resend sandbox sender only delivers to the address that owns the Resend
+account. Until a domain is verified in Resend, set a Brevo key instead. Brevo
+sends from a single **verified sender address**, so no domain is required, and
+it accepts any recipient. When `BREVO_API_KEY` is set, it takes priority over
+`RESEND_API_KEY`.
+
+```bash
+npx convex env set BREVO_API_KEY 'xkeysib-...' --deployment <deployment-name>
+npx convex env set EMAIL_FROM 'Nexus KIUT <you@example.com>' --deployment <deployment-name>
+```
+
+- `BREVO_API_KEY` — Brevo v3 API key (Settings → SMTP & API → API keys).
+- `EMAIL_FROM` — required with Brevo. The address must be verified on Brevo's
+  Senders page (Brevo sends it a 6-digit code), or the request is rejected.
+- Free plan: 300 emails per day, which is ample for sign-in codes.
+
+Mail from a free address like `@gmail.com` is more likely to land in spam, and
+Gmail, Yahoo and Microsoft prefer authenticated domains. Verify a domain in
+Resend, or in Brevo, before you rely on this at scale.
+
 Changing either variable only requires `npx convex env set`; no redeploy of the
 functions is needed.
 
