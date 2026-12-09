@@ -4,6 +4,7 @@ import { RandomReader, generateRandomString } from "@oslojs/crypto/random";
 const APP_NAME = "Nexus · KIUT Study Hub";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
+const SMTP2GO_ENDPOINT = "https://api.smtp2go.com/v3/email/send";
 
 /** Split `Name <address>` into the two fields the mail APIs want. */
 function splitSender(from: string): { name: string; email: string } {
@@ -29,13 +30,22 @@ export const emailOtp = Email({
   },
   async sendVerificationRequest({ identifier: email, token }) {
     const brevoKey = process.env.BREVO_API_KEY;
+    const smtp2goKey = process.env.SMTP2GO_API_KEY;
     const resendKey = process.env.RESEND_API_KEY;
-    // Brevo wins when both keys are set: a single verified sender address can
-    // mail any student, with no domain to authenticate.
-    const provider = brevoKey ? "brevo" : resendKey ? "resend" : null;
+    // Brevo and SMTP2GO can mail any student from one verified sender address,
+    // with no domain to authenticate, so they win over the Resend sandbox.
+    const provider = brevoKey
+      ? "brevo"
+      : smtp2goKey
+        ? "smtp2go"
+        : resendKey
+          ? "resend"
+          : null;
 
     if (!provider) {
-      console.error("[auth] Neither BREVO_API_KEY nor RESEND_API_KEY is configured.");
+      console.error(
+        "[auth] No email provider is configured (BREVO_API_KEY, SMTP2GO_API_KEY, RESEND_API_KEY).",
+      );
       throw new Error("Sign-in is temporarily unavailable. Please try again later.");
     }
 
@@ -44,8 +54,9 @@ export const emailOtp = Email({
       (provider === "resend" ? `${APP_NAME} <onboarding@resend.dev>` : "");
 
     if (!from.trim()) {
-      // Brevo has no shared sender, so the verified address must be named.
-      console.error("[auth] EMAIL_FROM must name the verified Brevo sender.");
+      // Neither Brevo nor SMTP2GO has a shared sender, so the verified
+      // address must be named.
+      console.error("[auth] EMAIL_FROM must name the verified sender.");
       throw new Error("Sign-in is temporarily unavailable. Please try again later.");
     }
 
@@ -76,20 +87,35 @@ export const emailOtp = Email({
                 htmlContent: html,
               }),
             })
-          : await fetch(RESEND_ENDPOINT, {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${resendKey}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                from,
-                to: [email],
-                subject,
-                text,
-                html,
-              }),
-            });
+          : provider === "smtp2go"
+            ? await fetch(SMTP2GO_ENDPOINT, {
+                method: "POST",
+                headers: {
+                  "X-Smtp2go-Api-Key": smtp2goKey as string,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  sender: from,
+                  to: [email],
+                  subject,
+                  text_body: text,
+                  html_body: html,
+                }),
+              })
+            : await fetch(RESEND_ENDPOINT, {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${resendKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  from,
+                  to: [email],
+                  subject,
+                  text,
+                  html,
+                }),
+              });
     } catch {
       console.error("[auth] Email OTP delivery failed before receiving a response.");
       throw new Error(
@@ -97,7 +123,20 @@ export const emailOtp = Email({
       );
     }
 
-    if (!response.ok) {
+    // SMTP2GO answers 200 even when it refuses a message, so read its body.
+    let accepted = response.ok;
+    if (response.ok && provider === "smtp2go") {
+      try {
+        const result = (await response.json()) as {
+          data?: { succeeded?: number; error?: string };
+        };
+        accepted = (result.data?.succeeded ?? 0) > 0;
+      } catch {
+        accepted = false;
+      }
+    }
+
+    if (!accepted) {
       // Status only: never log the key, the recipient, or the code.
       console.error("[auth] Email OTP delivery failed.", { status: response.status });
       throw new Error(

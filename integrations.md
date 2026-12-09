@@ -52,6 +52,26 @@ a real domain is verified.
 Changing either variable only requires `npx convex env set`; no redeploy of the
 functions is needed.
 
+### When Brevo asks for a phone number: SMTP2GO
+
+Brevo asks for a phone number before it gives out an API key, and the text
+message does not always arrive. [SMTP2GO](https://www.smtp2go.com) verifies a
+sender **by email link only**, so it needs no phone and no domain. When
+`SMTP2GO_API_KEY` is set, it is used in place of Brevo and Resend.
+
+```bash
+npx convex env set SMTP2GO_API_KEY 'api-...' --deployment <deployment-name>
+npx convex env set EMAIL_FROM 'Nexus KIUT <you@example.com>' --deployment <deployment-name>
+```
+
+- `SMTP2GO_API_KEY` — from Sending → API Keys (starts with `api-`).
+- `EMAIL_FROM` — required. Add the same address on Sending → Verified Senders →
+  Single sender emails, then click the link in the email it sends you.
+- Free plan: 1,000 emails per month. Without a verified sender domain the
+  account is limited to 25 emails per hour, which is enough for sign-in codes.
+- The API answers `200` even when it refuses a message, so the action also reads
+  `data.succeeded` from the reply.
+
 ### Sender domain
 
 `onboarding@resend.dev` is Resend's shared sandbox sender and only delivers to
