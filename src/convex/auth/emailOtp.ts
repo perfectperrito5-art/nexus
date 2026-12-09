@@ -32,19 +32,25 @@ export const emailOtp = Email({
     const brevoKey = process.env.BREVO_API_KEY;
     const smtp2goKey = process.env.SMTP2GO_API_KEY;
     const resendKey = process.env.RESEND_API_KEY;
-    // Brevo and SMTP2GO can mail any student from one verified sender address,
-    // with no domain to authenticate, so they win over the Resend sandbox.
+    // A Gmail relay is a Google Apps Script web app that sends from the project
+    // mailbox. It needs no sender approval, no domain and no phone number.
+    const relayUrl = process.env.GMAIL_RELAY_URL;
+    const relaySecret = process.env.GMAIL_RELAY_SECRET;
+    // Brevo, SMTP2GO and the relay can mail any student from one address, with
+    // no domain to authenticate, so they win over the Resend sandbox.
     const provider = brevoKey
       ? "brevo"
       : smtp2goKey
         ? "smtp2go"
-        : resendKey
-          ? "resend"
-          : null;
+        : relayUrl && relaySecret
+          ? "relay"
+          : resendKey
+            ? "resend"
+            : null;
 
     if (!provider) {
       console.error(
-        "[auth] No email provider is configured (BREVO_API_KEY, SMTP2GO_API_KEY, RESEND_API_KEY).",
+        "[auth] No email provider is configured (BREVO_API_KEY, SMTP2GO_API_KEY, GMAIL_RELAY_URL, RESEND_API_KEY).",
       );
       throw new Error("Sign-in is temporarily unavailable. Please try again later.");
     }
@@ -53,9 +59,9 @@ export const emailOtp = Email({
       process.env.EMAIL_FROM ||
       (provider === "resend" ? `${APP_NAME} <onboarding@resend.dev>` : "");
 
-    if (!from.trim()) {
-      // Neither Brevo nor SMTP2GO has a shared sender, so the verified
-      // address must be named.
+    if (!from.trim() && provider !== "relay") {
+      // Brevo and SMTP2GO have no shared sender, so the verified address must
+      // be named. The relay sends from the Gmail account that owns the script.
       console.error("[auth] EMAIL_FROM must name the verified sender.");
       throw new Error("Sign-in is temporarily unavailable. Please try again later.");
     }
@@ -102,6 +108,19 @@ export const emailOtp = Email({
                   html_body: html,
                 }),
               })
+            : provider === "relay"
+              ? await fetch(relayUrl as string, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    secret: relaySecret,
+                    from,
+                    to: email,
+                    subject,
+                    text,
+                    html,
+                  }),
+                })
             : await fetch(RESEND_ENDPOINT, {
                 method: "POST",
                 headers: {
@@ -123,8 +142,17 @@ export const emailOtp = Email({
       );
     }
 
-    // SMTP2GO answers 200 even when it refuses a message, so read its body.
+    // SMTP2GO and Apps Script both answer 200 when they refuse a message, so
+    // read the reply body as well.
     let accepted = response.ok;
+    if (response.ok && provider === "relay") {
+      try {
+        const result = (await response.json()) as { ok?: boolean };
+        accepted = result.ok === true;
+      } catch {
+        accepted = false;
+      }
+    }
     if (response.ok && provider === "smtp2go") {
       try {
         const result = (await response.json()) as {

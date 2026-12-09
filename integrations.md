@@ -72,6 +72,51 @@ npx convex env set EMAIL_FROM 'Nexus KIUT <you@example.com>' --deployment <deplo
 - The API answers `200` even when it refuses a message, so the action also reads
   `data.succeeded` from the reply.
 
+### When no provider accepts the sender: a Gmail relay
+
+Email APIs now refuse free senders such as `@gmail.com`: Brevo replaces the
+address, and SMTP2GO rejects it. The remaining route uses the project's own Gmail
+account. A small Google Apps Script sends the code from that inbox. Nothing is
+installed, and no provider must approve the address.
+
+1. Open <https://script.google.com> while signed in as the project mailbox, and
+   make a new project.
+2. Replace the code with this, and change the secret to a long random string:
+
+   ```javascript
+   const SECRET = "CHANGE-THIS-TO-A-LONG-RANDOM-STRING";
+
+   function doPost(e) {
+     const body = JSON.parse(e.postData.contents);
+     if (body.secret !== SECRET) {
+       return ContentService.createTextOutput(JSON.stringify({ ok: false }))
+         .setMimeType(ContentService.MimeType.JSON);
+     }
+     GmailApp.sendEmail(body.to, body.subject, body.text, {
+       htmlBody: body.html,
+       name: "Nexus KIUT",
+     });
+     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+       .setMimeType(ContentService.MimeType.JSON);
+   }
+   ```
+
+3. **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who
+   has access* to **Anyone**. Copy the `/exec` URL.
+4. Set both values on the deployment:
+
+   ```bash
+   npx convex env set GMAIL_RELAY_URL 'https://script.google.com/macros/s/.../exec' --deployment <deployment-name>
+   npx convex env set GMAIL_RELAY_SECRET 'the-same-long-random-string' --deployment <deployment-name>
+   ```
+
+- `EMAIL_FROM` is not needed here. The mail comes from the Gmail account, and the
+  display name is `Nexus KIUT`.
+- The free Gmail limit is about 100 recipients per day. It is enough for a pilot,
+  not for the whole student body.
+- "Anyone" access means the URL alone can send mail, so keep the secret and do
+  not publish the URL. Rotate the secret by editing the script.
+
 ### Sender domain
 
 `onboarding@resend.dev` is Resend's shared sandbox sender and only delivers to
