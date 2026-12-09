@@ -44,6 +44,11 @@ Mail from a free address like `@gmail.com` is more likely to land in spam, and
 Gmail, Yahoo and Microsoft prefer authenticated domains. Verify a domain in
 Resend, or in Brevo, before you rely on this at scale.
 
+Brevo cannot authenticate `@gmail.com`, so it replaces the address part with its
+own, for example `nexuskiut@1234567.brevosend.com`. The `Nexus KIUT` display name
+stays, and the mail still arrives. Expect some messages in the spam folder until
+a real domain is verified.
+
 Changing either variable only requires `npx convex env set`; no redeploy of the
 functions is needed.
 
