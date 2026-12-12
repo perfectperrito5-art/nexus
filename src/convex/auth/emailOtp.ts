@@ -37,8 +37,8 @@ export const emailOtp = Email({
       throw new Error("Sign-in is temporarily unavailable. Please try again later.");
     }
 
-    const from = process.env.EMAIL_FROM;
-    if (!from?.trim()) {
+    const from = process.env.EMAIL_FROM?.trim();
+    if (!from) {
       console.error("[auth] EMAIL_FROM must name the verified sender.");
       throw new Error("Sign-in is temporarily unavailable. Please try again later.");
     }
