@@ -27,7 +27,7 @@ The project is set up with project specific CONVEX_DEPLOYMENT and VITE_CONVEX_UR
 
 The convex server has a separate set of environment variables that are accessible by the convex backend.
 
-Currently, these variables include auth-specific keys: JWKS, JWT_PRIVATE_KEY, and SITE_URL, plus the sign-in email credentials RESEND_API_KEY and the optional EMAIL_FROM. See [integrations.md](integrations.md) for how sign-in codes are delivered.
+The Convex backend has separate authentication secrets and temporary email OTP fallback credentials. Keep these values on the backend deployment, never in the client bundle. See [integrations.md](integrations.md) for the current delivery configuration.
 
 
 # Using Authentication (Important!)
@@ -36,9 +36,9 @@ You must follow these conventions when using authentication.
 
 ## Auth is already set up.
 
-All Convex authentication functions are already set up. Nexus uses email OTP for local sign-in; anonymous guest access is disabled.
+All Convex authentication functions are already set up. Nexus currently uses email OTP for local sign-in while Google OAuth is introduced and tested; anonymous guest access is disabled.
 
-The email OTP configuration is defined in `src/convex/auth/emailOtp.ts`. DO NOT MODIFY THIS FILE.
+The email OTP configuration is defined in `src/convex/auth/emailOtp.ts`. Keep delivery credentials server-side and preserve the existing account/session behaviour when modifying authentication.
 
 The auth provider configuration lives in `src/convex/auth.config.ts` and `src/convex/auth.ts`. Keep the existing issuer/JWT validation settings intact when making future authentication changes.
 

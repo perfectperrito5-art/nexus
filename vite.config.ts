@@ -5,9 +5,8 @@ import path from "path";
 import { defineConfig } from "vite";
 
 // Production builds must talk to the Convex deployment that holds the Nexus
-// library and the backend secrets (RESEND_API_KEY, SITE_URL, JWKS). A build
-// pointed at the local development deployment compiles fine but fails at the
-// first sign-in attempt with "Sign-in is temporarily unavailable".
+// library and backend authentication configuration. A build pointed at the
+// local development deployment may compile but fail when users sign in.
 //
 // .env.local is ignored by git and Vite gives it priority over
 // .env.production, so the value is pinned here for `vite build` instead of
