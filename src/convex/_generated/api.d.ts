@@ -13,7 +13,6 @@ import type * as activity from "../activity.js";
 import type * as admin from "../admin.js";
 import type * as annotations from "../annotations.js";
 import type * as auth from "../auth.js";
-import type * as auth_emailOtp from "../auth/emailOtp.js";
 import type * as badges from "../badges.js";
 import type * as courses from "../courses.js";
 import type * as documents from "../documents.js";
@@ -53,7 +52,6 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   annotations: typeof annotations;
   auth: typeof auth;
-  "auth/emailOtp": typeof auth_emailOtp;
   badges: typeof badges;
   courses: typeof courses;
   documents: typeof documents;
@@ -83,7 +81,7 @@ declare const fullApi: ApiFromModules<{
 }>;
 
 /**
- * A utility for referencing Convex functions in your app's public API.
+ * A utility for referencing Convex functions in the app's public API.
  *
  * Usage:
  * ```js
@@ -96,7 +94,7 @@ export declare const api: FilterApi<
 >;
 
 /**
- * A utility for referencing Convex functions in your app's internal API.
+ * A utility for referencing the app's internal API.
  *
  * Usage:
  * ```js
