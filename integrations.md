@@ -50,47 +50,16 @@ that same user record. This preserves the existing Nexus user ID and associated
 roles, approval state, uploads, and personal data. Do not add custom user
 creation or email-matching callbacks that bypass Convex Auth's built-in linking.
 
-The production deployment has `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, and
-`VLY_CONVEX_AUTH_ISSUER` set. It does not set any email delivery keys, so
-Google OAuth is the only working sign-in path there.
+The production deployment uses `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+`SITE_URL`, `JWT_PRIVATE_KEY`, and `JWKS`. These values belong on the
+Convex backend deployment, never in the frontend bundle. The Freebuff federated
+JWT issuer remains configured separately through `VLY_CONVEX_AUTH_ISSUER`.
 
-Email OTP remains in the code temporarily as a fallback while Google OAuth is
-tested. Do not remove it until production sign-in and account linking have been
-verified and its retirement is approved.
-
-## Email delivery (temporary sign-in-code fallback)
-
-Email OTP is being replaced by Google OAuth. The delivery code in
-`src/convex/auth/emailOtp.ts` supports Brevo and SMTP2GO only. Resend and the
-Gmail Apps Script relay have been removed. Production intentionally does not set
-these email variables; set them only on a deployment where email sign-in is
-needed.
-
-Configure the variables on the Convex backend deployment, not in the client
-environment:
-
-```bash
-npx convex env set BREVO_API_KEY 'xkeysib-...' --deployment <deployment-name>
-npx convex env set SMTP2GO_API_KEY 'api-...' --deployment <deployment-name>
-npx convex env set EMAIL_FROM 'Nexus KIUT <you@example.com>' --deployment <deployment-name>
-```
-
-Only one delivery provider is needed. Brevo takes priority when both keys are
-present; SMTP2GO is used when Brevo is not configured.
-
-### Brevo
-
-- `BREVO_API_KEY` — Brevo v3 API key (Settings → SMTP & API → API keys).
-- `EMAIL_FROM` — required. The address must be verified on Brevo's Senders
-  page.
-- Brevo can send to any recipient from a verified sender address.
-
-### SMTP2GO
-
-- `SMTP2GO_API_KEY` — from Sending → API Keys (starts with `api-`).
-- `EMAIL_FROM` — required. Verify the address under Sending → Verified Senders.
-- The API can answer HTTP 200 even when it refuses a message, so Nexus also
-  checks `data.succeeded` in the response.
+Nexus no longer offers email OTP sign-in. The Brevo and SMTP2GO delivery code
+has been retired along with the old Resend and Gmail Apps Script relay paths.
+Email-delivery environment variables are not required for Nexus authentication.
+Remove old `BREVO_API_KEY`, `SMTP2GO_API_KEY`, and `EMAIL_FROM` values from
+Convex deployments after confirming no other project function uses them.
 
 Changing Convex environment variables does not require a frontend rebuild.
 
