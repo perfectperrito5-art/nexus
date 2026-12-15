@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { BrandLockup } from "@/components/Brand";
+import { useAuth } from "@/hooks/use-auth";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { CircleNotch } from "@phosphor-icons/react/dist/csr/CircleNotch";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 interface AuthProps {
@@ -145,5 +146,9 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
 }
 
 export default function AuthPage(props: AuthProps) {
-  return <Auth {...props} />;
+  return (
+    <Suspense>
+      <Auth {...props} />
+    </Suspense>
+  );
 }
