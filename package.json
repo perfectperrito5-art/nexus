@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@auth/core": "^0.41.3",
     "@convex-dev/auth": "^0.0.96",
     "@hookform/resolvers": "^5.2.2",
     "@iconify-icons/bi": "^2.0.1",
