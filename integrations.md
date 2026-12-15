@@ -2,7 +2,7 @@
 
 Third-party services Nexus calls at runtime, and how each one is configured.
 
-## Google OAuth (primary sign-in)
+## Google OAuth (sole local sign-in)
 
 Nexus uses the Google provider from Auth.js through the existing Convex Auth v1
 integration. The OAuth callback is served by `auth.addHttpRoutes(http)` in
