@@ -2,6 +2,47 @@
 
 Third-party services Nexus calls at runtime, and how each one is configured.
 
+## Google OAuth (primary sign-in)
+
+Nexus uses the Google provider from Auth.js through the existing Convex Auth v1
+integration. The OAuth callback is served by `auth.addHttpRoutes(http)` in
+`src/convex/http.ts`.
+
+For each Convex deployment, create a Google OAuth client with this authorized
+redirect URI:
+
+```text
+https://<convex-deployment-name>.convex.site/api/auth/callback/google
+```
+
+For example, the production deployment name currently used by Nexus is
+`qualified-cricket-633`, so confirm its exact HTTP Actions URL in the Convex
+dashboard before registering the production callback.
+
+Set the credentials on the matching Convex deployment (never in Vite
+environment variables and never commit them):
+
+```bash
+npx convex env set AUTH_GOOGLE_ID '<Google OAuth client ID>' --deployment <deployment-name>
+npx convex env set AUTH_GOOGLE_SECRET '<Google OAuth client secret>' --deployment <deployment-name>
+```
+
+Use separate OAuth clients/credentials for development and production where
+possible. For an External Google OAuth app in Testing mode, add the Google
+accounts used by testers to the Test users list. The app requests the standard
+Google sign-in identity; Nexus does not need access to Gmail, Drive, or other
+Google data.
+
+Google is a trusted OAuth provider in Convex Auth v1. A Google account with a
+verified email matching an existing verified Nexus email account is linked to
+that same user record. This preserves the existing Nexus user ID and associated
+roles, approval state, uploads, and personal data. Do not add custom user
+creation or email-matching callbacks that bypass Convex Auth's built-in linking.
+
+Email OTP remains available temporarily as a fallback while Google OAuth is
+tested. Do not remove it until production sign-in and account linking have been
+verified and its retirement is approved.
+
 ## Email delivery (temporary sign-in-code fallback)
 
 Email OTP remains temporarily available while Google OAuth is introduced and
@@ -37,6 +78,8 @@ present; SMTP2GO is used when Brevo is not configured.
 Changing Convex environment variables does not require a frontend rebuild.
 
 ## File processing (PowerPoint previews and upload optimization)
+
+
 
 `src/convex/presentationConversion.ts` calls `POST /v1/convert` and
 `src/convex/fileOptimization.ts` calls `POST /v1/optimize` on the private
