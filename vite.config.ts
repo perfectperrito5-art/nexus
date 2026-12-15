@@ -11,7 +11,7 @@ import { defineConfig } from "vite";
 // .env.local is ignored by git and Vite gives it priority over
 // .env.production, so the value is pinned here for `vite build` instead of
 // depending on whichever env file a build host happens to have.
-const PRODUCTION_CONVEX_URL = "https://qualified-cricket-633.convex.cloud";
+const PRODUCTION_CONVEX_URL = "https://brainy-narwhal-45.convex.cloud";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
