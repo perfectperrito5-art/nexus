@@ -230,7 +230,6 @@ export const importPreviousLibrary = internalAction({
         if (!primary) {
           throw new Error("the previous deployment has no readable file URL");
         }
-        urls.push(primary);
         if ((doc.storageIds ?? []).length > 0) {
           const detail = (await legacyQuery(base, "documents:getDocument", {
             id: doc._id,
@@ -242,7 +241,12 @@ export const importPreviousLibrary = internalAction({
           if (pageUrls.length === 0) {
             throw new Error("its extra photo pages could not be located");
           }
+          // pageUrls already starts with the primary file; add it only if the
+          // previous deployment left it out, so the first page is not stored twice.
           urls.push(...pageUrls);
+          if (!pageUrls.includes(primary)) urls.unshift(primary);
+        } else {
+          urls.push(primary);
         }
 
         if (isImage && urls.length > MAX_IMAGE_COUNT) {

@@ -153,3 +153,36 @@ export const storeLegacyDocument = internalMutation({
     return id;
   },
 });
+
+/**
+ * One-off repair for multi-page photos rescued before the importer stopped
+ * adding the primary file twice. It only acts when the first two pages have
+ * identical byte size, then removes the second copy from storage.
+ */
+export const removeDuplicateSecondPage = internalMutation({
+  args: { documentId: v.id("documents") },
+  handler: async (ctx, { documentId }) => {
+    const doc = await ctx.db.get(documentId);
+    if (!doc) throw new Error("Document not found");
+    const ids = doc.storageIds ?? [];
+    if (ids.length < 2) throw new Error("Document has no extra pages");
+    const first = await ctx.db.system.get("_storage", ids[0]);
+    const second = await ctx.db.system.get("_storage", ids[1]);
+    if (!first || !second) throw new Error("A stored page is missing");
+    if (first.size !== second.size) {
+      throw new Error("The first two pages differ in size; not removing anything");
+    }
+    await ctx.storage.delete(ids[1]);
+    const remaining = [ids[0], ...ids.slice(2)];
+    await ctx.db.patch(documentId, {
+      storageIds: remaining.length > 1 ? remaining : undefined,
+      fileSize: Math.max(0, doc.fileSize - second.size),
+    });
+    return {
+      fileName: doc.fileName,
+      pagesBefore: ids.length,
+      pagesAfter: remaining.length,
+      removedBytes: second.size,
+    };
+  },
+});
