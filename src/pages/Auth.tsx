@@ -77,23 +77,20 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
             </button>
           </div>
 
-          <section className="rounded-2xl border border-border/70 bg-card/90 p-7 backdrop-blur-xl sm:p-9">
+          <section className="arch-card border border-border/70 bg-card/90 p-7 backdrop-blur-xl sm:p-9">
             <div className="mb-8 space-y-3 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-                KIUT Study Hub
-              </p>
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
-                Your study space starts here.
+                Your academic resources, all in one place.
               </h1>
-              <p className="mx-auto max-w-[300px] text-sm leading-6 text-muted-foreground">
-                Sign in to access study materials, share knowledge, and keep
-                your learning organised.
+              <p className="text-xs leading-5 text-muted-foreground">
+                New to Nexus? Your account is created automatically when you
+                continue with Google.
               </p>
             </div>
 
             <Button
               type="button"
-              className="h-12 w-full rounded-xl text-sm font-medium"
+              className="h-12 w-full rounded-[var(--arch-sm)] text-sm font-medium"
               onClick={handleGoogleSignIn}
               disabled={isLoading}
             >
@@ -118,29 +115,22 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
             {error && (
               <p
                 role="alert"
-                className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-center text-sm text-destructive"
+                className="arch-xs mt-4 border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-center text-sm text-destructive"
               >
                 {error}
               </p>
             )}
 
             <div className="mt-6 border-t border-border/70 pt-5 text-center">
-              <p className="text-xs leading-5 text-muted-foreground">
-                New to Nexus? Your account is created automatically when you
-                continue with Google.
+              
+              <p className="relative px-4 pb-6 text-center text-[11px] text-muted-foreground">
+                Nexus · KIUT Study Hub · by the Digital Club of KIUT
               </p>
             </div>
           </section>
-
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            A shared learning space for the KIUT community.
-          </p>
         </motion.div>
       </div>
 
-      <footer className="relative px-4 pb-6 text-center text-[11px] text-muted-foreground">
-        Nexus · KIUT Study Hub · by the Digital Club of KIUT
-      </footer>
     </main>
   );
 }
