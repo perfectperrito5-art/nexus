@@ -1,97 +1,152 @@
 /* Nexus service worker
- * - App shell: precache + stale-while-revalidate for same-origin assets
- * (Bump APP_CACHE whenever a release must replace the shell already cached
- * on members' devices; activate deletes the previous shell and assets.)
- * - Offline documents: serves blobs saved automatically when a member adds
- *   a document to their Library (stored in the "nexus-docs" cache)
- * - Navigations: cache-first with bounded background shell revalidation.
+ * - App shell: install a verified shell before activating an update.
+ * - Offline documents: preserve the separate saved-document cache.
+ * - Navigations: return only clean, non-redirected responses to Chrome.
  */
-const APP_CACHE = "nexus-app-v4";
+const APP_CACHE = "nexus-app-v5";
+const APP_CACHE_PREFIX = "nexus-app-";
 const DOC_CACHE = "nexus-docs-v1";
 const RECENT_PAGE_CACHE = "nexus-recent-pages-v1";
+const SHELL_PATH = "/index.html";
+
+async function fetchCleanResponse(input, init = {}) {
+  // Follow hosting/CDN redirects ourselves, then fetch the final URL directly.
+  // Returning a Response whose redirected flag is true from respondWith() can
+  // fail Chrome navigations when the intercepted request uses redirect: manual.
+  const first = await fetch(input, { ...init, redirect: "follow", cache: "no-store" });
+  if (!first.redirected) return first;
+
+  const finalUrl = new URL(first.url);
+  const requestUrl = new URL(typeof input === "string" ? input : input.url, self.location.origin);
+
+  // App-shell redirects must remain on this origin. Cross-origin document
+  // redirects are allowed, but are fetched directly before being returned.
+  if (requestUrl.origin === self.location.origin && finalUrl.origin !== self.location.origin) {
+    throw new Error("App shell redirected outside its origin");
+  }
+
+  return fetch(finalUrl.href, {
+    ...init,
+    redirect: "error",
+    cache: "no-store",
+  });
+}
+
+function isCacheableResponse(response) {
+  return Boolean(
+    response &&
+    response.ok &&
+    !response.redirected &&
+    response.type !== "opaque" &&
+    response.type !== "opaqueredirect"
+  );
+}
+
+async function fetchAndCache(cache, url, required = false) {
+  try {
+    const response = await fetchCleanResponse(url, { credentials: "same-origin" });
+    if (!isCacheableResponse(response)) {
+      if (required) throw new Error(`Unable to cache required app-shell resource: ${url}`);
+      return;
+    }
+    await cache.put(url, response.clone());
+  } catch (error) {
+    if (required) throw error;
+    // Optional icons must not prevent an otherwise valid app-shell update.
+  }
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(APP_CACHE)
-      .then((cache) =>
-        cache.addAll([
-          "/",
-          "/index.html",
-          "/manifest.webmanifest",
-          "/favicon.svg",
-          "/icon-192.png",
-        ]),
-      )
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    // Use a new versioned cache. The currently active worker's cache remains
+    // untouched unless this complete installation succeeds.
+    const cache = await caches.open(APP_CACHE);
+    try {
+      await fetchAndCache(cache, SHELL_PATH, true);
+      await Promise.all([
+        fetchAndCache(cache, "/manifest.webmanifest", true),
+        fetchAndCache(cache, "/favicon.svg"),
+        fetchAndCache(cache, "/icon-192.png"),
+      ]);
+      await self.skipWaiting();
+    } catch (error) {
+      // Remove only the incomplete new cache. Keep the last active shell.
+      await caches.delete(APP_CACHE);
+      throw error;
+    }
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k !== APP_CACHE && k !== DOC_CACHE && k !== RECENT_PAGE_CACHE)
-            .map((k) => caches.delete(k)),
-        ),
+  event.waitUntil((async () => {
+    const newCache = await caches.open(APP_CACHE);
+    const shell = await newCache.match(SHELL_PATH);
+
+    // Never retire a previous app shell unless the replacement is present
+    // and verified. A failed update therefore cannot erase the working shell.
+    if (!isCacheableResponse(shell)) return;
+
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) =>
+        key.startsWith(APP_CACHE_PREFIX) &&
+        key !== APP_CACHE
       )
-      .then(() => self.clients.claim()),
-  );
+      .map((key) => caches.delete(key)));
+
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // App navigation is cache-first: a slow or captive connection must
-  // never hold the student in front of a blank page. Revalidate only when
-  // a cached shell exists, and register the background work synchronously.
+  if (request.method !== "GET") return;
+
+  // Navigation: use the last verified shell first. Refresh it in the
+  // background, but never replace it with a redirect or failed response.
   if (request.mode === "navigate") {
-    const refreshShell = caches.open(APP_CACHE).then(async (cache) => {
-      const cachedShell = await cache.match("/index.html");
-      if (!cachedShell) return;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 2_500);
-      try {
-        const response = await fetch("/index.html", {
-          cache: "no-store",
-          signal: controller.signal,
-        }).catch(() => undefined);
-        if (response.ok) await cache.put("/index.html", response);
-      } catch {
-        // Keep the last known good shell when the network is unavailable.
-      } finally {
-        clearTimeout(timeout);
+    // Register background work synchronously while the FetchEvent is active.
+    const refresh = caches.open(APP_CACHE).then(async (cache) => {
+      const response = await fetchCleanResponse(SHELL_PATH, {
+        credentials: "same-origin",
+      });
+      if (isCacheableResponse(response)) {
+        await cache.put(SHELL_PATH, response.clone());
       }
+    }).catch(() => {
+      // Keep the last known-good shell when the network or redirect fails.
     });
-    event.waitUntil(refreshShell);
+    event.waitUntil(refresh);
 
-    event.respondWith(
-      caches.open(APP_CACHE).then(async (cache) => {
-        const cachedShell = await cache.match("/index.html");
-        if (cachedShell) return cachedShell;
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_CACHE);
+      let shell = await cache.match(SHELL_PATH);
 
-        // First-ever visit has no offline shell yet; use the network once
-        // and seed the cache for subsequent offline launches.
-        const response = await fetch(request);
-        if (response.ok) await cache.put("/index.html", response.clone());
+      if (shell && !isCacheableResponse(shell)) {
+        await cache.delete(SHELL_PATH);
+        shell = undefined;
+      }
+      if (shell) return shell;
+
+      try {
+        const response = await fetchCleanResponse(request.url, {
+          credentials: "same-origin",
+        });
+        if (isCacheableResponse(response)) {
+          await cache.put(SHELL_PATH, response.clone());
+        }
         return response;
-      }).catch(async () => {
-        const fallback = await caches.match("/index.html");
-        return fallback || Response.error();
-      }),
-    );
+      } catch {
+        const fallback = await cache.match(SHELL_PATH);
+        return isCacheableResponse(fallback) ? fallback : Response.error();
+      }
+    })());
     return;
   }
 
-  if (request.method !== "GET") return;
-
-  // Never cache or intercept Vite's development modules. These URLs are
-  // generated dynamically by the dev server; stale service-worker responses
-  // can turn optimizer restarts (504s) into a blank app.
+  // Never cache or intercept Vite development modules.
   if (
     url.origin === self.location.origin &&
     (
@@ -105,34 +160,54 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin assets (JS, CSS, images): stale-while-revalidate.
   if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(APP_CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || network;
-      }),
-    );
+    // Revalidate in the background; waitUntil must be registered before any
+    // asynchronous work in the FetchEvent handler.
+    const revalidate = fetchCleanResponse(request).then(async (response) => {
+      if (isCacheableResponse(response)) {
+        const cache = await caches.open(APP_CACHE);
+        await cache.put(request, response.clone());
+      }
+    }).catch(() => {});
+    event.waitUntil(revalidate);
+
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      if (isCacheableResponse(cached)) return cached;
+
+      try {
+        const response = await fetchCleanResponse(request);
+        if (isCacheableResponse(response)) {
+          const cache = await caches.open(APP_CACHE);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return Response.error();
+      }
+    })());
     return;
   }
 
-  // Cross-origin document blobs (Convex storage): offline cache first,
-  // then network.
-  event.respondWith(
-    caches
-      .open(DOC_CACHE)
-      .then((cache) =>
-        cache.match(request).then((cached) => cached || fetch(request)),
-      ),
-  );
+  // Cross-origin document blobs: serve an existing saved copy first. When
+  // online, resolve redirects before returning or storing the response.
+  event.respondWith((async () => {
+    const cache = await caches.open(DOC_CACHE);
+    let cached = await cache.match(request);
+    if (cached && !cached.redirected) return cached;
+    if (cached?.redirected) {
+      await cache.delete(request);
+      cached = undefined;
+    }
+
+    try {
+      const response = await fetchCleanResponse(request);
+      if (isCacheableResponse(response)) await cache.put(request, response.clone());
+      return response;
+    } catch {
+      return cached || Response.error();
+    }
+  })());
 });
 
 /* ===== Web Push — OS-level notifications when Nexus is closed ===== */
@@ -160,7 +235,6 @@ self.addEventListener("notificationclick", (event) => {
   const target = event.notification.data?.link || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      // Focus an open Nexus window if one exists; otherwise open a new one.
       for (const client of clients) {
         if ("focus" in client) {
           client.postMessage({ type: "nexus:navigate", link: target });
