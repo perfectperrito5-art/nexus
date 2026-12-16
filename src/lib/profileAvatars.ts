@@ -1,6 +1,6 @@
 export const PROFILE_AVATARS = [
-  { id: "student-male", label: "Student", src: "/avatars/student-male.webp" },
-  { id: "student-female", label: "Student", src: "/avatars/student-female.webp" },
+  { id: "student-male", label: "Male student", src: "/avatars/student-male.webp" },
+  { id: "student-female", label: "Female student", src: "/avatars/student-female.webp" },
   { id: "lecturer", label: "Lecturer", src: "/avatars/lecturer.webp" },
   { id: "doctor", label: "Doctor", src: "/avatars/doctor.webp" },
   { id: "footballer", label: "Footballer", src: "/avatars/footballer.webp" },
