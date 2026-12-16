@@ -2,7 +2,11 @@ import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { Lock } from "@phosphor-icons/react/dist/csr/Lock";
 import { UserCircle } from "@phosphor-icons/react/dist/csr/UserCircle";
 import { useEffect, useState } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -143,7 +147,11 @@ function AvatarPicker({
         <button
           type="button"
           className="lc-avatar-trigger"
-          aria-label={selectedAvatar ? `Change avatar, currently ${selectedAvatar.label}` : "Choose profile avatar"}
+          aria-label={
+            selectedAvatar
+              ? `Change avatar, currently ${selectedAvatar.label}`
+              : "Choose profile avatar"
+          }
           aria-haspopup="dialog"
           aria-expanded={open}
           disabled={saving}
@@ -152,13 +160,17 @@ function AvatarPicker({
             <img
               src={selectedAvatar.src}
               alt=""
-              width={256}
-              height={256}
+              width={160}
+              height={160}
               decoding="async"
               draggable={false}
             />
           ) : (
-            <UserCircle className="lc-avatar-trigger__placeholder" weight="thin" aria-hidden />
+            <UserCircle
+              className="lc-avatar-trigger__placeholder"
+              weight="thin"
+              aria-hidden
+            />
           )}
         </button>
       </PopoverTrigger>
@@ -169,7 +181,11 @@ function AvatarPicker({
         collisionPadding={12}
         className="lc-avatar-picker"
       >
-        <div className="lc-avatar-picker__scroller" role="listbox" aria-label="Profile avatars">
+        <div
+          className="lc-avatar-picker__scroller"
+          role="listbox"
+          aria-label="Profile avatars"
+        >
           {PROFILE_AVATARS.map((avatar) => (
             <button
               key={avatar.id}
@@ -184,8 +200,8 @@ function AvatarPicker({
               <img
                 src={avatar.src}
                 alt=""
-                width={256}
-                height={256}
+                width={160}
+                height={160}
                 loading="lazy"
                 decoding="async"
                 draggable={false}
