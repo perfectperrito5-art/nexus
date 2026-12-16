@@ -2,7 +2,16 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { BADGES } from "./schema";
 import { getCurrentUser, logActivity } from "./helpers";
-import { isProfileAvatarId } from "../lib/profileAvatars";
+
+// Keep in sync with the six static choices in src/lib/profileAvatars.ts.
+const PROFILE_AVATAR_IDS = new Set([
+  "student-male",
+  "student-female",
+  "lecturer",
+  "doctor",
+  "footballer",
+  "musician",
+]);
 
 /**
  * Get the current signed in user. Returns null if the user is not signed in.
@@ -147,7 +156,7 @@ export const updateProfile = mutation({
     }
     if (args.soundEnabled !== undefined) patch.soundEnabled = args.soundEnabled;
     if (args.avatarId !== undefined) {
-      if (!isProfileAvatarId(args.avatarId)) throw new Error("Invalid profile avatar");
+      if (!PROFILE_AVATAR_IDS.has(args.avatarId)) throw new Error("Invalid profile avatar");
       patch.avatarId = args.avatarId;
     }
     if (args.soundChoice !== undefined) {
