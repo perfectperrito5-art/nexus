@@ -103,6 +103,7 @@ const schema = defineSchema(
       // Notification sound preference (played when a new notification lands).
       soundEnabled: v.optional(v.boolean()),
       soundChoice: v.optional(v.string()), // "chime" | "pop" | "bell"
+      avatarId: v.optional(v.string()), // selected static Nexus profile illustration
     })
       .index("email", ["email"]) // do not remove or modify
       .index("by_approved", ["isApproved"])

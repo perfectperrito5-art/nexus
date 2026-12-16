@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { BADGES } from "./schema";
 import { getCurrentUser, logActivity } from "./helpers";
+import { isProfileAvatarId } from "../lib/profileAvatars";
 
 /**
  * Get the current signed in user. Returns null if the user is not signed in.
@@ -116,6 +117,7 @@ export const updateProfile = mutation({
     customBadge: v.optional(v.string()),
     soundEnabled: v.optional(v.boolean()),
     soundChoice: v.optional(v.string()),
+    avatarId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -144,6 +146,10 @@ export const updateProfile = mutation({
       if (custom && args.badge === undefined) patch.badge = "custom";
     }
     if (args.soundEnabled !== undefined) patch.soundEnabled = args.soundEnabled;
+    if (args.avatarId !== undefined) {
+      if (!isProfileAvatarId(args.avatarId)) throw new Error("Invalid profile avatar");
+      patch.avatarId = args.avatarId;
+    }
     if (args.soundChoice !== undefined) {
       const choice = args.soundChoice.trim().toLowerCase();
       patch.soundChoice = ["chime", "pop", "bell"].includes(choice) ? choice : "chime";
