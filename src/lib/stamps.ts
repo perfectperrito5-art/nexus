@@ -1,3 +1,5 @@
+import type { ProfileAvatarId } from "./profileAvatars";
+
 /**
  * The library card's stamp logic — pure functions only, no React, no Convex.
  *
@@ -50,6 +52,7 @@ export interface ProfileData {
   programmeId: string | null;
   yearOfStudy: number | null;
   badge: BadgeState;
+  avatarId: ProfileAvatarId | null;
   restrictedBadges: string[];
   counts: ProfileCounts;
   stamps: Stamp[];

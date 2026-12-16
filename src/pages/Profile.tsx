@@ -38,6 +38,7 @@ import { useProfile, type ProfileDraft } from "@/hooks/useProfile";
 import { BADGE_META, THEMES, type BadgeKind } from "@/lib/constants";
 import { clearAllSnapshots } from "@/lib/offline";
 import { MAX_YEAR, type BadgeState, type ProfileData } from "@/lib/stamps";
+import type { ProfileAvatarId } from "@/lib/profileAvatars";
 import { playNotificationSound, type SoundChoice } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
@@ -133,6 +134,12 @@ export default function ProfilePage() {
     toast.success(`Badge set to ${word ?? BADGE_META[kind].label}`);
   };
 
+  const pickAvatar = async (avatarId: ProfileAvatarId): Promise<string | null> => {
+    const msg = await savePreference({ avatarId });
+    if (msg) toast.error(msg);
+    return msg;
+  };
+
   const onSave = async () => {
     if (!draft || saving) return;
     setSaving(true);
@@ -204,6 +211,7 @@ export default function ProfilePage() {
             profile={data}
             flipped={flipped}
             onPickBadge={pickBadge}
+            onPickAvatar={pickAvatar}
           />
           <div className="mt-3 flex justify-end">
             <Button

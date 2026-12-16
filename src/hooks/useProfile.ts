@@ -8,6 +8,7 @@ import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { COURSES } from "@/lib/constants";
 import { buildStamps, type BadgeState, type ProfileData } from "@/lib/stamps";
+import { isProfileAvatarId } from "@/lib/profileAvatars";
 
 /**
  * Everything the library card needs, read straight from the existing
@@ -138,6 +139,7 @@ export function useProfile() {
           type: badgeTypeFor(user),
           label: labelForBadge(user),
         },
+        avatarId: isProfileAvatarId(user.avatarId) ? user.avatarId : null,
         restrictedBadges: restricted,
         counts: {
           uploads: stats.uploads,

@@ -3,6 +3,16 @@ import { mutation, query } from "./_generated/server";
 import { BADGES } from "./schema";
 import { getCurrentUser, logActivity } from "./helpers";
 
+// Keep in sync with the six static choices in src/lib/profileAvatars.ts.
+const PROFILE_AVATAR_IDS = new Set([
+  "student-male",
+  "student-female",
+  "lecturer",
+  "doctor",
+  "footballer",
+  "musician",
+]);
+
 /**
  * Get the current signed in user. Returns null if the user is not signed in.
  * Usage: const signedInUser = await ctx.runQuery(api.authHelpers.currentUser);
@@ -116,6 +126,7 @@ export const updateProfile = mutation({
     customBadge: v.optional(v.string()),
     soundEnabled: v.optional(v.boolean()),
     soundChoice: v.optional(v.string()),
+    avatarId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -144,6 +155,10 @@ export const updateProfile = mutation({
       if (custom && args.badge === undefined) patch.badge = "custom";
     }
     if (args.soundEnabled !== undefined) patch.soundEnabled = args.soundEnabled;
+    if (args.avatarId !== undefined) {
+      if (!PROFILE_AVATAR_IDS.has(args.avatarId)) throw new Error("Invalid profile avatar");
+      patch.avatarId = args.avatarId;
+    }
     if (args.soundChoice !== undefined) {
       const choice = args.soundChoice.trim().toLowerCase();
       patch.soundChoice = ["chime", "pop", "bell"].includes(choice) ? choice : "chime";
