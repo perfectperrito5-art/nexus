@@ -1,5 +1,8 @@
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { Lock } from "@phosphor-icons/react/dist/csr/Lock";
+import { UserCircle } from "@phosphor-icons/react/dist/csr/UserCircle";
+import { useEffect, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +14,7 @@ import {
 import NexusLogo from "@/components/brand/NexusLogo";
 import { BADGE_META, type BadgeKind } from "@/lib/constants";
 import type { ProfileData } from "@/lib/stamps";
+import { PROFILE_AVATARS, type ProfileAvatarId } from "@/lib/profileAvatars";
 import { cn } from "@/lib/utils";
 import { CardCalendar } from "./CardCalendar";
 
@@ -102,14 +106,108 @@ function BadgeMenu({
   );
 }
 
+function AvatarPicker({
+  selectedAvatarId,
+  onPickAvatar,
+}: {
+  selectedAvatarId: ProfileAvatarId | null;
+  onPickAvatar: (avatarId: ProfileAvatarId) => Promise<string | null>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<ProfileAvatarId | null>(selectedAvatarId);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setSelected(selectedAvatarId);
+  }, [selectedAvatarId]);
+
+  const selectedAvatar = PROFILE_AVATARS.find((avatar) => avatar.id === selected);
+
+  const chooseAvatar = async (avatarId: ProfileAvatarId) => {
+    if (saving || avatarId === selected) {
+      setOpen(false);
+      return;
+    }
+    const previous = selected;
+    setSelected(avatarId);
+    setOpen(false);
+    setSaving(true);
+    const error = await onPickAvatar(avatarId);
+    setSaving(false);
+    if (error) setSelected(previous);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="lc-avatar-trigger"
+          aria-label={selectedAvatar ? `Change avatar, currently ${selectedAvatar.label}` : "Choose profile avatar"}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          disabled={saving}
+        >
+          {selectedAvatar ? (
+            <img
+              src={selectedAvatar.src}
+              alt=""
+              width={256}
+              height={256}
+              decoding="async"
+              draggable={false}
+            />
+          ) : (
+            <UserCircle className="lc-avatar-trigger__placeholder" weight="thin" aria-hidden />
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="center"
+        sideOffset={8}
+        collisionPadding={12}
+        className="lc-avatar-picker"
+      >
+        <div className="lc-avatar-picker__scroller" role="listbox" aria-label="Profile avatars">
+          {PROFILE_AVATARS.map((avatar) => (
+            <button
+              key={avatar.id}
+              type="button"
+              role="option"
+              aria-selected={selected === avatar.id}
+              aria-label={avatar.label}
+              className="lc-avatar-option"
+              onClick={() => void chooseAvatar(avatar.id)}
+              disabled={saving}
+            >
+              <img
+                src={avatar.src}
+                alt=""
+                width={256}
+                height={256}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+              />
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function LibraryCard({
   profile,
   flipped,
   onPickBadge,
+  onPickAvatar,
 }: {
   profile: ProfileData;
   flipped: boolean;
   onPickBadge: (kind: BadgeKind) => void;
+  onPickAvatar: (avatarId: ProfileAvatarId) => Promise<string | null>;
 }) {
   const serial = cardSerial(
     profile.registrationNumber || profile.fullName || "nexus",
@@ -152,28 +250,36 @@ export function LibraryCard({
             </div>
           </header>
 
-          <div className="flex min-h-0 flex-1 items-end justify-between gap-3">
-            <div className="min-w-0">
-              <p className="annotation lc-dim text-[10px]">
-                This card belongs to
-              </p>
-              <p
-                className={cn(
-                  "lc-hair mt-1 pb-1.5 font-serif text-2xl leading-tight font-bold sm:text-3xl uppercase",
-                  !profile.fullName && "lc-dim italic",
-                )}
-              >
-                {profile.fullName || "Your name"}
-              </p>
-              <p className="lc-dim mt-2 text-xs leading-5">
-                {profile.registrationNumber || "No registration number yet"}
-              </p>
-              <p className="lc-dim text-xs leading-5">
-                {[profile.programmeId, yearText].filter(Boolean).join(" · ") ||
-                  "Programme not set"}
-              </p>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="lc-avatar-stage">
+              <AvatarPicker
+                selectedAvatarId={profile.avatarId}
+                onPickAvatar={onPickAvatar}
+              />
             </div>
-            <BadgeMenu profile={profile} onPickBadge={onPickBadge} />
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="annotation lc-dim text-[10px]">
+                  This card belongs to
+                </p>
+                <p
+                  className={cn(
+                    "lc-hair mt-1 pb-1.5 font-serif text-2xl leading-tight font-bold sm:text-3xl uppercase",
+                    !profile.fullName && "lc-dim italic",
+                  )}
+                >
+                  {profile.fullName || "Your name"}
+                </p>
+                <p className="lc-dim mt-2 text-xs leading-5">
+                  {profile.registrationNumber || "No registration number yet"}
+                </p>
+                <p className="lc-dim text-xs leading-5">
+                  {[profile.programmeId, yearText].filter(Boolean).join(" · ") ||
+                    "Programme not set"}
+                </p>
+              </div>
+              <BadgeMenu profile={profile} onPickBadge={onPickBadge} />
+            </div>
           </div>
 
           <footer className="flex items-end justify-end gap-3">

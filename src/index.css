@@ -1860,6 +1860,120 @@ body::before {
   color: color-mix(in srgb, var(--card-ink) 64%, transparent);
 }
 
+
+/* The profile illustration and its compact, horizontally scrollable picker. */
+.lc-avatar-stage {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.lc-avatar-trigger {
+  display: grid;
+  width: clamp(112px, 34%, 184px);
+  aspect-ratio: 1;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lc-avatar-trigger img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--card-ink) 12%, transparent));
+}
+
+.lc-avatar-trigger__placeholder {
+  width: 68px;
+  height: 68px;
+  color: color-mix(in srgb, var(--card-ink) 34%, transparent);
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.lc-avatar-trigger:hover .lc-avatar-trigger__placeholder {
+  color: var(--card-stamp);
+  transform: translateY(-2px);
+}
+
+.lc-avatar-trigger:focus-visible,
+.lc-avatar-option:focus-visible {
+  outline: 2px solid var(--card-stamp);
+  outline-offset: 3px;
+}
+
+.lc-avatar-picker {
+  width: 246px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 13px 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--card-stamp) 36%, transparent);
+  border-radius: 999px 999px 22px 22px / 54px 54px 22px 22px;
+  background: var(--card-bg);
+  color: var(--card-ink);
+  box-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.58);
+}
+
+.lc-avatar-picker__scroller {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--card-stamp) 42%, transparent) transparent;
+  padding: 7px 0 4px;
+}
+
+.lc-avatar-option {
+  display: grid;
+  width: 52px;
+  height: 66px;
+  flex: 0 0 52px;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.lc-avatar-option img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lc-avatar-option[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--card-stamp) 72%, transparent);
+  background: color-mix(in srgb, var(--card-stamp) 7%, transparent);
+}
+
+.lc-avatar-option:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-avatar-trigger__placeholder,
+  .lc-avatar-option {
+    transition: none;
+  }
+}
+
 /* The badge, rubber-stamped onto the card and slightly crooked.
    Shape is a circle: a larger outer ring, then a smaller inner ring, then
    the badge label centred inside (serif, uppercase). The inner ring's
