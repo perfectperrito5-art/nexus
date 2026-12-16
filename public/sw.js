@@ -45,12 +45,17 @@ function isCacheableResponse(response) {
 }
 
 async function fetchAndCache(cache, url, required = false) {
-  const response = await fetchCleanResponse(url, { credentials: "same-origin" });
-  if (!isCacheableResponse(response)) {
-    if (required) throw new Error(`Unable to cache required app-shell resource: ${url}`);
-    return;
+  try {
+    const response = await fetchCleanResponse(url, { credentials: "same-origin" });
+    if (!isCacheableResponse(response)) {
+      if (required) throw new Error(`Unable to cache required app-shell resource: ${url}`);
+      return;
+    }
+    await cache.put(url, response.clone());
+  } catch (error) {
+    if (required) throw error;
+    // Optional icons must not prevent an otherwise valid app-shell update.
   }
-  await cache.put(url, response.clone());
 }
 
 self.addEventListener("install", (event) => {
@@ -104,6 +109,19 @@ self.addEventListener("fetch", (event) => {
   // Navigation: use the last verified shell first. Refresh it in the
   // background, but never replace it with a redirect or failed response.
   if (request.mode === "navigate") {
+    // Register background work synchronously while the FetchEvent is active.
+    const refresh = caches.open(APP_CACHE).then(async (cache) => {
+      const response = await fetchCleanResponse(SHELL_PATH, {
+        credentials: "same-origin",
+      });
+      if (isCacheableResponse(response)) {
+        await cache.put(SHELL_PATH, response.clone());
+      }
+    }).catch(() => {
+      // Keep the last known-good shell when the network or redirect fails.
+    });
+    event.waitUntil(refresh);
+
     event.respondWith((async () => {
       const cache = await caches.open(APP_CACHE);
       let shell = await cache.match(SHELL_PATH);
@@ -112,18 +130,6 @@ self.addEventListener("fetch", (event) => {
         await cache.delete(SHELL_PATH);
         shell = undefined;
       }
-
-      const refresh = fetchCleanResponse(SHELL_PATH, {
-        credentials: "same-origin",
-      }).then(async (response) => {
-        if (isCacheableResponse(response)) {
-          await cache.put(SHELL_PATH, response.clone());
-        }
-      }).catch(() => {
-        // Keep the last known-good shell when the network or redirect fails.
-      });
-      event.waitUntil(refresh);
-
       if (shell) return shell;
 
       try {
@@ -157,18 +163,19 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin === self.location.origin) {
+    // Revalidate in the background; waitUntil must be registered before any
+    // asynchronous work in the FetchEvent handler.
+    const revalidate = fetchCleanResponse(request).then(async (response) => {
+      if (isCacheableResponse(response)) {
+        const cache = await caches.open(APP_CACHE);
+        await cache.put(request, response.clone());
+      }
+    }).catch(() => {});
+    event.waitUntil(revalidate);
+
     event.respondWith((async () => {
       const cached = await caches.match(request);
-      if (isCacheableResponse(cached)) {
-        // Stale-while-revalidate. Do not let a redirect replace the cache.
-        event.waitUntil(fetchCleanResponse(request).then(async (response) => {
-          if (isCacheableResponse(response)) {
-            const cache = await caches.open(APP_CACHE);
-            await cache.put(request, response.clone());
-          }
-        }).catch(() => {}));
-        return cached;
-      }
+      if (isCacheableResponse(cached)) return cached;
 
       try {
         const response = await fetchCleanResponse(request);
