@@ -122,7 +122,7 @@ export async function cacheDocOffline(url: string): Promise<boolean> {
   if (!cacheAvailable()) return false;
   try {
     const response = await fetch(url);
-    if (!response.ok) return false;
+    if (!response.ok || response.redirected || response.type === "opaque" || response.type === "opaqueredirect") return false;
     const cache = await caches.open(DOC_CACHE);
     await cache.put(url, response);
     return true;
@@ -157,8 +157,11 @@ export function cacheDocUrls(urls: string[]): Promise<boolean> {
           batch.map(async (url) => {
             if (await cache.match(url)) return;
             const response = await fetch(url);
-            if (response.ok) await cache.put(url, response);
-            else complete = false;
+            if (response.ok && !response.redirected && response.type !== "opaque" && response.type !== "opaqueredirect") {
+              await cache.put(url, response);
+            } else {
+              complete = false;
+            }
           }),
         );
       }
