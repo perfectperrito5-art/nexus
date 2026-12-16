@@ -1912,7 +1912,7 @@ body::before {
 }
 
 .lc-avatar-picker {
-  width: 246px;
+  width: 248px;
   max-width: calc(100vw - 24px);
   padding: 12px 13px 10px;
   overflow: hidden;
