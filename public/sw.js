@@ -14,8 +14,6 @@ async function fetchCleanResponse(input, init = {}) {
   // Returning a Response whose redirected flag is true from respondWith() can
   // fail Chrome navigations when the intercepted request uses redirect: manual.
   const first = await fetch(input, { ...init, redirect: "follow", cache: "no-store" });
-  if (!first.ok) return first;
-
   if (!first.redirected) return first;
 
   const finalUrl = new URL(first.url);
@@ -195,8 +193,12 @@ self.addEventListener("fetch", (event) => {
   // online, resolve redirects before returning or storing the response.
   event.respondWith((async () => {
     const cache = await caches.open(DOC_CACHE);
-    const cached = await cache.match(request);
+    let cached = await cache.match(request);
     if (cached && !cached.redirected) return cached;
+    if (cached?.redirected) {
+      await cache.delete(request);
+      cached = undefined;
+    }
 
     try {
       const response = await fetchCleanResponse(request);
