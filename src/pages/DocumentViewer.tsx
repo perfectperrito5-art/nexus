@@ -1,9 +1,7 @@
 import { BadgeChip } from "@/components/BadgeChip";
-import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerSkeleton } from "@/components/skeletons";
-import { AnnotationsPanel } from "@/components/study/AnnotationsPanel";
 import { ImageReader } from "@/components/study/ImageReader";
 import { OfficeReader } from "@/components/study/OfficeReader";
 import { PaywallCard } from "@/components/study/PaywallCard";
@@ -11,13 +9,11 @@ import { PdfReader } from "@/components/study/PdfReader";
 import { PresentationReader } from "@/components/study/PresentationReader";
 import NexusWatermark from "@/components/brand/NexusWatermark";
 import { TextReader } from "@/components/study/TextReader";
-import { useAnnotations } from "@/components/study/use-annotations";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
-import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import {
   areDocUrlsCached,
   cacheDocUrls,
@@ -642,7 +638,6 @@ export default function DocumentViewer() {
     );
   }
 
-  const meta = categoryMeta(doc.category);
   const courseCodes = courseLabels(
     (doc as { courseIds?: string[] }).courseIds?.length
       ? (doc as { courseIds: string[] }).courseIds
@@ -653,19 +648,10 @@ export default function DocumentViewer() {
     <div className="flex flex-col gap-5">
       <BackButton />
 
-      {/* Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)] lg:items-start">
+        {/* Document information: above the reader on portrait screens, right of it on desktop. */}
+        <section className="order-1 min-w-0 lg:col-start-2 lg:row-start-1">
           <div className="flex flex-wrap items-center gap-2">
-            {/*<span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${meta.color} 12%, transparent)`,
-                color: meta.color,
-              }}
-            >
-              <NexusIcon name={meta.nexusIcon} size={17} /> {meta.label}
-            </span> */}
             {isOffline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <WifiSlash className="size-3" /> Reading from offline cache
@@ -688,115 +674,120 @@ export default function DocumentViewer() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             {doc.description || "No description added by the uploader."}
           </p>
-        </div>
+        </section>
 
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Button variant={doc.savedByMe ? "secondary" : "default"} onClick={handleSave}>
-            <BookmarkSimple className="mr-2 size-4" />
-            {doc.savedByMe ? "Saved to Library" : "Save to Library"}
-          </Button>
+        {/* Actions follow the reader on portrait screens and sit below the details on desktop. */}
+        <div className="order-3 flex flex-wrap gap-2 lg:col-start-2 lg:row-start-2">
           {!POWERPOINT_TYPES.has(doc.fileType) || doc.presentationPdfUrl ? (
-            <Button variant="outline" onClick={() => void handleDownloadDocument()} disabled={downloading || !docUrls.length || !!paywall}>
+            <Button
+              className="flex-1"
+              onClick={() => void handleDownloadDocument()}
+              disabled={downloading || !docUrls.length || !!paywall}
+            >
               <DownloadSimple className="mr-2 size-4" />
               {downloading ? "Preparing…" : "Download"}
             </Button>
           ) : null}
-          <Button variant="outline" onClick={handleShare}>
+          <Button
+            className="flex-1"
+            variant={doc.savedByMe ? "secondary" : "outline"}
+            onClick={handleSave}
+          >
+            <BookmarkSimple className="mr-2 size-4" />
+            {doc.savedByMe ? "Saved to Library" : "Save to Library"}
+          </Button>
+          <Button className="flex-1" variant="outline" onClick={handleShare}>
             <ShareNetwork className="mr-2 size-4" /> Share
           </Button>
         </div>
-      </div>
 
-      {/* Paywall gate */}
-      {paywall ? (
-        <PaywallCard
-          amount={paywall.amount}
-          month={paywall.month}
-          phone={paywall.phone}
-          status={paywall.status}
-          onRequest={async () => {
-            await requestAccess({});
-          }}
-        />
-      ) : POWERPOINT_TYPES.has(doc.fileType) && !doc.presentationPdfUrl ? (
-        <div className="paper-card flex min-h-72 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-          <FileText className="size-10 text-muted-foreground" />
-          <h2 className="font-serif text-xl font-bold">
-            {doc.presentationConversionStatus === "failed" ? "Presentation preparation failed" : "Preparing your slides"}
-          </h2>
-          <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            {doc.presentationConversionStatus === "failed"
-              ? "Nexus couldn't prepare the slide pages. Administrators have been notified and can retry the conversion."
-              : "Your presentation is being prepared for comfortable slide-by-slide or continuous reading. You can read it and save it offline once preparation is complete."}
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>
-              Report this problem
-            </Button>
-            {(doc.presentationConversionStatus === "failed" || doc.presentationHasIssue) && doc.canDownloadOriginalPresentation && (
-              <Button onClick={() => void handleDownloadOriginalPresentation()}>
-                Download original PowerPoint
-              </Button>
-            )}
-          </div>
+        {/* Reader occupies the left column on desktop and follows the details on mobile. */}
+        <div className="order-2 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          {paywall ? (
+            <PaywallCard
+              amount={paywall.amount}
+              month={paywall.month}
+              phone={paywall.phone}
+              status={paywall.status}
+              onRequest={async () => {
+                await requestAccess({});
+              }}
+            />
+          ) : POWERPOINT_TYPES.has(doc.fileType) && !doc.presentationPdfUrl ? (
+            <div className="paper-card flex min-h-72 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+              <FileText className="size-10 text-muted-foreground" />
+              <h2 className="font-serif text-xl font-bold">
+                {doc.presentationConversionStatus === "failed" ? "Presentation preparation failed" : "Preparing your slides"}
+              </h2>
+              <p className="max-w-md text-sm leading-6 text-muted-foreground">
+                {doc.presentationConversionStatus === "failed"
+                  ? "Nexus couldn't prepare the slide pages. Administrators have been notified and can retry the conversion."
+                  : "Your presentation is being prepared for comfortable slide-by-slide or continuous reading. You can read it and save it offline once preparation is complete."}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>
+                  Report this problem
+                </Button>
+                {(doc.presentationConversionStatus === "failed" || doc.presentationHasIssue) && doc.canDownloadOriginalPresentation && (
+                  <Button onClick={() => void handleDownloadOriginalPresentation()}>
+                    Download original PowerPoint
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : previewable ? (
+            <>
+              <ReaderArea
+                documentId={doc._id}
+                fileType={POWERPOINT_TYPES.has(doc.fileType) ? "application/pdf" : doc.fileType}
+                presentation={POWERPOINT_TYPES.has(doc.fileType)}
+                urls={docUrls}
+                blobMap={blobMap}
+                loading={blobLoading}
+                onImagePageRequest={setRequestedImagePage}
+                failedImageUrl={failedImageUrl}
+                online={online}
+                onPresentationRenderError={() => {
+                  setPresentationRenderFailed(true);
+                }}
+                initialPage={
+                  doc.fileType === "application/pdf" || doc.fileType.startsWith("image/") || (POWERPOINT_TYPES.has(doc.fileType) && !!doc.presentationPdfUrl)
+                    ? initialPage
+                    : 0
+                }
+                restoreLocalProgress={!searchParams.has("page")}
+                onRetry={() => setRetryNonce((n) => n + 1)}
+              />
+              {POWERPOINT_TYPES.has(doc.fileType) && presentationRenderFailed && (
+                <div className="paper-card mt-4 flex flex-wrap items-center justify-center gap-2 p-4">
+                  <p className="w-full text-center text-sm text-muted-foreground">Nexus couldn't render these prepared slides. Administrators have been alerted.</p>
+                  <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>Report this problem</Button>
+                  {(doc.presentationHasIssue || doc.presentationConversionStatus === "failed") && doc.canDownloadOriginalPresentation && (
+                    <Button onClick={() => void handleDownloadOriginalPresentation()}>Download original PowerPoint</Button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <FileText className="size-10 text-muted-foreground" />
+              <h2 className="font-serif text-xl font-bold">Preview not supported in the browser</h2>
+              <p className="max-w-md text-sm leading-6 text-muted-foreground">
+                This is an older{" "}
+                {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document in the legacy
+                binary format. Re-save this file as .docx (or PDF) and upload it again. Original
+                PowerPoint downloads are offered only when an administrator enables recovery for
+                a reported PPT/PPTX reading failure.
+              </p>
+            </div>
+          )}
         </div>
-      ) : previewable ? (
-        <>
-        <ReaderArea
-          documentId={doc._id}
-          fileType={POWERPOINT_TYPES.has(doc.fileType) ? "application/pdf" : doc.fileType}
-          presentation={POWERPOINT_TYPES.has(doc.fileType)}
-          urls={docUrls}
-          blobMap={blobMap}
-          loading={blobLoading}
-          onImagePageRequest={setRequestedImagePage}
-          failedImageUrl={failedImageUrl}
-          online={online}
-          onPresentationRenderError={() => {
-            setPresentationRenderFailed(true);
-          }}
-          initialPage={
-            doc.fileType === "application/pdf" || doc.fileType.startsWith("image/") || (POWERPOINT_TYPES.has(doc.fileType) && !!doc.presentationPdfUrl)
-              ? initialPage
-              : 0
-          }
-          restoreLocalProgress={!searchParams.has("page")}
-          onRetry={() => setRetryNonce((n) => n + 1)}
-        />
-        {POWERPOINT_TYPES.has(doc.fileType) && presentationRenderFailed && (
-          <div className="paper-card flex flex-wrap items-center justify-center gap-2 p-4">
-            <p className="w-full text-center text-sm text-muted-foreground">Nexus couldn't render these prepared slides. Administrators have been alerted.</p>
-            <Button variant="outline" onClick={() => void handleReportPresentationProblem()}>Report this problem</Button>
-            {(doc.presentationHasIssue || doc.presentationConversionStatus === "failed") && doc.canDownloadOriginalPresentation && (
-              <Button onClick={() => void handleDownloadOriginalPresentation()}>Download original PowerPoint</Button>
-            )}
-          </div>
-        )}
-        </>
-      ) : (
-        <div className="paper-card flex flex-col items-center gap-3 px-6 py-16 text-center">
-          <FileText className="size-10 text-muted-foreground" />
-          <h2 className="font-serif text-xl font-bold">Preview not supported in the browser</h2>
-          <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            This is an older{" "}
-            {doc.fileType.includes("word") ? "Word" : "PowerPoint"} document in the legacy
-            binary format. Re-save this file as .docx (or PDF) and upload it again. Original
-            PowerPoint downloads are offered only when an administrator enables recovery for
-            a reported PPT/PPTX reading failure.
-          </p>
-          <div className="mt-1 flex gap-2">
-            <Button onClick={handleSave}>
-              <BookmarkSimple className="mr-2 size-4" />
-              {doc.savedByMe ? "Saved to Library" : "Save to Library"}
-            </Button>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
 
-/** The study reader + annotations panel for a previewable document. */
+/** The document reader surface for a previewable document. */
 function ReaderArea({
   documentId,
   fileType,
@@ -826,7 +817,6 @@ function ReaderArea({
   restoreLocalProgress?: boolean;
   onRetry?: () => void;
 }) {
-  const { annotations, addComment, deleteAnnotation, setAnnotationSharing } = useAnnotations(documentId);
   const isPdf = fileType === "application/pdf";
   const { user } = useAuth();
   const isImage = fileType.startsWith("image/");
@@ -838,7 +828,6 @@ function ReaderArea({
       "application/vnd.openxmlformats-officedocument.presentationml.presentation";
   const [pdfPage, setPdfPage] = useState(isPdf ? Math.max(1, initialPage) : 0);
   const [imgPage, setImgPage] = useState(isImage ? Math.max(1, initialPage) : 1);
-  const [jump, setJump] = useState<{ page: number; nonce: number } | null>(null);
   const saveProgress = useMutation(api.progress.saveProgress);
   const progressTimer = useRef<number | undefined>(undefined);
 
@@ -949,7 +938,7 @@ function ReaderArea({
           blob={firstBlob}
           page={pdfPage}
           onPageChange={setPdfPage}
-          jumpSignal={jump}
+          jumpSignal={null}
           onRenderError={() => onPresentationRenderError?.("The generated PDF was available but the presentation reader could not render it.")}
         />
       );
@@ -960,7 +949,7 @@ function ReaderArea({
           blob={firstBlob}
           page={pdfPage}
           onPageChange={setPdfPage}
-          jumpSignal={jump}
+          jumpSignal={null}
         />
       );
     } else if (isImage) {
@@ -1006,26 +995,11 @@ function ReaderArea({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_340px]">
-      <div className="relative">
-        {reader}
-        {/* Fades in only once a document is on screen — never over the
-            skeleton or error card. pointer-events stay on the reader. */}
-        {firstBlob ? watermark : null}
-      </div>
-      <AnnotationsPanel
-        annotations={annotations}
-        currentPage={isPdf ? pdfPage : isImage ? imgPage : 0}
-        offline={!online}
-        onJump={
-          isPdf ? (page) => setJump((j) => ({ page, nonce: (j?.nonce ?? 0) + 1 })) : undefined
-        }
-        onDelete={deleteAnnotation}
-        onSetSharing={setAnnotationSharing}
-        onAddNote={async (note, page) => {
-          await addComment({ page, note });
-        }}
-      />
+    <div className="relative min-w-0">
+      {reader}
+      {/* Fades in only once a document is on screen — never over the
+          skeleton or error card. pointer-events stay on the reader. */}
+      {firstBlob ? watermark : null}
     </div>
   );
 }
