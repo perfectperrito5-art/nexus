@@ -1,5 +1,4 @@
 import { BadgeChip } from "@/components/BadgeChip";
-import { NexusIcon } from "@/components/icons/NexusIcon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerSkeleton } from "@/components/skeletons";
@@ -15,7 +14,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { useOnline } from "@/hooks/use-online";
 import { usePersistentQuery } from "@/hooks/use-persistent-query";
 import { useCourseCodes } from "@/hooks/use-course-codes";
-import { categoryMeta, formatBytes, timeAgo } from "@/lib/constants";
 import {
   areDocUrlsCached,
   cacheDocUrls,
@@ -640,7 +638,6 @@ export default function DocumentViewer() {
     );
   }
 
-  const meta = categoryMeta(doc.category);
   const courseCodes = courseLabels(
     (doc as { courseIds?: string[] }).courseIds?.length
       ? (doc as { courseIds: string[] }).courseIds
